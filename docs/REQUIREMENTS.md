@@ -55,12 +55,12 @@ phone and a small ARM board. No platform is qualified by this table.
 
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
-| ID-001 | Create a persistent local identity on first intentional setup. Reopen with the same public identity offline. A missing key in an existing profile, corrupt state or failed unlock must never silently create a replacement. | [Restart cases](TESTING.md#identity-and-trust) |
-| ID-002 | Distinguish authority to publish from device access, routing and content possession. Losing or replacing an endpoint cannot grant authorship. Document custody, export, loss, rotation and recovery limits before people entrust data. | [Key lifecycle](TESTING.md#identity-and-trust) |
+| ID-001 | Expose separate generation and load operations. Accept host-supplied credentials without UI or OS keyring access. Enumerate accounts without secrets and reopen the same identity offline. A missing key in an existing profile, corrupt state or failed unlock must never silently create a replacement. | [Restart cases](TESTING.md#identity-and-trust) |
+| ID-002 | Distinguish authority to publish from device access, routing and content possession. Losing or replacing an endpoint cannot grant authorship. Round-trip a protected account export on another device without replacing its device credentials. Document custody, loss, rotation and recovery limits before people entrust data. | [Key lifecycle](TESTING.md#identity-and-trust) |
 | SEC-001 | Authenticate the expected peer or author using reviewed protocol implementations. Reject malformed, mismatched, unauthorized or superseded evidence without promoting it. Never roll a verified state backward on failure. | [Negative cases](TESTING.md#identity-and-trust) |
 | SEC-002 | Enforce permissions per operation and intended audience, including on forwarded requests. A reachable peer, relay, cache or former contact gains no implicit private access. Duplicate requests cannot repeat an accepted effect. | [Authorization](TESTING.md#identity-and-trust) |
 | PRV-001 | No ads, telemetry, fingerprinting, central usage collection or automatic disclosure of contact lists. Keep keys, private content and sensitive identifiers out of default logs, errors and reports. | [Disclosure review](TESTING.md#identity-and-trust) |
-| PRV-002 | Explain automatic cooperation before connecting. Obtain a separate choice before serving or advertising stored content. Following alone cannot publish a subscription list. Withdrawal stops future announcements and new serves under that grant. Disclose what prior peers may retain. | [Consent cases](TESTING.md#replication-and-discovery) |
+| PRV-002 | Expose participation and policy state so hosts can explain cooperation before connecting. Require an explicit host grant to serve or advertise stored content. Following alone cannot publish a subscription list. Withdrawal stops future announcements and new serves under that grant. Disclose what prior peers may retain. | [Consent cases](TESTING.md#replication-and-discovery) |
 
 ## Network and discovery
 
@@ -103,7 +103,7 @@ open its own sockets. Claims about an entire process require separate controls.
 
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
-| REP-001 | Following persists the name and automatically retains selected verified objects under a bounded policy. Report partial coverage. Follow again without duplicating data. Unfollow releases only that subscription's claim. | [Retention](TESTING.md#replication-and-discovery) |
+| REP-001 | Expose account-scoped follow, unfollow, pin and unpin. Following persists the name and automatically retains selected verified objects under a bounded policy. Report partial coverage. Follow again without duplicating data. Unfollow releases only that subscription's claim. Unpin releases only the manual claim and leaves tracking unchanged. | [Retention](TESTING.md#replication-and-discovery) |
 | REP-002 | Account for shared objects, recent history, manual pins and in-flight writes. A large update, full disk or smaller limit cannot silently destroy protected data. Show what was deferred and how to recover. | [Pressure](TESTING.md#replication-and-discovery) |
 | REP-003 | With permission, serve independently verifiable copies through two successive provider departures. Reconcile a newer valid update after partition and restart. A missing replica, a retraction and an expired record have distinguishable outcomes. | [Handoff](TESTING.md#replication-and-discovery) |
 
@@ -144,6 +144,6 @@ open its own sockets. Claims about an entire process require separate controls.
 
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
-| API-002 | A separately built, forkable Myco demonstration uses only documented public calls. A second external consumer can reproduce its supported operations without privileged state or internal imports. | [External consumer](TESTING.md#consumer-and-build) |
+| API-002 | A compiled headless consumer in a separate module exercises each supported capability through the real public package, including failure and recovery. No private imports, direct state manipulation, interactive UI or sibling repository required. Record independent app results separately. | [External consumer](TESTING.md#consumer-and-build) |
 | REL-001 | Preserve identity, subscriptions, pins, settings and supported data across upgrades. Document compatibility ranges, migration, interruption and recovery. Unsupported versions fail safely. | [Upgrade rehearsal](TESTING.md#qualification) |
 | REL-002 | Publish an explicit supported feature and platform matrix, test evidence and unresolved limitations. Require independent security review and disposition of findings before a stable production claim. | [Release decision](TESTING.md#qualification) |

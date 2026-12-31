@@ -43,6 +43,7 @@ Avoid designing future transports, registries or pluggable engines in advance.
 | Concern | First choice | Evidence needed to add more |
 | --- | --- | --- |
 | Public API | Small domain operations, safe defaults, useful errors | A real external client cannot express a supported action |
+| Integration | Compile a headless program against the public Go package in a separate test module | A new capability needs another observable scenario. Keep test drivers and platform UI outside the package. |
 | Types | Concrete values and explicit functions | A real substitution boundary such as storage failure or a controlled clock |
 | State | One owner and one durable representation | A derived view has measured value, a size bound and clear invalidation |
 | Parsing and transfer | Check bounds first, stream where practical | Buffering improves the measured path within peak limits |

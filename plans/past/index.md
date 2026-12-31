@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-01-43-26 | plans/past/2026-12-31-01-41-03_library-boundary.md | Library and application responsibilities | Assign platform interaction to consumers and exercise the packaged Go library headlessly.
 2026-12-31-00-53-19 | plans/past/2026-12-31-00-52-40_pq-roadmap.md | Defer post-quantum interoperability research | Explain native identity constraints and later migration evidence.
 2026-12-31-00-49-17 | plans/past/2026-12-31-00-47-06_tor-policy.md | Tor participation and RSS delivery | Define client routes, active cooperation and browser rendering.
 2026-12-31-00-38-06 | plans/past/2026-12-31-00-35-38_browser-and-network.md | Public reading and independent network growth | Plan browser access, introductions and repeatable tests of seed independence.

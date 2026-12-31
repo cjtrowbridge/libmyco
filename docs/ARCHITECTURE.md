@@ -43,14 +43,24 @@ stored accounts without an arbitrary count limit. Measure one versus hundreds
 with only one active. A stored account need not be unlocked, advertised or
 networked. Creating a publishing account need not start a chat service.
 
-Keep unlock and ownership separate. Evaluate a portable encrypted backup
-and optional OS keyring or device authentication, following Apparat's
-distinction between local convenience and recovery. A short app PIN alone
-is unsuitable protection for an exported backup. A future opt-in chat
-attachment could let trusted friends retain encrypted copies. Recovery must
-be possible outside the lost account's chat session. Password loss, old
-copies and recipient consent remain design questions. This proposal gives
-no friend publishing authority and provides no recovery guarantee.
+### Credential custody
+
+The host handles authentication, keyrings, biometrics, PIN entry and
+account selection. One installation unlock may cover many accounts.
+Trust the unlocked host with loaded accounts. Independent keys cannot
+isolate accounts from a compromised host.
+
+The library generates credentials only on explicit request. It validates
+and loads credentials, persists protected state and lists public account
+descriptors. Failed unlock or import preserves existing state. Release
+signing access on lock or close. Decide the format before adoption.
+
+Support portable encrypted export per account independent of local unlock.
+Restore the publisher identity while retaining the receiving device's own
+identity. A short app PIN alone is unsuitable for protecting an export.
+A future opt-in chat attachment could let trusted friends retain encrypted
+copies. Recovery must work outside the lost account's chat session.
+Password loss, old copies and recipient consent remain open questions.
 
 ## Post-quantum migration
 
@@ -83,17 +93,29 @@ The public import is `github.com/cjtrowbridge/libmyco/myco`. M01 provides
 the caller's context and optionally claims an existing directory using an
 advisory lock. The caller owns shutdown. No worker or socket starts.
 
+The host grants execution time and OS permissions, passes policy and limits,
+and requests shutdown. The node runs enabled protocol workers in process
+for discovery, synchronization, verification, retention and delivery.
+Transfers progress without UI refreshes. Respect cancellation and suspension,
+report state on resume and stop when closed. No daemon is required.
+
 The table describes the intended larger API. Freeze future signatures only
 after trying them in an external consumer.
 
 | Illustrative call | Successful result should tell the caller |
 | --- | --- |
 | `myco.Open(ctx, config)` | Local state is available. Network readiness is observable independently. |
-| `node.CreateFeed(ctx, metadata)` | Which persistent identity controls the feed and what ID to share |
+| `node.GenerateCredentials(ctx, options)` | New credentials for the requested role after explicit setup |
+| `node.LoadAccount(ctx, credentials)` | Validated account handle or failure without creating an identity |
+| `node.Accounts()` | Public account descriptors for the host's selector |
+| `account.Export(ctx, protection)` and `node.ImportAccount(ctx, bundle, protection)` | Portable encrypted credentials and verified restoration |
+| `account.CreateFeed(ctx, metadata)` | Which persistent identity controls the feed and what ID to share |
 | `feed.Publish(ctx, item)` | Which version was committed locally and whether announcement is still pending |
-| `node.Follow(ctx, feedID)` | The subscription is durable, with coverage and serving policy inspectable |
-| `node.SendMessage(ctx, peerID, text)` | Which message was accepted and how to observe a later confirmation |
-| `node.Call(ctx, peerID, options)` | Whether this requested media profile is supported and whether the peer answered |
+| `account.Follow(ctx, feedID)` | The subscription is durable, with coverage and serving policy inspectable |
+| `account.Unfollow(ctx, feedID)` | Tracking stopped and remaining retention claims reported |
+| `account.Pin(ctx, feedID)` and `account.Unpin(ctx, feedID)` | Manual retention added or released, actual coverage and limits |
+| `account.SendMessage(ctx, contact, text)` | Which message was accepted and how to observe a later confirmation |
+| `account.Call(ctx, contact, options)` | Whether this requested media profile is supported and whether the peer answered |
 | `node.Events()` | Changes such as a verified update, incoming invitation or lost connection |
 | `node.Close()` | Owned resources have been released and committed state survives reopening |
 
@@ -360,6 +382,12 @@ validity on her behalf. A reader who never received a newer record cannot
 know from a signature alone that no newer one exists.
 
 ## Retention and consent
+
+Follow tracks an IPNS name and applies its retention policy to verified
+updates. A manual feed pin adds a separate claim on verified objects within
+the chosen coverage and budget. Unpin releases that claim while following
+continues. Unfollow stops tracking and releases only the subscription claim.
+Report remaining claims. None of these calls alone permits public serving.
 
 Evaluate a default that automatically retains verified text and metadata
 within a budget, with a bounded rolling allowance for media and explicit

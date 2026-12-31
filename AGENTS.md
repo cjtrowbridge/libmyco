@@ -6,6 +6,10 @@ verification. Preserve control by the participant, mandatory Tor transport,
 onion preference, active cooperation and a permanent ban on operating exits.
 Keep local operation useful. This is an original Go library project.
 M01 delivers the offline node lifecycle and external smoke test.
+Keep app UI, platform credentials and OS permissions in the host. Extend
+the headless consumer through public calls as library capabilities land.
+The separate myco-app repository is an independent consumer. Never require
+its checkout for a library build or test.
 
 ## Where to start
 
@@ -17,7 +21,7 @@ requirement IDs and read only the sections needed for the outcome.
 | Task | Route |
 | --- | --- |
 | Pick up the first Go milestone | [First consumer](ROADMAP.md#first-consumer) and [build checks](docs/TESTING.md#consumer-and-build) |
-| Design a public call or the Myco client | [Developer experience](docs/ARCHITECTURE.md#developer-experience), [first API](docs/REQUIREMENTS.md#foundation) and [consumer requirements](docs/REQUIREMENTS.md#release) |
+| Design a public call or consumer scenario | [Developer experience](docs/ARCHITECTURE.md#developer-experience), [first API](docs/REQUIREMENTS.md#foundation) and [consumer requirements](docs/REQUIREMENTS.md#release) |
 | Change identity, authorization or logs | [Ownership](docs/ARCHITECTURE.md#ownership), [privacy requirements](docs/REQUIREMENTS.md#identity-and-privacy) and [trust tests](docs/TESTING.md#identity-and-trust) |
 | Work on Tor, introductions or providers | [Boundary](docs/ARCHITECTURE.md#network-boundary), [discovery](docs/ARCHITECTURE.md#discovery) and [network cases](docs/TESTING.md#network-boundary) |
 | Plan browser access or network growth | [Browser surface](docs/ARCHITECTURE.md#public-reading), [network evidence](PRIOR_ART.md#onion-network-evidence) and [critical mass trials](docs/TESTING.md#critical-mass-trials) |

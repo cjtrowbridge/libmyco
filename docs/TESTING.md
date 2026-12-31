@@ -100,11 +100,35 @@ race-detector build may require a separate toolchain configuration.
 
 Exercise invalid settings, simultaneous open of one data directory, startup
 failure halfway through, a slow or absent event consumer, cancellation during
-work, repeated close and reopen. Check resources after each failure. For
-Myco, implement the same small interaction in a second module using published
-documentation alone. Inspect imports, data access and network privileges.
+work, repeated close and reopen. Check resources after each failure.
+
+Use `tests/consumer/main.go` in the separate `tests/go.mod` module as
+minimal packaging boilerplate. It currently checks only open and close.
+Extend coverage with each milestone. Keep orchestration and fixtures in
+tests. Build against the checkout, run the resulting program and propagate
+failures through its exit status. Use public calls and observable state.
+Never import internals, inspect private storage to prove a result or
+substitute a mock library.
+
+At M13 map each supported feature to success, failure and recovery checks.
+Start independent processes with isolated data roots. Exercise delivery and
+synchronization without UI polling. Slow or stop event consumption,
+disconnect peers, restart and inspect durable state. Run local scenarios
+without a display, OS keyring, sibling app or public network. Keep live
+transport trials separate. Record which operations
+[myco-app](https://github.com/cjtrowbridge/myco-app) independently reproduces
+when integrated. A successful app build alone proves no library behavior.
 
 ## Identity and trust
+
+From the compiled consumer, open an empty node and confirm no implicit
+account. Generate two synthetic accounts explicitly, enumerate and load
+them, then verify account selection cannot redirect signing between them.
+Close, reopen offline and compare identities. Restore one protected export
+on a fresh device without its original OS credentials. Verify the receiving
+device keeps its own identity and the other account stays absent. Try a
+wrong secret, missing credentials and damaged imports. Confirm no prompts,
+secret disclosure, silent replacement or change to other accounts.
 
 Use published good and invalid fixtures for selected standard formats and an
 independent verifier. Test first start, offline reopen, wrong profile, lost
@@ -325,7 +349,10 @@ trace. Repeat the important path with separate processes and real onion peers.
 5. Partition the network. Publish version 2, restart a subscriber, heal the
    partition and deliver version 1 late. Check convergence to the valid update.
    Test equal-sequence disagreement separately.
-6. Share one object across two feeds and a manual pin. Unfollow one, withdraw
+6. Pin a followed feed, restart and unpin. Verify tracking continues. Pin
+   again and unfollow. Confirm the manual claim survives restart, no new
+   updates are tracked and neither action grants serving permission.
+7. Share one object across two feeds and a manual pin. Unfollow one, withdraw
    serving, reduce the budget and fill the disk during a new transfer. Verify
    independent claims, accounting, announced availability and recovery. Test
    retraction without promising erasure of copies held by others.

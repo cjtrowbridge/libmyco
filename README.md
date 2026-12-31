@@ -13,8 +13,21 @@ and live calls within that network boundary is an open question.
 
 **Status — M01, offline lifecycle.** A Linux amd64 Go consumer can open
 a local node, observe shutdown and release an optional directory lock.
-Identity, publishing, networking, messaging and a client are still planned.
+Credential management, publishing, networking and messaging are planned.
 See the [capability table](ROADMAP.md#capabilities) for the next milestone.
+
+## Library and application
+
+This repository builds the Go package. [Myco](https://github.com/cjtrowbridge/myco-app)
+is a separate graphical application that will embed it. Any other host can
+use the same public API, including a program with no screen.
+
+The host obtains credentials or requests generation, selects accounts,
+sets resource and sharing policies and controls the node lifetime. It owns
+prompts, biometrics, keyring access, notifications and presentation.
+While the host permits execution, libmyco will run the selected Tor,
+IPFS/IPNS and Tox services, verify updates, synchronize followed feeds,
+manage pins and report progress and failures.
 
 ## Run the development bootstrap
 
@@ -246,18 +259,15 @@ files are written. A busy directory fails immediately. The context applies
 to setup. Call `Close` even if that context later expires. Multiple callers
 can close safely and observe completion via `Done`.
 
-The [API sketch](docs/ARCHITECTURE.md#developer-experience) covers future
-publishing, messaging, calls and events. The aim is a small social client
-in a few hundred lines of Go.
-
-**Myco** is the proposed minimalist, forkable reference application. A terminal
-client comes first. Desktop and mobile presentations can follow. Its purpose
-is to exercise the same public API as any third-party client, expose friction
-and demonstrate interoperability. libmyco is the mycelium. Myco is one mushroom.
+The [API sketch](docs/ARCHITECTURE.md#developer-experience) covers planned
+operations. The small compiled consumer above is the starting point for
+headless integration tests. As features land, tests will exercise the real
+package from another module, including failures, restarts and interactions
+between peers. Building libmyco requires no graphical application checkout.
 
 ## License
 
 The repository carries [CC BY-NC-SA 4.0](LICENSE). The noncommercial condition
 limits use. Reconciling that choice with the aspiration for broad free and
 open-source adoption is an [open licensing decision](PRIOR_ART.md#project-licensing).
-No separate library or application license has been adopted.
+The separate application repository governs its own distribution.

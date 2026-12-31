@@ -16,7 +16,7 @@ a study can establish a limit without delivering a feature.
 | --- | --- | --- | --- | --- | --- | --- |
 | M00 | Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
 | M01 | Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
-| M02 | Reopen a persistent local identity offline | Medium | Favorable | Apparat, Tox | M01 | Next |
+| M02 | Generate, load and recover credentials offline through the public API | Medium | Favorable | Apparat, Tox | M01 | Next |
 | M03a | Embed Tor and host a v3 onion service in pure Go | High | Prototype needed | [Gonion and Bine](PRIOR_ART.md#transport-and-content) | M01 | Planned |
 | M03b | Enforce Tor transport, onion preference and exit restrictions through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
 | M04a | Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
@@ -43,7 +43,7 @@ a study can establish a limit without delivering a feature.
 | M11b | Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
 | M12a | Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
 | M12b | Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
-| M13 | Build a forkable Myco client using only public calls | Medium | Favorable | Apparat shared operations | M08b, M09b | Planned |
+| M13 | Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Planned |
 | M14 | Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |
 | M15 | Hold a live video call | Very high | Uncertain quality and load | ToxAV outside our full constraints | M14, M11b | Research |
 | M16a | Support group voice | Very high | Uncertain | Group membership and voice studies | M12a, M14 | Research |
@@ -91,14 +91,17 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** M02 starts with the identity owner and the distinction
-between first setup and missing credentials on an existing profile. Specify
-the failure cases before writing durable state. Keep this demonstration offline.
+**Next handoff.** M02 separates explicit credential generation from loading
+an existing identity. Specify failures before writing durable state. Use
+synthetic credentials in the [headless consumer](docs/TESTING.md#consumer-and-build).
+The embedding application owns user authentication and OS integration.
 
 ### M02 through M04 — identity and reachability
 
 * M02 covers [ID-001, ID-002, SEC-001 and PRV-001](docs/REQUIREMENTS.md#identity-and-privacy).
-  Reopen an identity offline. Simulate damaged storage and wrong credentials.
+  Generate and load distinct accounts, list them and reopen offline. Round-trip
+  one encrypted export to a fresh installation. Prove that missing, damaged
+  or incorrect credentials cannot create or replace an identity.
   Review the [account model](docs/ARCHITECTURE.md#account-model-to-evaluate-in-m02) and resolve custody and loss semantics before preserving real user data.
 * M03 covers [NET-001, NET-002 and NET-003](docs/REQUIREMENTS.md#network-and-discovery).
   Exercise M03a in isolation. M03b gates live use. Show a reachable service,
@@ -130,15 +133,15 @@ and native discovery when HTTP is unavailable. No privileged directory.
   Publish two feed revisions with one enclosure. Check independent parsing,
   stale and conflicting records, archive access and expiry.
 * M07 covers [REP-001 and REP-002](docs/REQUIREMENTS.md#replication) and
-  [PRV-002](docs/REQUIREMENTS.md#identity-and-privacy). Follow, restart,
-  serve by choice, fill an allowance, unfollow and release only the intended
+  [PRV-002](docs/REQUIREMENTS.md#identity-and-privacy). Follow, pin, restart,
+  unpin, serve by choice, fill an allowance, unfollow and release only the intended
   claims. Compare the view from a second peer before and after consent.
 
 ### Public reading and participation
 
 * M06c covers [WEB-001 and WEB-003](docs/REQUIREMENTS.md#public-reading).
   Generate a navigable public snapshot with optional contact metadata.
-  Compare RSS with and without browser XSLT, then with the M13 native client.
+  Compare RSS with and without browser XSLT, then inspect the same items through the public Go API.
 * M07c covers [WEB-002](docs/REQUIREMENTS.md#public-reading). Exercise the
   [read-only service](docs/ARCHITECTURE.md#public-reading) from Tor Browser.
   Confirm no private exposure or retrieval of unapproved remote content.
@@ -181,7 +184,7 @@ viability even if public interoperability remains unknown. If either trial
 fails, document the minimum missing role or protocol change. Keep exits
 disabled throughout and retain independent progress on the other network.
 
-### M09 through M13 — communications and Myco
+### M09 through M13 — communications and integration
 
 * M09 covers [INT-002, MSG-001 and MSG-002](docs/REQUIREMENTS.md#messaging-and-tox).
   Establish a contact, exchange confidential text, retry after an ambiguous
@@ -194,11 +197,15 @@ disabled throughout and retain independent progress on the other network.
 * M12 covers [MSG-005 and MSG-006](docs/REQUIREMENTS.md#messaging-and-tox).
   Test group removal and offline storage independently. Specify who holds
   ciphertext, how long and how actual receipt is distinguished from storage.
-* M13 covers [API-002](docs/REQUIREMENTS.md#release). Publish, follow, read
-  offline and message from a small terminal client. Reproduce the operations
-  from an independent application. Check that the native feed view omits
-  the browser invitation. A private import or filesystem shortcut
-  is an API finding. Consider desktop and mobile work after this check.
+* M13 covers [API-002](docs/REQUIREMENTS.md#release). Consolidate the
+  headless scenarios added at each milestone. Compile the actual package
+  into the external consumer. Run multiple nodes, publish, follow, pin,
+  disconnect, read offline, unpin, exchange messages and shut down. Verify
+  failures and recovery for each supported capability. A private import or
+  direct database workaround reveals a missing public operation.
+* [myco-app](https://github.com/cjtrowbridge/myco-app) is the independent
+  graphical consumer. Compare its results when integrated and report that
+  evidence separately. M13 requires no terminal UI, desktop or mobile build.
 
 ### M14 through M16 — experimental limits
 
