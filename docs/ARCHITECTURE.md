@@ -1,8 +1,10 @@
 # Architecture
 
 **Owns** the system model, rationale, boundaries and proposed interactions.
-This is a design for discussion and implementation. No Go packages, wire
-extensions, dependencies, default quotas or storage engine have been selected.
+M01 implements the offline lifecycle in the public Go package. The remaining
+design is prospective. No wire extensions, default quotas or storage engine
+have been selected.
+
 The boxes below describe responsibilities. Start with functions in a single
 process and separate them only where the behavior warrants it.
 
@@ -28,9 +30,13 @@ The owner of a private key can be impersonated if it is compromised.
 
 ## Developer experience
 
-The proposed import path is `github.com/cjtrowbridge/libmyco` with the local
-name `myco`. These names illustrate user tasks. Freeze signatures only after
-trying them in an external consumer.
+The public import is `github.com/cjtrowbridge/libmyco/myco`. M01 provides
+`Open(ctx, Config)`, `Node.Done()` and `Node.Close()` on Linux. Setup checks
+the caller's context and optionally claims an existing directory using an
+advisory lock. The caller owns shutdown. No worker or socket starts.
+
+The table describes the intended larger API. Freeze future signatures only
+after trying them in an external consumer.
 
 | Illustrative call | Successful result should tell the caller |
 | --- | --- |

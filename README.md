@@ -1,6 +1,6 @@
 # libmyco
 
-**Everyone who reads becomes part of the press.**
+**A demoscene-simple Golang library designed to turn any app or project into an IPFS-over-Tor RSS pubsub and chat client, with everything built-in. Think peer-to-peer signal + twitter with no servers, authority, or organization.**
 
 libmyco is a proposed Go library for peer-to-peer publishing and private
 communication. When you follow a publisher, your device can help keep their
@@ -11,17 +11,19 @@ private messages through one small Go API. The design combines Tor onion
 services, IPFS content addressing and IPNS naming. How far we can support Tox
 and live calls within that network boundary is an open question.
 
-**Status — design and tooling.** This checkout contains a working development
-bootstrap and a specification. There is no Go module, usable network, security
-assessment or downloadable client yet. Start with the [capability table](ROADMAP.md#capabilities)
-for estimates, evidence and the next deliverable.
+**Status — M01, offline lifecycle.** A Linux amd64 Go consumer can open
+a local node, observe shutdown and release an optional directory lock.
+Identity, publishing, networking, messaging and a client are still planned.
+See the [capability table](ROADMAP.md#capabilities) for the next milestone.
 
 ## Run the development bootstrap
 
-Bootstrap checks the local environment, then runs configured tests, source
-governance and compilation in order. The [command slots](pipeline.yaml) are
-currently empty. A successful run reports **two skips** and proves nothing
-about library behavior. These are all the current operator entry points.
+From the repository root, use Git, Python 3.10+ with venv and pip, Go 1.24+
+with gofmt, and GCC for the development race detector on Linux amd64.
+Bootstrap checks source policy, vets both modules, runs unit tests, a short
+allocation benchmark and race tests, rechecks policy, then builds and runs a
+static external consumer. The [commands](pipeline.yaml) also build an empty
+Go control. Compare their byte counts in the terminal or local run report.
 
 | VS Code action | Command from the repository root | Effect |
 | --- | --- | --- |
@@ -29,8 +31,7 @@ about library behavior. These are all the current operator entry points.
 | Bootstrap setup | `python3 scripts/bootstrap.py` | Inspect and repair local prerequisites |
 | Bootstrap check | `python3 scripts/bootstrap.py --check` | Inspect without repair, exit nonzero on failure |
 
-On Linux, use Git and Python 3.10+ with venv and pip available. Setup initializes
-the pinned framework when missing, uses PyYAML 6 or installs it locally in
+Setup initializes the pinned framework when missing, uses PyYAML 6 or installs it locally in
 `.agentic-pipelines/venv`, and installs a staged source check in
 `.git/hooks/pre-commit`, chaining an existing hook. Custom hook paths require
 manual integration. Initial setup may need network access. No administrator
@@ -164,34 +165,45 @@ possible extensions. Private conversations have separate access and retention
 rules. A reader can switch interfaces without asking the publisher to move.
 The publisher owns the publication. The reader chooses the algorithm.
 
-## What a few lines of Go might look like
+## Try the offline node
 
-This sketch assumes a running application supplies a context and a trusted
-feed identifier. Names, signatures and defaults are proposals. It cannot run yet.
+The [consumer](tests/consumer/main.go) imports the public package from
+a separate [module](tests/go.mod) using a local replacement. Run
+`python3 scripts/bootstrap.py --run` to build it, then `./artifacts/consumer`
+to repeat the smoke test. Success is silent. The public import includes
+`/myco` because the package lives under a governed source directory.
 
 ```go
-package example
+package main
 
 import (
     "context"
 
-    myco "github.com/cjtrowbridge/libmyco"
+    "github.com/cjtrowbridge/libmyco/myco"
 )
 
-func follow(ctx context.Context, id myco.FeedID) error {
-    node, err := myco.Open(ctx, myco.Config{DataDir: "./data"})
+func main() {
+    node, err := myco.Open(context.Background(), myco.Config{})
     if err != nil {
-        return err
+        panic(err)
     }
-    defer node.Close()
-    return node.Follow(ctx, id)
+    err = node.Close()
+    if err != nil {
+        panic(err)
+    }
+    <-node.Done()
 }
 ```
 
-Here `Follow` would persist a choice. An application keeps the node open to
-synchronize and serve. The [API sketch](docs/ARCHITECTURE.md#developer-experience)
-covers publishing, messaging, calls and events. A useful goal is a small social
-client in a few hundred lines of Go.
+The default node uses memory only. Set `Config.DataDir` to an existing
+trusted local directory to claim an advisory lock until close. No profile
+files are written. A busy directory fails immediately. The context applies
+to setup. Call `Close` even if that context later expires. Multiple callers
+can close safely and observe completion via `Done`.
+
+The [API sketch](docs/ARCHITECTURE.md#developer-experience) covers future
+publishing, messaging, calls and events. The aim is a small social client
+in a few hundred lines of Go.
 
 **Myco** is the proposed minimalist, forkable reference application. A terminal
 client comes first. Desktop and mobile presentations can follow. Its purpose

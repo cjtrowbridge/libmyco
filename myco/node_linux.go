@@ -1,0 +1,70 @@
+// Package myco provides an offline node lifecycle on Linux.
+// A node owns at most one directory lock and starts no background work.
+package myco
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sync"
+	"syscall"
+)
+
+// Config selects local resources. The zero value needs no filesystem access.
+type Config struct {
+	// DataDir names an existing directory on a filesystem supporting flock.
+	// Open never creates or changes its contents.
+	DataDir string
+}
+
+// Node is a local session. Use Open to construct one and never copy it.
+type Node struct {
+	done chan struct{}
+	once sync.Once
+	dir  *os.File
+	err  error
+}
+
+// Open claims an optional directory without waiting for another owner.
+// The context bounds setup only. The caller must close a successful node.
+func Open(ctx context.Context, cfg Config) (*Node, error) {
+	if ctx == nil {
+		return nil, errors.New("myco: missing context")
+	}
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
+	var dir *os.File
+	if cfg.DataDir != "" {
+		dir, err = os.OpenFile(cfg.DataDir, syscall.O_DIRECTORY, 0)
+		if err != nil {
+			return nil, err
+		}
+		err = syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err != nil {
+			dir.Close()
+			return nil, err
+		}
+	}
+	return &Node{done: make(chan struct{}), dir: dir}, nil
+}
+
+// Done closes when shutdown completes.
+func (n *Node) Done() <-chan struct{} {
+	return n.done
+}
+
+// Close releases the directory and reports the same result to all callers.
+func (n *Node) Close() error {
+	n.once.Do(func() {
+		if n.dir != nil {
+			n.err = n.dir.Close()
+		}
+		close(n.done)
+	})
+	return n.err
+}

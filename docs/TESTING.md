@@ -1,7 +1,8 @@
 # Verification
 
-**Owns** test methods, acceptable evidence and release decisions. This is a
-test design. The checkout currently runs bootstrap and source checks only.
+**Owns** test methods, acceptable evidence and release decisions. M01 runs local lifecycle, contention, cleanup, race and consumer checks.
+The network and release procedures below remain future work.
+
 A future harness may dwarf the library. Keep its clocks, fixtures, network
 controls, instrumentation and large data sets outside production artifacts.
 
@@ -84,11 +85,11 @@ The current smoke checks are `python3 scripts/bootstrap.py --check` and
 `python3 scripts/bootstrap.py --run` after setup. Verify a missing prerequisite
 without mutating it, idempotent repair in a disposable checkout, one execution
 per launch, nonzero propagation and Ctrl+C exit 130. With temporary commands
-observe test → source check → compile. Inject a failing test and separately
+observe source check → tests → source check → compile. Inject a failing test and separately
 a source violation. A marker written by the compiler must be absent both times.
-An empty command slot must appear as skipped.
+An empty command slot must fail configuration.
 
-Once the Go module exists, start with standard Go tools. Run formatting and
+Use standard Go tools. Run formatting and
 static analysis, deterministic unit and integration tests, stored fuzz
 regressions, source checks before building, then a CGO-disabled build of an
 external consumer. Record the actual toolchain and commands. Test a clean

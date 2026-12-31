@@ -15,8 +15,8 @@ a study can establish a limit without delivering a feature.
 | ID | Observable capability | Difficulty | Feasibility estimate | Precedent or evidence | Needs | State |
 | --- | --- | --- | --- | --- | --- | --- |
 | M00 | Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
-| M01 | Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | Next |
-| M02 | Reopen a persistent local identity offline | Medium | Favorable | Apparat, Tox | M01 | Planned |
+| M01 | Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
+| M02 | Reopen a persistent local identity offline | Medium | Favorable | Apparat, Tox | M01 | Next |
 | M03a | Embed Tor and host a v3 onion service in pure Go | High | Prototype needed | [Gonion and Bine](PRIOR_ART.md#transport-and-content) | M01 | Planned |
 | M03b | Enforce onion-only traffic through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
 | M04a | Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
@@ -59,7 +59,7 @@ analogue elsewhere does not mean the row is implemented here.
 work, optional scope and open research. During execution use active, blocked,
 verified, deferred or unsupported with a link to the relevant plan or decision
 and its evidence. Record the environment for a verified claim. Keep a feature
-open when only a narrower test passes. No library capability is implemented.
+open when only a narrower test passes. Only the offline lifecycle is implemented.
 
 ## Working sequence
 
@@ -75,22 +75,18 @@ messaging task could start earlier. Use the same
 
 * M00 covers [DOC-001 and TST-001](docs/REQUIREMENTS.md#foundation). The
   eight documents and the working scaffold establish the starting point.
-  Library tests and compilation are still skipped.
+  The original command placeholders were replaced in M01.
 * M01 covers [ENG-001, API-001 and TST-002](docs/REQUIREMENTS.md#foundation).
-  Select the module path, supported Go version, package layout and smallest
-  external consumer. Reconcile Go's package location with the source-root
-  policy before adding files. Document import and dependency choices.
+  The [completed plan](plans/past/2026-12-30-23-34-11_first-consumer.md)
+  delivered the myco package and separate external consumer with Go 1.24.
 * Begin [RES-001, RES-002 and RES-003](docs/REQUIREMENTS.md#resources) with
   the first node. Record an empty Go control and a local open/close baseline.
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**First handoff.** Link one M01 plan when work begins. Start with an external
-consumer test that cannot pass on the scaffold. Demonstrate the failure, then
-a pure-Go open, local operation and close. Connect actual test and compile
-commands to Bootstrap. Prove that a failing test and a failing source gate
-each block compilation. A Go library build alone need not emit an executable,
-so measure an importing program. Keep networking out of this first slice.
+**Next handoff.** M02 starts with the identity owner and the distinction
+between first setup and missing credentials on an existing profile. Specify
+the failure cases before writing durable state. Keep this demonstration offline.
 
 ### M02 through M04 — identity and reachability
 

@@ -6,6 +6,7 @@ Optionally start the pipeline with the same interpreter used for the hook.
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -33,6 +34,21 @@ def framework_ready(check):
             return False
         return framework_ready(True)
     return status.startswith(" ") and INSTALLER.is_file()
+
+
+def go_ready(check):
+    tools = ["go", "gofmt", "gcc"]
+    missing = [tool for tool in tools if not shutil.which(tool)]
+    if missing:
+        raise ValueError("Missing development tools: " + ", ".join(missing))
+    output = subprocess.check_output(
+        ["go", "env", "GOVERSION", "GOOS", "GOARCH"], cwd=ROOT, text=True,
+        env=dict(os.environ, GOTOOLCHAIN="local", GOENV="off", GOWORK="off"),
+    )
+    version, system, arch = output.splitlines()
+    print(f"{version} {system}/{arch}")
+    major, minor = version.removeprefix("go").split(".")[:2]
+    return (int(major), int(minor)) >= (1, 24) and (system, arch) == ("linux", "amd64")
 
 
 def python_ready(check):
@@ -95,6 +111,7 @@ def main():
         return value
 
     framework = probe("Pinned framework", framework_ready)
+    probe("Go 1.24+ linux/amd64, gofmt and gcc for race tests", go_ready)
     python = probe("Python with PyYAML 6", python_ready)
     probe("Repository pre-commit hook", hook_ready, python, framework)
     print(f"Bootstrap: {results.count(True)} passed, {results.count(False)} failed", flush=True)

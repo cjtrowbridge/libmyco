@@ -1,4 +1,3 @@
-# Each command is an argument list run from the repository root.
-# Leave null to report the stage as skipped.
-test: null
-compile: null
+# Local Go only. The race detector uses CGO in its test binary.
+test: [go, test, -count=1, -timeout=30s, -bench=^BenchmarkLifecycle$, -benchtime=100ms, ./myco/...]
+compile: [go, -C, tests, build, -trimpath, -buildvcs=false, -o, ../artifacts/, ./consumer, ./empty]

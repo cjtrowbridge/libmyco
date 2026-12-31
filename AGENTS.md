@@ -4,7 +4,7 @@
 governance. The two standing priorities are demoscene simplicity and rigorous
 verification. Preserve control by the participant, onion-only application
 traffic and useful local operation. This is an original Go library project.
-The current runnable artifact is a development bootstrap.
+M01 delivers the offline node lifecycle and external smoke test.
 
 ## Where to start
 
@@ -101,12 +101,12 @@ submodule. `python3 scripts/bootstrap.py --run` is the single run path behind
 prerequisites inspect the reported check, pinned revision, interpreter and
 hook path. Preserve customized hooks. Do not bypass the source gate.
 
-* The [pipeline configuration](pipeline.yaml) accepts argument lists for
-  `test` and `compile`. A null slot is a skip. Commands run from the root.
-  Tests precede the canonical source check, which must succeed before the
-  compile stage. If a future test command builds software, gate that build
-  too. Keep the two VS Code surfaces on the same path. Do not add hosted CI
-  as a substitute for the local path.
+* The [pipeline configuration](pipeline.yaml) requires nonempty test and
+  compile argument lists. Source governance precedes vet and tests and runs
+  again before the consumer build. Race tests alone enable CGO. Keep launch
+  and tasks on this single local path. An executable from an earlier run
+  cannot qualify a failed build.
+
 * Inspect the terminal and local `reports/<timestamp>/run.json` and `run.md`
   for pipeline stage results. Setup failures precede those reports. Establish
   which stage failed, fix the cause and rerun the affected checks.
@@ -116,11 +116,13 @@ hook path. Preserve customized hooks. Do not bypass the source gate.
   responsibility header per source file, one action per line and at most
   400 counted lines per file. Run the canonical checker before software builds
   and its `--staged` mode before commits.
-* Only the Python scripts root is declared today. M01 must choose a governed
-  Go layout. A package under a declared subdirectory changes the illustrative
-  root import path. The existing root-launcher exemption does not cover Go.
-  Document the chosen consumer path, configure the Go adapter, verify its
-  local parser prerequisites and try the import in an independent module.
+* The root module exports `github.com/cjtrowbridge/libmyco/myco` from
+  `myco/`. The separate `tests/` module imports it via a local replacement.
+  Use the package patterns from Bootstrap to avoid scanning reference trees.
+  The Go adapter needs an installed Go toolchain. M01 targets Linux amd64,
+  Go 1.24+, gofmt, gcc for race tests and procfs for descriptor checks.
+  The pipeline uses a local cache under `.agentic-pipelines/` and disables
+  the module proxy and automatic toolchain selection.
 
 After plan edits, regenerate and verify the indexes from the repository root.
 
