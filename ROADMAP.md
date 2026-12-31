@@ -19,7 +19,7 @@ a study can establish a limit without delivering a feature.
 | M00 | `[x]` Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
 | M01 | `[x]` Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
 | M02 | `[x]` Generate, load and recover credentials offline through the public API | Medium | Favorable | Apparat, Tox | M01 | [Verified offline on Linux amd64](journal/offline-credentials.md) |
-| M03a | `[?]` Embed Tor and host a v3 onion service in pure Go | High | Transport unproven | [Tor feasibility](PRIOR_ART.md#embedded-tor-feasibility) | M01 | Partial · [Identity](journal/onion-identity.md) and [directory signatures](journal/directory-trust.md) · [Relay references](journal/authority-relays.md) · [Descriptor keys](journal/descriptor-keys.md) · [Initial guards](journal/guard-sample.md) · [In-memory link](journal/relay-channel.md) · [First hop](journal/first-hop.md) |
+| M03a | `[?]` Embed Tor and host a v3 onion service in pure Go | High | Transport unproven | [Tor feasibility](PRIOR_ART.md#embedded-tor-feasibility) | M01 | Partial · [Identity](journal/onion-identity.md) and [directory signatures](journal/directory-trust.md) · [Relay references](journal/authority-relays.md) · [Descriptor keys](journal/descriptor-keys.md) · [Initial guards](journal/guard-sample.md) · [In-memory circuit](journal/three-hop.md) |
 | M03b | `[ ]` Enforce Tor transport, onion preference and exit restrictions through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
 | M04a | `[ ]` Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
 | M04b | `[ ]` Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | Planned |
@@ -96,7 +96,7 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** Verify circuit extension and persistent guard behavior with
+**Next handoff.** Verify onion service operations and persistent guard behavior with
 isolated inputs against the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust).
 No public traffic before M03b. Preserve the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.

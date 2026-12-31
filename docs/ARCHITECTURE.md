@@ -298,6 +298,26 @@ Close on cancellation or failure within the 15-second exchange deadline.
 No application streams, forwarding, production protocol review or live
 circuit is implied.
 
+### Offline path validation
+
+`Snapshot.StablePath` checks three proposed IPv4 relays with signed
+descriptor digests and a listed first guard. Require Fast and Stable,
+Link 4, LinkAuth 3 and Relay 4. Reject repeated identities, ntor keys,
+shared /16 ranges, declared relatives, common family IDs and MiddleOnly
+endpoints. This conservative subset of [Tor path constraints](https://spec.torproject.org/path-spec/path-selection-constraints.html)
+also excludes unilateral family declarations. Choosing the other two
+relays fairly and handling network-specific parameters remain open.
+
+`channel.Build` checks expiry, authenticates the first hop and uses two
+[EXTEND2 exchanges](https://spec.torproject.org/tor-spec/create-created-cells.html)
+over the supplied stream. Apply directional AES-CTR layers with the
+[specified relay digest](https://spec.torproject.org/tor-spec/relay-cells.html)
+including padding. Require the expected final-hop reply and fresh
+ntor-v3 authentication before adding a layer. Retire the whole link
+on unexpected cells, timeouts, cancellation or failed proof. Recheck
+expiry before returning. Tests model all hops on one stream. There is no
+multiplexing, application traffic or onward connection from the client.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

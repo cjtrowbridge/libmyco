@@ -19,11 +19,12 @@ type Link struct {
 	used     atomic.Bool
 }
 
-// Circuit owns a single first-hop key schedule. No application stream exists.
+// Circuit owns a dedicated client key schedule. No application stream exists.
 type Circuit struct {
-	link *Link
-	id   [4]byte
-	keys material
+	link   *Link
+	id     [4]byte
+	keys   material
+	layers []layer
 }
 
 func (l *Link) Close() error {
@@ -32,6 +33,8 @@ func (l *Link) Close() error {
 
 func (c *Circuit) Close() error {
 	clear(c.keys[:])
+	clear(c.layers)
+	c.layers = nil
 	return c.link.Close()
 }
 

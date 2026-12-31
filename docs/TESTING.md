@@ -269,6 +269,13 @@ authenticated malformed extension count. `TestNET001CreateTLS` and
 circuit IDs, cancellation and closure. These fixtures omit extension
 negotiation and peer implementation trials.
 
+Exercise `TestNET001StablePath` and `TestNET001ThreeHops`. Provide a
+synthetic pinned chain, signed flags, protocol versions, distinct families
+and a live validity interval. Inspect the two outgoing extension envelopes
+and validate the resulting three layers over a memory stream. Change the
+last padding byte, proof, direction and key. Interrupt a stalled extension.
+Repeat under race instrumentation and keep external interoperation separate.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

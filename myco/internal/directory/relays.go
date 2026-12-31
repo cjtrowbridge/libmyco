@@ -15,6 +15,8 @@ import (
 const maxRelays = 20000
 
 type Relay struct {
+	protocols                           string
+	nickname                            string
 	Bandwidth                           uint32
 	Exit, BadExit, MiddleOnly           bool
 	Identity                            [20]byte
@@ -99,6 +101,7 @@ func router(text string) (Relay, error) {
 	if err != nil {
 		return Relay{}, ErrFormat
 	}
+	r.nickname = fields[0]
 	r.Endpoint = netip.AddrPortFrom(ip, uint16(port))
 	return r, nil
 }
@@ -133,6 +136,11 @@ func parseRelays(data []byte) ([]Relay, error) {
 				return nil, ErrFormat
 			}
 			digest = true
+		case "pr":
+			if r == nil || !flags || r.protocols != "" || len(value) == 0 {
+				return nil, ErrFormat
+			}
+			r.protocols = string(value)
 		case "w":
 			if r == nil || bandwidth || !flags {
 				return nil, ErrFormat

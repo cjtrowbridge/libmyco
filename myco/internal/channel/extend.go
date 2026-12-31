@@ -1,0 +1,156 @@
+// Extend a dedicated client circuit over its existing in-memory TLS link.
+// Only client-originated EXTEND2 requests can be emitted by this package.
+package channel
+
+import (
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdh"
+	"crypto/rand"
+	"crypto/sha1"
+	"crypto/subtle"
+	"encoding/binary"
+	"hash"
+	"io"
+	"net"
+	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
+)
+
+type layer struct {
+	forward, backward cipher.Stream
+	sent, received    hash.Hash
+}
+
+func stream(key []byte) cipher.Stream {
+	block, _ := aes.NewCipher(key)
+	return cipher.NewCTR(block, make([]byte, aes.BlockSize))
+}
+
+func newLayer(keys material) layer {
+	l := layer{stream(keys[40:56]), stream(keys[56:72]), sha1.New(), sha1.New()}
+	l.sent.Write(keys[:20])
+	l.received.Write(keys[20:40])
+	return l
+}
+
+// Build takes ownership of an isolated stream. No address is dialed here.
+// Reject an expired path even if the last exchange succeeds.
+func Build(ctx context.Context, conn net.Conn, path directory.Path) (*Circuit, error) {
+	hops, err := path.Hops(time.Now())
+	if err != nil {
+		conn.Close()
+		return nil, ErrLink
+	}
+	c, err := build(ctx, conn, hops)
+	if err != nil {
+		return nil, err
+	}
+	_, err = path.Hops(time.Now())
+	if err != nil {
+		c.Close()
+		return nil, ErrLink
+	}
+	return c, nil
+}
+
+func build(ctx context.Context, conn net.Conn, hops [3]directory.Hop) (*Circuit, error) {
+	first := hops[0]
+	link, err := Open(ctx, conn, first.Endpoint.Addr(), first.Ed25519)
+	if err != nil {
+		return nil, err
+	}
+	c, err := link.Create(ctx, first.Ntor)
+	if err != nil {
+		return nil, err
+	}
+	c.layers = append(c.layers, newLayer(c.keys))
+	clear(c.keys[:])
+	for _, next := range hops[1:] {
+		err = c.extend(ctx, next)
+		if err != nil {
+			c.Close()
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+func (c *Circuit) extend(ctx context.Context, next directory.Hop) error {
+	secret, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		return ErrLink
+	}
+	state, err := begin(next.Ed25519, next.Ntor, secret)
+	if err != nil {
+		return ErrLink
+	}
+	defer state.discard()
+	conn := c.link.conn
+	if ctx.Err() != nil || conn.SetDeadline(time.Now().Add(15*time.Second)) != nil {
+		return ErrLink
+	}
+	stop := context.AfterFunc(ctx, func() {
+		c.link.Close()
+	})
+	keys, err := extendCell(conn, c.id, c.layers, next, state)
+	stopped := stop()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil || !stopped || conn.SetDeadline(time.Time{}) != nil {
+		return ErrLink
+	}
+	c.layers = append(c.layers, newLayer(keys))
+	clear(keys[:])
+	return nil
+}
+
+// An EXTEND2 includes the IPv4 OR endpoint, legacy fingerprint and Ed25519
+// identity. Digest the complete padded relay payload before applying layers.
+func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.Hop, state *pending) (material, error) {
+	cell := [514]byte{4: 9, 5: 14}
+	copy(cell[:4], id[:])
+	body := cell[5:]
+	data := append(body[11:11], 3, 0, 6)
+	data = append(data, next.Endpoint.Addr().AsSlice()...)
+	data = binary.BigEndian.AppendUint16(data, next.Endpoint.Port())
+	data = append(data, 2, 20)
+	data = append(data, next.Identity[:]...)
+	data = append(data, 3, 32)
+	data = append(data, next.Ed25519[:]...)
+	data = append(data, 0, 3, 0, 129)
+	data = append(data, state.request[:]...)
+	binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
+	rand.Read(body[15+len(data):])
+	last := layers[len(layers)-1]
+	last.sent.Write(body)
+	copy(body[5:9], last.sent.Sum(nil))
+	for i := len(layers) - 1; i >= 0; i-- {
+		layers[i].forward.XORKeyStream(body, body)
+	}
+	_, err := conn.Write(cell[:])
+	if err != nil {
+		return material{}, ErrLink
+	}
+	_, err = io.ReadFull(conn, cell[:])
+	if err != nil || [4]byte(cell[:4]) != id || cell[4] != 3 {
+		return material{}, ErrLink
+	}
+	// During extension the only accepted origin is the current last hop.
+	// Any failure retires the entire circuit, including these digest states.
+	for _, l := range layers {
+		l.backward.XORKeyStream(body, body)
+	}
+	tag := [4]byte(body[5:9])
+	clear(body[5:9])
+	last.received.Write(body)
+	if subtle.ConstantTimeCompare(tag[:], last.received.Sum(nil)[:4]) != 1 ||
+		body[0] != 15 || binary.BigEndian.Uint32(body[1:]) != 0 ||
+		binary.BigEndian.Uint16(body[9:]) != 67 || binary.BigEndian.Uint16(body[11:]) != 65 {
+		return material{}, ErrLink
+	}
+	return state.finish(body[13:78])
+}

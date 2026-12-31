@@ -10,3 +10,6 @@ peers and disposable identities. There is no dialer or relay mode.
 - `ntor.go`: Verify the ntor-v3 client transcript and derive first-hop material.
 - `create.go`: Exchange a single authenticated CREATE2 over a dedicated link.
 - `create_test.go`: Compare independent fixture bytes and check failure paths over TLS.
+- `extend.go`: Build two authenticated extensions with layered relay cells over a dedicated stream.
+- `extend_test.go`: Exercise three synthetic endpoints over TLS, including corruption and shutdown.
+- `chain_test.go`: Bind a synthetic signed directory and weighted guard sample to circuit establishment.
