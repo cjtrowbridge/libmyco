@@ -89,7 +89,7 @@ func (s *synthetic) answer(req []byte) ([]byte, error) {
 	return bytes.Join([][]byte{y, auth[:], msg}, nil), nil
 }
 
-func simulate(conn *tls.Conn, peers [3]synthetic, mode string, cancel context.CancelFunc) error {
+func simulate(conn *tls.Conn, peers [3]synthetic, mode string, cancel context.CancelFunc, control func(*tls.Conn, [4]byte, [3]synthetic) error) error {
 	var id [4]byte
 	for i := range 3 {
 		var cell [514]byte
@@ -167,6 +167,9 @@ func simulate(conn *tls.Conn, peers [3]synthetic, mode string, cancel context.Ca
 			return err
 		}
 	}
+	if control != nil {
+		return control(conn, id, peers)
+	}
 	return nil
 }
 
@@ -184,7 +187,7 @@ func TestNET001ThreeHops(t *testing.T) {
 			done := make(chan error, 1)
 			go func() {
 				err := server(remote, leaf, data, func(conn *tls.Conn) error {
-					return simulate(conn, peers, mode, cancel)
+					return simulate(conn, peers, mode, cancel, nil)
 				})
 				if err != nil {
 					remote.Close()

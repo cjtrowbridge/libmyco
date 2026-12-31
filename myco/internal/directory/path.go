@@ -12,9 +12,10 @@ import (
 )
 
 type Hop struct {
-	Endpoint      netip.AddrPort
-	Identity      [20]byte
-	Ed25519, Ntor [32]byte
+	Introduction, Rendezvous bool
+	Endpoint                 netip.AddrPort
+	Identity                 [20]byte
+	Ed25519, Ntor            [32]byte
 }
 
 type Path struct {
@@ -102,7 +103,8 @@ func (s Snapshot) StablePath(now time.Time, sample GuardSample, indices [3]int, 
 				return Path{}, ErrFormat
 			}
 		}
-		route.hops[i] = Hop{r.Endpoint, r.Identity, keys[i].Ed25519, keys[i].Ntor}
+		route.hops[i] = Hop{Endpoint: r.Endpoint, Identity: r.Identity, Ed25519: keys[i].Ed25519, Ntor: keys[i].Ntor,
+			Introduction: supports(r.protocols, "HSIntro", 4), Rendezvous: supports(r.protocols, "HSRend", 2)}
 	}
 	return route, nil
 }

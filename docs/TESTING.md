@@ -276,6 +276,11 @@ and validate the resulting three layers over a memory stream. Change the
 last padding byte, proof, direction and key. Interrupt a stalled extension.
 Repeat under race instrumentation and keep external interoperation separate.
 
+Use `TestNET001Control` and `TestNET003ControlBounds` to examine both
+roles on isolated circuits. Independently check the introduction signature
+and nonce binding and compare the reserved cookie. Try malformed extension
+lengths, an unrelated acknowledgement, cancellation and role reuse.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

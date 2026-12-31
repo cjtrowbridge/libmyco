@@ -13,3 +13,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `extend.go`: Build two authenticated extensions with layered relay cells over a dedicated stream.
 - `extend_test.go`: Exercise three synthetic endpoints over TLS, including corruption and shutdown.
 - `chain_test.go`: Bind a synthetic signed directory and weighted guard sample to circuit establishment.
+- `control.go`: Register an ephemeral introduction or reserve a client rendezvous on a dedicated circuit.
+- `control_test.go`: Verify the final-hop MAC, signature, cookie and denial of malformed acknowledgements.

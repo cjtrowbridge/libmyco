@@ -318,6 +318,18 @@ on unexpected cells, timeouts, cancellation or failed proof. Recheck
 expiry before returning. Tests model all hops on one stream. There is no
 multiplexing, application traffic or onward connection from the client.
 
+### Isolated onion service setup
+
+For terminal relays advertising [HSIntro 4 or HSRend 2](https://spec.torproject.org/tor-spec/subprotocol-versioning.html),
+use a separate dedicated circuit for each role. `Register` uses a fresh
+Ed25519 key and the last-hop nonce to authenticate
+[ESTABLISH_INTRO](https://spec.torproject.org/rend-spec/introduction-protocol.html).
+Release the public introduction key only after checking the acknowledgement.
+`Reserve` returns a fresh private 20-byte cookie after
+[ESTABLISH_RENDEZVOUS](https://spec.torproject.org/rend-spec/rendezvous-protocol.html)
+succeeds on a client circuit. Both reject role reuse. Neither publishes a
+descriptor nor completes a meeting.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

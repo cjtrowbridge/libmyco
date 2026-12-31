@@ -1,5 +1,5 @@
 // Extend a dedicated client circuit over its existing in-memory TLS link.
-// Only client-originated EXTEND2 requests can be emitted by this package.
+// Authenticate replies only from the current terminal relay.
 package channel
 
 import (
@@ -75,6 +75,8 @@ func build(ctx context.Context, conn net.Conn, hops [3]directory.Hop) (*Circuit,
 			return nil, err
 		}
 	}
+	c.intro = hops[2].Introduction
+	c.rend = hops[2].Rendezvous
 	return c, nil
 }
 
@@ -104,6 +106,7 @@ func (c *Circuit) extend(ctx context.Context, next directory.Hop) error {
 		return ErrLink
 	}
 	c.layers = append(c.layers, newLayer(keys))
+	copy(c.nonce[:], keys[72:])
 	clear(keys[:])
 	return nil
 }
@@ -111,10 +114,7 @@ func (c *Circuit) extend(ctx context.Context, next directory.Hop) error {
 // An EXTEND2 includes the IPv4 OR endpoint, legacy fingerprint and Ed25519
 // identity. Digest the complete padded relay payload before applying layers.
 func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.Hop, state *pending) (material, error) {
-	cell := [514]byte{4: 9, 5: 14}
-	copy(cell[:4], id[:])
-	body := cell[5:]
-	data := append(body[11:11], 3, 0, 6)
+	data := []byte{3, 0, 6}
 	data = append(data, next.Endpoint.Addr().AsSlice()...)
 	data = binary.BigEndian.AppendUint16(data, next.Endpoint.Port())
 	data = append(data, 2, 20)
@@ -123,8 +123,26 @@ func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.H
 	data = append(data, next.Ed25519[:]...)
 	data = append(data, 0, 3, 0, 129)
 	data = append(data, state.request[:]...)
+	reply, err := relayExchange(conn, id, layers, 14, 15, data)
+	if err != nil || len(reply) != 67 || binary.BigEndian.Uint16(reply) != 65 {
+		return material{}, ErrLink
+	}
+	return state.finish(reply[2:])
+}
+
+func relayExchange(conn io.ReadWriter, id [4]byte, layers []layer, command, want byte, data []byte) ([]byte, error) {
+	if len(data) > 498 {
+		return nil, ErrLink
+	}
+	cell := [514]byte{4: 3, 5: command}
+	if command == 14 {
+		cell[4] = 9
+	}
+	copy(cell[:4], id[:])
+	body := cell[5:]
+	copy(body[11:], data)
 	binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
-	rand.Read(body[15+len(data):])
+	rand.Read(body[min(15+len(data), len(body)):])
 	last := layers[len(layers)-1]
 	last.sent.Write(body)
 	copy(body[5:9], last.sent.Sum(nil))
@@ -133,11 +151,11 @@ func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.H
 	}
 	_, err := conn.Write(cell[:])
 	if err != nil {
-		return material{}, ErrLink
+		return nil, ErrLink
 	}
 	_, err = io.ReadFull(conn, cell[:])
 	if err != nil || [4]byte(cell[:4]) != id || cell[4] != 3 {
-		return material{}, ErrLink
+		return nil, ErrLink
 	}
 	// During extension the only accepted origin is the current last hop.
 	// Any failure retires the entire circuit, including these digest states.
@@ -148,9 +166,9 @@ func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.H
 	clear(body[5:9])
 	last.received.Write(body)
 	if subtle.ConstantTimeCompare(tag[:], last.received.Sum(nil)[:4]) != 1 ||
-		body[0] != 15 || binary.BigEndian.Uint32(body[1:]) != 0 ||
-		binary.BigEndian.Uint16(body[9:]) != 67 || binary.BigEndian.Uint16(body[11:]) != 65 {
-		return material{}, ErrLink
+		body[0] != want || binary.BigEndian.Uint32(body[1:]) != 0 ||
+		binary.BigEndian.Uint16(body[9:]) > 498 {
+		return nil, ErrLink
 	}
-	return state.finish(body[13:78])
+	return body[11 : 11+binary.BigEndian.Uint16(body[9:])], nil
 }
