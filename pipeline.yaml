@@ -1,0 +1,4 @@
+# Each command is an argument list run from the repository root.
+# Leave null to report the stage as skipped.
+test: null
+compile: null

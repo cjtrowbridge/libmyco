@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Bootstrap",
+      "type": "process",
+      "command": "python3",
+      "args": ["scripts/bootstrap.py", "--run"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Bootstrap check",
+      "type": "process",
+      "command": "python3",
+      "args": ["scripts/bootstrap.py", "--check"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Bootstrap setup",
+      "type": "process",
+      "command": "python3",
+      "args": ["scripts/bootstrap.py"],
+      "problemMatcher": []
+    }
+  ]
+}
