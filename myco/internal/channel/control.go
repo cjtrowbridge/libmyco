@@ -16,7 +16,7 @@ import (
 func (c *Circuit) Register(ctx context.Context) ([32]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.intro || c.assigned || len(c.layers) != 3 {
+	if !c.intro || c.role != 0 || len(c.layers) != 3 {
 		return [32]byte{}, ErrLink
 	}
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -62,7 +62,7 @@ func acknowledged(data []byte) bool {
 func (c *Circuit) Reserve(ctx context.Context) ([20]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.rend || c.assigned || len(c.layers) != 3 {
+	if !c.rend || c.role != 0 || len(c.layers) != 3 {
 		return [20]byte{}, ErrLink
 	}
 	var cookie [20]byte
@@ -71,6 +71,7 @@ func (c *Circuit) Reserve(ctx context.Context) ([20]byte, error) {
 	if err != nil {
 		return [20]byte{}, err
 	}
+	c.cookie = cookie
 	return cookie, nil
 }
 
@@ -79,7 +80,9 @@ func (c *Circuit) control(ctx context.Context, command, ack byte, data []byte) (
 	if err != nil {
 		return nil, err
 	}
-	c.assigned = true
+	if command != 0 {
+		c.role = command
+	}
 	defer clear(c.nonce[:])
 	conn := c.link.conn
 	err = conn.SetDeadline(time.Now().Add(15 * time.Second))

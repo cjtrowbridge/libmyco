@@ -4,6 +4,7 @@ package channel
 
 import (
 	"context"
+
 	"crypto/ecdh"
 	"crypto/rand"
 	"crypto/tls"
@@ -11,6 +12,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
 // Link is a dedicated client connection. Do not copy or reuse it.
@@ -22,13 +25,16 @@ type Link struct {
 
 // Circuit owns a dedicated client key schedule. No application stream exists.
 type Circuit struct {
-	mu                    sync.Mutex
-	intro, rend, assigned bool
-	nonce                 [20]byte
-	link                  *Link
-	id                    [4]byte
-	keys                  material
-	layers                []layer
+	mu          sync.Mutex
+	intro, rend bool
+	role        byte
+	cookie      [20]byte
+	endpoint    directory.Hop
+	nonce       [20]byte
+	link        *Link
+	id          [4]byte
+	keys        material
+	layers      []layer
 }
 
 func (l *Link) Close() error {
@@ -39,6 +45,7 @@ func (c *Circuit) Close() error {
 	err := c.link.Close()
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	clear(c.cookie[:])
 	clear(c.nonce[:])
 	clear(c.keys[:])
 	clear(c.layers)

@@ -99,10 +99,11 @@ func expand(seed [32]byte) sessionKeys {
 }
 
 type Meeting struct {
-	mu     sync.Mutex
-	secret *ecdh.PrivateKey
-	shared []byte
-	offer  Offer
+	circuit *Circuit
+	mu      sync.Mutex
+	secret  *ecdh.PrivateKey
+	shared  []byte
+	offer   Offer
 }
 
 // Introduce prepares a single client request for a previously verified

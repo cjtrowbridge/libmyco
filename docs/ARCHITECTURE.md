@@ -345,6 +345,16 @@ matching [rendezvous proof](https://spec.torproject.org/rend-spec/rendezvous-pro
 releases 128 bytes for the virtual circuit hop. No stream is established
 by this transcript alone.
 
+An internal trial connects four separate three-hop circuits. A registered
+service receives the client's opaque introduction. A client reservation
+binds one request to its own circuit and cookie. Delivery consumes a fresh
+introduction circuit, including on rejection. The service uses an independently
+supplied path to the agreed rendezvous relay. Only after checking the
+introduction does it send its proof and install its virtual layer. Client
+acceptance requires the matching one-use meeting state and service proof.
+The extra layer uses opposite send and receive directions on each side.
+No incoming message selects a local connection or egress destination.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

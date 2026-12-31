@@ -161,7 +161,7 @@ func TestNET003ControlBounds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	_, err := c.Register(ctx)
-	if err != context.Canceled || c.assigned {
+	if err != context.Canceled || c.role != 0 {
 		t.Fatal("interrupted registration")
 	}
 	_, err = relayExchange(nil, [4]byte{}, nil, 0, 0, make([]byte, 499))

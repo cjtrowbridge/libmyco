@@ -287,6 +287,11 @@ authentication result and seed from [Tor's published vectors](https://tpo.pages.
 ephemeral keys, ciphertext mutation, address substitution, wrong period,
 one-shot completion, replay and saturation.
 
+Run `TestNET001MeetingPair`, `TestNET003MeetingInterruptions` and
+`TestSEC002InvalidRoles`. Check four dedicated circuits, cookie matching,
+opposite virtual cipher and digest directions and rejection of a tampered
+service proof. Interrupt each role and reject malformed acknowledgements.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

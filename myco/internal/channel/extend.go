@@ -75,6 +75,7 @@ func build(ctx context.Context, conn net.Conn, hops [3]directory.Hop) (*Circuit,
 			return nil, err
 		}
 	}
+	c.endpoint = hops[2]
 	c.intro = hops[2].Introduction
 	c.rend = hops[2].Rendezvous
 	return c, nil
@@ -128,26 +129,35 @@ func relayExchange(conn io.ReadWriter, id [4]byte, layers []layer, command, want
 	if len(data) > 498 {
 		return nil, ErrLink
 	}
-	cell := [514]byte{4: 3, 5: command}
-	if command == 14 {
-		cell[4] = 9
-	}
-	copy(cell[:4], id[:])
+	var cell [514]byte
 	body := cell[5:]
-	copy(body[11:], data)
-	binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
-	rand.Read(body[min(15+len(data), len(body)):])
 	last := layers[len(layers)-1]
-	last.sent.Write(body)
-	copy(body[5:9], last.sent.Sum(nil))
-	for i := len(layers) - 1; i >= 0; i-- {
-		layers[i].forward.XORKeyStream(body, body)
+	if command != 0 {
+		cell[4] = 3
+		cell[5] = command
+		if command == 14 {
+			cell[4] = 9
+		}
+		copy(cell[:4], id[:])
+
+		copy(body[11:], data)
+		binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
+		rand.Read(body[min(15+len(data), len(body)):])
+
+		last.sent.Write(body)
+		copy(body[5:9], last.sent.Sum(nil))
+		for i := len(layers) - 1; i >= 0; i-- {
+			layers[i].forward.XORKeyStream(body, body)
+		}
+		_, err := conn.Write(cell[:])
+		if err != nil {
+			return nil, ErrLink
+		}
 	}
-	_, err := conn.Write(cell[:])
-	if err != nil {
-		return nil, ErrLink
+	if want == 0 {
+		return nil, nil
 	}
-	_, err = io.ReadFull(conn, cell[:])
+	_, err := io.ReadFull(conn, cell[:])
 	if err != nil || [4]byte(cell[:4]) != id || cell[4] != 3 {
 		return nil, ErrLink
 	}
