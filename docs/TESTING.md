@@ -414,6 +414,12 @@ unbounded work, unintended fetch or invalid state transition.
 
 ## Replication and discovery
 
+Run `TestREP001`, `TestREP002`, `TestPRV002` and the external publication
+scenario. Compare one byte short with exact capacity, then reopen below
+current usage. Check claims across accounts, histories and locks. Verify
+shared style reuse, grant withdrawal, restart and cleanup protection.
+Logical quota failures do not cover physical disk exhaustion.
+
 Start with a small deterministic simulation using a controlled clock, links
 that can drop, delay, reorder or duplicate deliveries, and isolated stores.
 Give each node only its declared knowledge. No shared global provider index

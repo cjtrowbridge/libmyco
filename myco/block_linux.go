@@ -8,7 +8,6 @@ import (
 	"encoding/base32"
 	"errors"
 	"io"
-	"os"
 )
 
 // MaxBlockSize is the local per-block limit. Larger objects need chunking.
@@ -88,11 +87,7 @@ func (n *Node) ImportBlock(ctx context.Context, id string, data []byte) error {
 
 // Only callers that computed or verified id may use storeBlock.
 func (n *Node) storeBlock(ctx context.Context, id string, data []byte) error {
-	_, err := n.block(id)
-	if errors.Is(err, os.ErrNotExist) {
-		return n.save(ctx, blockPrefix+id, data)
-	}
-	return err
+	return n.storeBatch(ctx, []leaf{{id, data}}, 0)
 }
 
 // Block returns a fresh verified local copy or os.ErrNotExist for a missing CID.

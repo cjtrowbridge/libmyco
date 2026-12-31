@@ -19,3 +19,7 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `publication_linux.go`: Build UnixFS feed roots, persist signed revisions and check replica imports.
 - `publication_test.go`: Check publication handoff, corrupted state, archive continuity and cancellation.
 - `feed_test.go`: Check RSS bounds, profile fields and safe stylesheet behavior.
+- `budget_linux.go`: Account for unique managed file bytes and preflight multi-block writes.
+- `retention_linux.go`: Persist separate subscription and archive claims with explicit historical cleanup.
+- `sharing_linux.go`: Hold grants for exact verified revisions during an unlocked session.
+- `retention_test.go`: Verify independent grants, claim persistence, cleanup and storage exhaustion.

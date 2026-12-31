@@ -29,7 +29,8 @@ const (
 )
 
 type signer struct {
-	key ed25519.PrivateKey
+	key    ed25519.PrivateKey
+	grants map[string]uint64
 }
 
 func protection(key []byte) (cipher.AEAD, error) {
@@ -101,7 +102,7 @@ func (n *Node) activate(id AccountID, private ed25519.PrivateKey) {
 	if n.active == nil {
 		n.active = make(map[AccountID]*signer)
 	}
-	n.active[id] = &signer{private}
+	n.active[id] = &signer{key: private}
 }
 
 // GenerateCredentials creates and unlocks one publishing identity. Supply

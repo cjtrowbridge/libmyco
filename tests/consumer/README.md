@@ -3,4 +3,4 @@
 - `main.go`: Open an offline node, observe its lifetime, close it and check shutdown.
 - `credentials.go`: Exercise generation, restart, lock and portable restoration, and installation-specific v3 addresses.
 - `blocks.go`: Check raw CID addressing, mismatch rejection and persistent block access.
-- `publication.go`: Verify signed revision handoff and historical reads across isolated directories.
+- `publication.go`: Verify signed revision handoff, grants, pinning, quota and historical reads across isolated directories.

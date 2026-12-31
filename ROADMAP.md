@@ -29,8 +29,8 @@ a study can establish a limit without delivering a feature.
 | M06a | `[x]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | [Local v2 profile](journal/signed-feeds.md) |
 | M06b | `[?]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | [Offline import and archives](journal/signed-feeds.md) · network pending |
 | M06c | `[x]` Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | [Generated RSS and local transform](journal/signed-feeds.md) |
-| M07a | `[ ]` Follow by name and pin selected content automatically | Medium | Plausible | [Scuttlebutt](PRIOR_ART.md#replication-and-communication) | M06b | Planned |
-| M07b | `[ ]` Control retention, bandwidth and redistribution independently | Medium | Plausible | IPFS pins, Apparat grants | M07a | Planned |
+| M07a | `[?]` Follow by name and pin selected content automatically | Medium | Plausible | [Scuttlebutt](PRIOR_ART.md#replication-and-communication) | M06b | [Offline claims](journal/offline-retention.md) · live updates pending |
+| M07b | `[?]` Control retention, bandwidth and redistribution independently | Medium | Plausible | IPFS pins, Apparat grants | M07a | [Quota and consent](journal/offline-retention.md) · traffic trials pending |
 | M07c | `[ ]` Browse approved local profiles through a read-only onion host | Medium | Requires isolation checks | OnionShare and IPFS gateway conventions | M03b, M06c, M07b | Planned |
 | M08a | `[ ]` Discover willing replicas while a publisher is offline | High | Open design | Partial parallels in Scuttlebutt and OpenBazaar | M04b, M07b | Planned |
 | M08b | `[ ]` Sustain a publication through successive peer departures | High | Needs demonstration | No complete precedent assumed | M08a | Planned |
@@ -100,7 +100,7 @@ messaging task could start earlier. Use the same
 isolated inputs against the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust).
 No public traffic before M03b. Preserve the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.
-Never implement local exit operation. Offline retention can use M06 signed snapshots independently of Tor.
+Never implement local exit operation. Use signed snapshots and explicit grants for offline reader trials.
 
 ### M02 through M04 — identity and reachability
 

@@ -166,7 +166,7 @@ func renderFeed(f Feed, name string, seq uint64, stamp time.Time) ([]byte, error
 func readFeed(data []byte, r Record) (Feed, error) {
 	var doc rss
 	payload, ok := bytes.CutPrefix(data, []byte(feedPrefix))
-	if !ok || len(data) > MaxBlockSize || bytes.Contains(payload, []byte("<!")) || bytes.Count(payload, []byte("<")) > 12000 || xml.Unmarshal(payload, &doc) != nil {
+	if r.Sequence == 0 || !ok || len(data) > MaxBlockSize || bytes.Contains(payload, []byte("<!")) || bytes.Count(payload, []byte("<")) > 12000 || xml.Unmarshal(payload, &doc) != nil {
 		return Feed{}, ErrFeed
 	}
 	c := doc.Channel

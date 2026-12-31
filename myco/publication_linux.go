@@ -104,14 +104,10 @@ func (n *Node) commitFeed(ctx context.Context, r Record, signed, rss []byte) (Pu
 	if err != nil {
 		return Publication{}, err
 	}
-	for _, b := range []struct {
-		id   string
-		data []byte
-	}{{styleCID, []byte(stylesheet)}, {cid, rss}, {r.Root, root}} {
-		err := n.storeBlock(ctx, b.id, b.data)
-		if err != nil {
-			return Publication{}, err
-		}
+	blocks := []leaf{{styleCID, []byte(stylesheet)}, {cid, rss}, {r.Root, root}}
+	err = n.storeBatch(ctx, blocks, len(cid)+len(signed))
+	if err != nil {
+		return Publication{}, err
 	}
 	err = n.save(ctx, sequencePrefix(r.Name)+strconv.FormatUint(r.Sequence, 10), append([]byte(cid), signed...))
 	if err != nil {

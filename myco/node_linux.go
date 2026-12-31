@@ -15,11 +15,14 @@ type Config struct {
 	// DataDir names an existing directory on a filesystem supporting flock.
 	// Open never creates or changes its contents.
 	DataDir string
+	// StorageBytes caps managed public data. Zero uses DefaultStorageBytes.
+	StorageBytes int64
 }
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
 	mu     sync.Mutex
+	limit  int64
 	active map[AccountID]*signer
 	done   chan struct{}
 	once   sync.Once
@@ -37,6 +40,12 @@ func Open(ctx context.Context, cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.StorageBytes < 0 {
+		return nil, ErrBudget
+	}
+	if cfg.StorageBytes == 0 {
+		cfg.StorageBytes = DefaultStorageBytes
+	}
 	var dir *os.File
 	if cfg.DataDir != "" {
 		dir, err = os.OpenFile(cfg.DataDir, syscall.O_DIRECTORY, 0)
@@ -52,7 +61,7 @@ func Open(ctx context.Context, cfg Config) (*Node, error) {
 			return nil, err
 		}
 	}
-	return &Node{done: make(chan struct{}), dir: dir}, nil
+	return &Node{done: make(chan struct{}), dir: dir, limit: cfg.StorageBytes}, nil
 }
 
 // Done closes when shutdown completes.

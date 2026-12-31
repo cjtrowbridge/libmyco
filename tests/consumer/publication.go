@@ -39,11 +39,27 @@ func publications() {
 	check(err)
 	defer reader.Close()
 	name := id.Name()
+	local := make([]byte, 32)
+	rand.Read(local)
+	account, err := reader.GenerateCredentials(ctx, local)
+	check(err)
+	check(reader.Follow(ctx, account, name))
 	for _, p := range []myco.Publication{first, second} {
 		_, err = myco.VerifyRecord(name, p.Signed, time.Now())
 		check(err)
 		_, err = reader.ImportPublication(ctx, name, p.Signed, p.RSS)
 		check(err)
+	}
+	check(reader.Pin(ctx, account, name, first.Sequence))
+	_, err = reader.SharedPublication(ctx, name)
+	if err != myco.ErrPrivate {
+		panic("private subscription exposed")
+	}
+	check(reader.AllowSharing(ctx, account, name, first.Sequence))
+	shared, err := reader.SharedPublication(ctx, name)
+	check(err)
+	if shared.Root != first.Root {
+		panic("wrong approved copy")
 	}
 	_, err = reader.ImportPublication(ctx, name, first.Signed, first.RSS)
 	if err != myco.ErrRollback {
@@ -53,12 +69,30 @@ func publications() {
 	reopened, err := myco.Open(ctx, cfg)
 	check(err)
 	defer reopened.Close()
+	check(reopened.LoadAccount(ctx, account, local))
+	claims, err := reopened.Claims(ctx, account)
+	check(err)
+	status, err := reopened.Retention(ctx, account, name, first.Sequence)
+	check(err)
+	if len(claims) != 2 || !status.Following || !status.Pinned || status.Sharing || reopened.PruneRevision(ctx, name, first.Sequence) != myco.ErrProtected {
+		panic("incorrect retention after restart")
+	}
 	latest, err := reopened.Resolve(ctx, name)
 	check(err)
 	old, err := reopened.Revision(ctx, name, first.Sequence)
 	check(err)
 	if latest.Root != second.Root || old.Root != first.Root || latest.Feed.Posts[0].Text != "Updated" || old.Feed.Posts[0].Text != "First" {
 		panic("publication changed during handoff")
+	}
+	check(reopened.Unpin(ctx, account, name, first.Sequence))
+	check(reopened.PruneRevision(ctx, name, first.Sequence))
+	check(reopened.Unfollow(ctx, account, name))
+	check(reopened.AllowSharing(ctx, account, name, second.Sequence))
+	check(reopened.StopSharing(ctx, account, name))
+	usage, err := reopened.Usage(ctx)
+	check(err)
+	if usage.Files != 4 || usage.Bytes > usage.Limit {
+		panic("storage accounting")
 	}
 	check(reopened.Close())
 }

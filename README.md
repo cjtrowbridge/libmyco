@@ -19,7 +19,8 @@ v3 onion address across restarts. An internal [directory verifier](docs/ARCHITEC
 checks authority certificates, consensus signatures and relay references
 with synthetic trust inputs. It runs
 only in tests. No Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
-imports public copies and checks revisions offline. Live IPNS lookup and
+imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
+tracks subscriptions, pins and separate session sharing grants. Live IPNS lookup and
 messaging remain planned. Use synthetic accounts
 while the format and recovery policy are experimental.
 See the [capability table](ROADMAP.md#capabilities) for the next milestone.

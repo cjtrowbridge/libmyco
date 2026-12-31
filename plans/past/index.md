@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-32-00 | plans/past/2026-12-31-15-29-00_offline-retention.md | Account retention and local limits | M07a and M07b offline claims, resource limits and consent with M13 consumer coverage.
 2026-12-31-15-28-32 | plans/past/2026-12-31-15-21-23_signed-feeds.md | Local signed feed snapshots | M06a, M06c and the offline portion of M06b build local RSS publications, UnixFS roots and signed IPNS records.
 2026-12-31-15-20-42 | plans/past/2026-12-31-15-19-06_local-blocks.md | Offline CID storage and verification | M05a ingests and checks immutable raw IPFS blocks under the existing directory lock.
 2026-12-31-15-18-39 | plans/past/2026-12-31-15-16-11_authority-relays.md | Authenticate authority certificates and relay references | M03a verifies synthetic authority certificates before parsing a signed microdescriptor relay set.

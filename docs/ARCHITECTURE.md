@@ -2,8 +2,8 @@
 
 **Owns** the system model, rationale, boundaries and proposed interactions.
 Local implementations cover credential storage, onion identity, blocks and signed feeds. The remaining
-design is prospective. No wire extensions, default quotas or storage engine
-have been selected.
+design is prospective. No network extensions or final storage engine
+has been selected.
 
 The boxes below describe responsibilities. Start with functions in a single
 process and separate them only where the behavior warrants it.
@@ -451,13 +451,14 @@ The profile supports 0 through 1 MiB per block, including empty content.
 Use a private data directory. Block bytes are stored in plaintext.
 Never put unencrypted private messages or secrets there. A successful
 write confers no serving permission. No network fetch, provider record,
-chunking, automatic deletion or aggregate storage quota is implied.
+chunking or automatic deletion is implied. The local storage allowance applies.
 
 ## Publication flow
 
 ### Implemented offline profile
 
-`Publish(ctx, id, feed, expires)` requires an unlocked publisher. Pass only
+`Publish(ctx, id, feed, expires)` requires an unlocked publisher. Feed
+sequences start at one. Zero is reserved for local tracking. Pass only
 public information. `AccountID.Name()` encodes a lowercase base36 CIDv1
 libp2p-key with an inline Ed25519 public key. `VerifyRecord(name, signed, now)`
 requires the expected name and a nonzero clock. This strict subset of
@@ -535,6 +536,41 @@ updates. A manual feed pin adds a separate claim on verified objects within
 the chosen coverage and budget. Unpin releases that claim while following
 continues. Unfollow stops tracking and releases only the subscription claim.
 Report remaining claims. None of these calls alone permits public serving.
+
+### Local implementation
+
+Call `Follow` with a context, unlocked account ID and IPNS name. The
+subscription applies to the latest verified local import, including future
+updates. `Pin` takes an additional exact sequence. Both retain the text, root,
+signed evidence and local style. Media is excluded. `Claims` lists the
+account's durable choices, using zero for a subscription. `Retention`
+reports the latest sequence (zero while unresolved), selected sequence,
+enclosure count, manual pin and session grant. Pass zero to select the latest.
+Claims are plaintext in the private data directory. No automatic fetch runs.
+
+`AllowSharing` grants one exact local revision per account and name.
+`SharedPublication` selects the newest approved snapshot across unlocked
+accounts. `StopSharing`, lock or close withdraws that account's permission.
+Another account can still grant access. Imports never advance grants.
+No enclosures, provider advertisements or network use are authorized here.
+
+Set `Config.StorageBytes` on open. Zero selects a provisional 64 MiB
+logical limit, alongside 8,192 managed files. `Usage` counts unique stored
+blocks, pointers, claim markers and leftover staging files. Credential
+records, filesystem overhead and unrelated files are outside this allowance.
+Serialized writes preflight all new bytes and files. `ErrBudget` defers
+growth while preserving reads, duplicate data and existing claims. Increase
+the allocation on reopen or release unneeded claims and prune old versions.
+This cannot reserve physical disk capacity against other applications.
+
+`PruneRevision` explicitly drops an older local pointer and its unique
+RSS and directory blocks. The newest record stays to prevent rollback.
+Any account's pin or active grant blocks removal. The common stylesheet
+remains. A raw copy of the same RSS has no separate protection. A reference
+in an enclosure grants no protection. Cleanup failure after pointer removal
+can leave unreferenced blocks. No automatic garbage collection runs.
+
+### Future policies
 
 Evaluate a default that automatically retains verified text and metadata
 within a budget, with a bounded rolling allowance for media and explicit
