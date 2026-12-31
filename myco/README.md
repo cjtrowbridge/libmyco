@@ -23,3 +23,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `retention_linux.go`: Persist separate subscription and archive claims with explicit historical cleanup.
 - `sharing_linux.go`: Hold grants for exact verified revisions during an unlocked session.
 - `retention_test.go`: Verify independent grants, claim persistence, cleanup and storage exhaustion.
+- `document_linux.go`: Select XML for exact approved profile and stylesheet requests offline.
+- `document_test.go`: Verify the approved read-only path and empty rejection results.

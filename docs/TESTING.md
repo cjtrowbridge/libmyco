@@ -348,6 +348,12 @@ scales before claiming resilience. Keep stress and fault tests off public peers.
 
 ## Browser and feed tests
 
+Run `TestWEB002` and the compiled `replicas.go` scenario first. Transfer
+approved signed bytes manually through four installations and close each
+source before reading the new copy. Compare identical RSS and style bytes,
+assert loss of access on withdrawal and reject noncanonical paths. Repeat
+with independently discovered onion sources when available.
+
 * Request both profile URLs, the stylesheet and `/peers` with multiple
   user agents and Accept headers. Compare RSS bytes at both profile paths.
   Verify XML types, relative stylesheet resolution and no HTML responses,

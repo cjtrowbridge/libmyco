@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-33-12 | plans/past/2026-12-31-15-32-48_replica-reading.md | Read approved snapshots across offline replicas | M07c, M08b, M08c and M13 offline portions exercise exact resource selection after two provider departures.
 2026-12-31-15-32-00 | plans/past/2026-12-31-15-29-00_offline-retention.md | Account retention and local limits | M07a and M07b offline claims, resource limits and consent with M13 consumer coverage.
 2026-12-31-15-28-32 | plans/past/2026-12-31-15-21-23_signed-feeds.md | Local signed feed snapshots | M06a, M06c and the offline portion of M06b build local RSS publications, UnixFS roots and signed IPNS records.
 2026-12-31-15-20-42 | plans/past/2026-12-31-15-19-06_local-blocks.md | Offline CID storage and verification | M05a ingests and checks immutable raw IPFS blocks under the existing directory lock.

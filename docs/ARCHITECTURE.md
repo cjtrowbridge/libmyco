@@ -378,6 +378,13 @@ Publications require explicit approval. Keep administrative interfaces,
 native block exchange and DHT traffic separate. Sharing a host may link
 accounts. Explain this before publication. A pin grants no publishing rights.
 
+`PublicDocument(ctx, method, target)` implements offline selection for
+the profile and stylesheet paths below. Supply the original unmodified
+request target up to 160 bytes. Only exact GET requests qualify. An
+error always has an empty document. Return approved RSS as `application/xml`
+and the local style as `text/xsl` with UTF-8. This method has no socket,
+HTTP parser, onion session, headers or `/peers` implementation.
+
 | Proposed GET path | Response |
 | --- | --- |
 | `/peers` | RSS introductions for active protocols, possibly empty |
