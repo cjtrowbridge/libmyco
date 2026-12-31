@@ -223,6 +223,16 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+Run `TestSEC001Consensus` with four synthetic authorities and a controlled
+clock. Accept three valid votes and reject two even when a signer repeats
+or another key expires. Try duplicate pins, altered bodies, corrupted
+signatures, unknown signers, unsupported algorithms and malformed or
+oversized framing. Test validity boundaries, refresh, rollback, conflicting
+updates and reordering. Every failure must return an empty checkpoint.
+`TestSEC001IndependentSignature` checks an OpenSSL-produced signature
+with a separate single-key test roster. This tests byte compatibility only.
+Neither fixture authenticates a real authority or supplies a relay list.
+
 For the offline M03a slice, compare all three Tor address examples. Test
 creation, duplicate refusal, restart, corrupted storage, cancellation and
 substitution between publishing and onion records. Run the compiled

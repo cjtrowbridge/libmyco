@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-08-32 | plans/past/2026-12-31-15-04-11_directory-trust.md | Offline consensus signature and time checks | Verify synthetic Tor microdescriptor consensus envelopes against a separate trust roster.
 2026-12-31-14-53-23 | plans/past/2026-12-31-14-51-20_go-toolchain.md | Upgrade the development toolchain | Select Go 1.26.12 for local builds and retain Go 1.24 module compatibility.
 2026-12-31-12-18-27 | plans/past/2026-12-31-12-14-51_onion-identity.md | Evaluate M03a and verify offline onion identity | Inspect pure-Go feasibility and prove a distinct persistent v3 identity without transport.
 2026-12-31-12-14-33 | plans/past/2026-12-31-12-14-12_roadmap-status.md | Roadmap progress markers | Mark each capability and explain the three progress states.

@@ -196,6 +196,37 @@ Never translate a remote participant's traffic into public Internet access.
 A locally initiated, permitted protocol operation may use a third-party
 exit under the rules below.
 
+### Offline directory trust
+
+M03a's internal `directory.Verify` checks the signature envelope of a
+v3 microdescriptor consensus. The caller supplies an explicit clock,
+a complete independently trusted authority roster and the previous
+accepted checkpoint. Only tests supply those inputs today. Never build
+the trust roster from the document under review.
+
+The verifier hashes the exact bytes through the first signature keyword
+and its following space, per [Tor consensus formats](https://spec.torproject.org/dir-spec/consensus-formats.html).
+It uses the [Tor signature format](https://spec.torproject.org/dir-spec/netdoc.html)
+with SHA-256 and Go's standard RSA verifier. SHA-1 identifies the DER
+signing key in the header. Only a matching authorized key can contribute
+a vote. A strict majority of all configured authorities must verify.
+Duplicate identities or keys invalidate the configuration. Duplicate
+votes, unsupported algorithms and unknown signers add no credit.
+
+The validity interval includes its start and excludes its end. Passing
+the freshness deadline calls for a refresh while the document remains
+live. Reject older epochs and different signed bytes for the same epoch.
+Reordered signatures alone do not change a checkpoint. The caller must
+retain the previous accepted state on failure and enforce its expiry.
+
+This narrow profile bounds input to 8 MiB, body lines to 16 KiB and
+signatures and authorities to 32 each. It accepts LF framing and 2048
+to 4096 bit RSA signing keys with exponent 65537. Those are local limits.
+Only the digest and times are returned. Relay contents remain opaque.
+Authority certificate validation, durable checkpoints, document semantics,
+microdescriptor verification and network retrieval remain open. Never
+use an envelope check alone to select a relay or start a circuit.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

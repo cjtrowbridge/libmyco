@@ -19,7 +19,7 @@ a study can establish a limit without delivering a feature.
 | M00 | `[x]` Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
 | M01 | `[x]` Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
 | M02 | `[x]` Generate, load and recover credentials offline through the public API | Medium | Favorable | Apparat, Tox | M01 | [Verified offline on Linux amd64](journal/offline-credentials.md) |
-| M03a | `[?]` Embed Tor and host a v3 onion service in pure Go | High | Transport unproven | [Tor feasibility](PRIOR_ART.md#embedded-tor-feasibility) | M01 | Partial · [Offline identity](journal/onion-identity.md) |
+| M03a | `[?]` Embed Tor and host a v3 onion service in pure Go | High | Transport unproven | [Tor feasibility](PRIOR_ART.md#embedded-tor-feasibility) | M01 | Partial · [Identity](journal/onion-identity.md) and [directory signatures](journal/directory-trust.md) |
 | M03b | `[ ]` Enforce Tor transport, onion preference and exit restrictions through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
 | M04a | `[ ]` Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
 | M04b | `[ ]` Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | Planned |
@@ -96,12 +96,13 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** Continue M03a with an isolated directory trust test.
-Verify a synthetic consensus and reject invalid, stale or insufficiently
-signed input before accepting a relay list. Address generation alone cannot
-establish service reachability. No local exit mode is permissible. No public
-traffic before M03b. Keep credentials lazy and preserve the existing
+**Next handoff.** Continue M03a by verifying authority signing certificates
+against separately pinned identity keys. The [offline verifier](docs/ARCHITECTURE.md#offline-directory-trust)
+currently receives those bindings from tests. Require certificate expiry,
+rotation and substitution checks before accepting relay data. Keep live
+traffic blocked through M03b review and the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.
+Never implement local exit operation.
 
 ### M02 through M04 — identity and reachability
 
