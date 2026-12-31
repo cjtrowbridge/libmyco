@@ -38,6 +38,16 @@ A direct implementation may repeat a few lines. Factor shared behavior once
 the callers demonstrably have the same contract and reason to change.
 Avoid designing future transports, registries or pluggable engines in advance.
 
+### Period arithmetic dependency
+
+The Tor protocol requires group operations outside the seed-based Go
+Ed25519 API. Use [filippo.io/edwards25519 v1.2.0](https://pkg.go.dev/filippo.io/edwards25519@v1.2.0)
+for these operations. Its sole module dependency tree uses Go 1.24 and
+no native libraries. Retain the [license notice](../licenses/edwards25519.txt).
+Pin both module checksums and verify after updates. The protocol logic
+remains project code and requires review. Cross-check public derivation
+and signature verification independently.
+
 ## Default design choices
 
 | Concern | First choice | Evidence needed to add more |

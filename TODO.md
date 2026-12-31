@@ -9,5 +9,5 @@
 - [?] M06b. Import revisions and retain archives offline. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota and consent tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08b and M08c. Offline XML matches across four stores. Verify independent discovery and onion access later.
-- [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Next verify service descriptors and durable guards.
+- [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials verified. Next verify service descriptor layers and durable guards.
 - [?] M03b. Socket-denied tests pass. Verify route policy, outage and retry behavior before any public traffic. Never enable local exit operation.

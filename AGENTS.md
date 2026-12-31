@@ -133,7 +133,8 @@ hook path. Preserve customized hooks. Do not bypass the source gate.
   tests and procfs for descriptor checks and credential storage. Keep the
   toolchain suggestions in both modules aligned. Preserve their Go 1.24.0
   minimum unless an implementation change requires raising it.
-  Run `go version` once to provision the suggested compiler. Bootstrap
+  Run `go version` and `go mod download` once to provision the compiler
+  and pinned arithmetic module. Check `go mod verify` after dependency edits. Bootstrap
   resolves it with the module proxy disabled, then fixes the selected tools
   on PATH and disables further switching for the pipeline. Build cache
   files stay under `.agentic-pipelines/`.

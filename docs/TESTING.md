@@ -298,6 +298,12 @@ multi-cell feed and style over joined in-memory endpoints. Verify local
 withdrawal, no proxy request dispatch, rejection of addresses and flags,
 and bounded interruption. Repeat with socket calls blocked by the OS.
 
+Use `TestSEC001Period` to compare the blinded key and subcredential
+to an independent fixture. Verify the type 8 certificate using the
+standard library and reject period, expiry, identity and signature
+substitution. Check minimum Go, module integrity and the CGO-free
+consumer import graph when changing arithmetic dependencies.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

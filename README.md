@@ -49,10 +49,14 @@ race detector on Linux amd64. Both modules suggest **Go 1.26.12** for
 development and retain a **Go 1.24.0** minimum. A newer installed Go can
 also satisfy the suggestion. See [Go toolchain selection](https://go.dev/doc/toolchain).
 
-Run `go version` in the repository root before the first bootstrap. With
+Run `go version` and `go mod download` in the repository root before
+the first bootstrap. With
 automatic toolchain selection enabled, Go can download and verify the
 suggested version if needed. For offline setup, install Go 1.26.12 or
-newer on PATH in advance. Bootstrap selects the available toolchain with
+newer on PATH and prepopulate the module cache with the pinned
+[Edwards25519 module](https://pkg.go.dev/filippo.io/edwards25519@v1.2.0).
+The internal Tor tests use it for period credentials. Preserve its
+[BSD notice](licenses/edwards25519.txt) in distributions that include it. Bootstrap selects the available toolchain with
 module downloads disabled and uses its Go binaries throughout the run.
 
 Bootstrap checks source policy, vets both modules and runs unit tests.

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-58-23 | plans/past/2026-12-31-15-56-43_descriptor-period.md | Derive Tor descriptor-period credentials | M03a period key and subcredential derivation for NET-001 and SEC-001 with an explicit dependency review.
 2026-12-31-15-55-39 | plans/past/2026-12-31-15-53-15_onion-reader.md | Serve approved XML on a closed in-memory path | M03a, M03b and M07c isolated stream check for NET-001, NET-002, NET-003 and WEB-002.
 2026-12-31-15-52-53 | plans/past/2026-12-31-15-51-33_matched-circuits.md | Join two isolated onion circuits | M03a end-to-end client and service rendezvous over in-memory circuits for NET-001, NET-003 and SEC-001.
 2026-12-31-15-50-47 | plans/past/2026-12-31-15-49-04_hs-ntor.md | Verify onion service introductions and matching | M03a hs-ntor client and service transcripts in isolation for NET-001, SEC-001, SEC-002 and RES-001.

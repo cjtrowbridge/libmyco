@@ -82,7 +82,7 @@ func subject(cert []byte, kind byte, signer [32]byte, now time.Time) ([32]byte, 
 		}
 		fields = fields[size:]
 	}
-	if len(fields) != 0 || kind == 4 && !found {
+	if len(fields) != 0 || (kind == 4 || kind == 8) && !found {
 		return zero, false
 	}
 	return [32]byte(cert[7:39]), true

@@ -318,6 +318,19 @@ on unexpected cells, timeouts, cancellation or failed proof. Recheck
 expiry before returning. Tests model all hops on one stream. There is no
 multiplexing, application traffic or onward connection from the client.
 
+### Descriptor periods
+
+The internal service profile takes an explicit trusted period number and
+the default 1,440-minute interval. Derive the [blinded identity](https://spec.torproject.org/rend-spec/keyblinding-scheme.html)
+and [subcredential](https://spec.torproject.org/rend-spec/deriving-keys.html)
+from the public onion identity. Reject noncanonical and small-order
+identities. A separate descriptor signing key receives a short type 8
+certificate from the blinded signer with an embedded period public key.
+Expiration rounds down to a UTC hour. Verify using Go's Ed25519 package.
+No arbitrary blinded signing operation is exposed. Deriving the correct
+overlapping periods from consensus parameters and obtaining independent
+review are still required.
+
 ### Isolated onion service setup
 
 For terminal relays advertising [HSIntro 4 or HSRend 2](https://spec.torproject.org/tor-spec/subprotocol-versioning.html),
