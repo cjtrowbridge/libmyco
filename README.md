@@ -11,9 +11,13 @@ private messages through one small Go API. The design combines Tor onion
 services, IPFS content addressing and IPNS naming. How far we can support Tox
 and live calls within that network boundary is an open question.
 
-**Status — M01, offline lifecycle.** A Linux amd64 Go consumer can open
-a local node, observe shutdown and release an optional directory lock.
-Credential management, publishing, networking and messaging are planned.
+**Status — M03a, offline onion identity.** The Linux amd64 consumer opens a
+node, generates publishing credentials, reopens them offline and restores
+an encrypted export into a separate installation. It also verifies a separate
+v3 onion address across restarts. No Tor connection or listener starts.
+Network services,
+IPNS publication and messages remain planned. Use synthetic accounts
+while the format and recovery policy are experimental.
 See the [capability table](ROADMAP.md#capabilities) for the next milestone.
 
 ## Library and application
@@ -31,11 +35,21 @@ manage pins and report progress and failures.
 
 ## Run the development bootstrap
 
-From the repository root, use Git, Python 3.10+ with venv and pip, Go 1.24+
-with gofmt, and GCC for the development race detector on Linux amd64.
-Bootstrap checks source policy, vets both modules, runs unit tests, a short
-allocation benchmark and race tests, rechecks policy, then builds and runs a
-static external consumer. The [commands](pipeline.yaml) also build an empty
+Use Git, Python 3.10+ with venv and pip, Go with gofmt and GCC for the
+race detector on Linux amd64. Both modules suggest **Go 1.26.12** for
+development and retain a **Go 1.24.0** minimum. A newer installed Go can
+also satisfy the suggestion. See [Go toolchain selection](https://go.dev/doc/toolchain).
+
+Run `go version` in the repository root before the first bootstrap. With
+automatic toolchain selection enabled, Go can download and verify the
+suggested version if needed. For offline setup, install Go 1.26.12 or
+newer on PATH in advance. Bootstrap selects the available toolchain with
+module downloads disabled and uses its Go binaries throughout the run.
+
+Bootstrap checks source policy, vets both modules and runs unit tests.
+The library must reach [95% statement coverage](docs/TESTING.md#statement-coverage)
+before the benchmark, race tests and consumer build. Bootstrap rechecks
+source policy before compiling and running the static external consumer. The [commands](pipeline.yaml) also build an empty
 Go control. Compare their byte counts in the terminal or local run report.
 
 | VS Code action | Command from the repository root | Effect |
@@ -115,7 +129,8 @@ before claiming support.
    control which public copies they serve. Closing the node ends its work.
 7. **Always use Tor. Prefer onions. Never operate an exit.** Reach Myco
    peers over onion services. For public IPFS and Tox compatibility, a client
-   may use an existing Tor exit. Never connect directly or provide a proxy.
+   may use another operator's existing exit. No setting may turn this device
+   into an exit or allow others to proxy Internet traffic through it.
    No central application account, domain, hosting provider or operator is required.
 8. **Respect privacy and attention.** No ads, behavioral tracking, telemetry,
    manufactured urgency or engagement ranking built into the library. Minimize
@@ -258,6 +273,19 @@ trusted local directory to claim an advisory lock until close. No profile
 files are written. A busy directory fails immediately. The context applies
 to setup. Call `Close` even if that context later expires. Multiple callers
 can close safely and observe completion via `Done`.
+
+### Offline publishing credentials
+
+See the [compiled example](tests/consumer/credentials.go) and
+[credential contract](docs/ARCHITECTURE.md#credential-custody).
+Provide an existing private data directory and a random 32-byte key
+managed by the host. Generate only on intentional setup. To return, list
+accounts and load the expected ID. Never generate automatically on failure.
+Protect the recovery key separately from the exported bytes.
+Losing the only usable key and backup permanently loses access.
+
+The [onion identity API](docs/ARCHITECTURE.md#offline-onion-identity) is
+independent of publishing and requires explicit creation.
 
 The [API sketch](docs/ARCHITECTURE.md#developer-experience) covers planned
 operations. The small compiled consumer above is the starting point for

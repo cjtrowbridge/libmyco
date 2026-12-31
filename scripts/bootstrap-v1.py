@@ -37,18 +37,26 @@ def framework_ready(check):
 
 
 def go_ready(check):
-    tools = ["go", "gofmt", "gcc"]
-    missing = [tool for tool in tools if not shutil.which(tool)]
-    if missing:
-        raise ValueError("Missing development tools: " + ", ".join(missing))
+    # Let the Go launcher honor the module's toolchain suggestion from PATH
+    # or its verified cache. Keep auto-selection out of the actual build.
     output = subprocess.check_output(
-        ["go", "env", "GOVERSION", "GOOS", "GOARCH"], cwd=ROOT, text=True,
-        env=dict(os.environ, GOTOOLCHAIN="local", GOENV="off", GOWORK="off"),
+        ["go", "env", "GOVERSION", "GOOS", "GOARCH", "GOROOT"], cwd=ROOT, text=True,
+        env=dict(os.environ, GOTOOLCHAIN="auto", GOPROXY="off", GOENV="off", GOWORK="off"),
     )
-    version, system, arch = output.splitlines()
+    version, system, arch, root = output.splitlines()
     print(f"{version} {system}/{arch}")
-    major, minor = version.removeprefix("go").split(".")[:2]
-    return (int(major), int(minor)) >= (1, 24) and (system, arch) == ("linux", "amd64")
+    tools = Path(root) / "bin"
+    for name in ("go", "gofmt"):
+        if not os.access(tools / name, os.X_OK):
+            raise ValueError(f"Missing {name} in selected toolchain")
+    if not shutil.which("gcc"):
+        raise ValueError("Missing gcc for race tests")
+    if (system, arch) != ("linux", "amd64"):
+        return False
+    os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
+    os.environ["GOTOOLCHAIN"] = "local"
+    os.environ.pop("GOROOT", None)
+    return True
 
 
 def python_ready(check):
@@ -111,7 +119,7 @@ def main():
         return value
 
     framework = probe("Pinned framework", framework_ready)
-    probe("Go 1.24+ linux/amd64, gofmt and gcc for race tests", go_ready)
+    probe("Go development toolchain linux/amd64, gofmt and gcc for race tests", go_ready)
     python = probe("Python with PyYAML 6", python_ready)
     probe("Repository pre-commit hook", hook_ready, python, framework)
     print(f"Bootstrap: {results.count(True)} passed, {results.count(False)} failed", flush=True)

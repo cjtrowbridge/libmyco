@@ -12,47 +12,49 @@ Within communications the progression is roughly easiest to hardest **after**
 the shared foundations exist. Start cheap feasibility studies early. Completing
 a study can establish a limit without delivering a feature.
 
+`[ ]` Not started · `[?]` In progress or partial · `[x]` Complete
+
 | ID | Observable capability | Difficulty | Feasibility estimate | Precedent or evidence | Needs | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| M00 | Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
-| M01 | Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
-| M02 | Generate, load and recover credentials offline through the public API | Medium | Favorable | Apparat, Tox | M01 | Next |
-| M03a | Embed Tor and host a v3 onion service in pure Go | High | Prototype needed | [Gonion and Bine](PRIOR_ART.md#transport-and-content) | M01 | Planned |
-| M03b | Enforce Tor transport, onion preference and exit restrictions through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
-| M04a | Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
-| M04b | Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | Planned |
-| M04c | Automatic introductions and bounded forwarding, including read-only `/peers` | Medium | Controlled trial needed | Independent native bootstrap paths | M04b | Planned |
-| M05a | Store and verify immutable content locally | Low | Favorable | Boxo | M01 | Planned |
-| M05b | Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | Planned |
-| M06a | Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | Planned |
-| M06b | Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | Planned |
-| M06c | Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | Planned |
-| M07a | Follow by name and pin selected content automatically | Medium | Plausible | [Scuttlebutt](PRIOR_ART.md#replication-and-communication) | M06b | Planned |
-| M07b | Control retention, bandwidth and redistribution independently | Medium | Plausible | IPFS pins, Apparat grants | M07a | Planned |
-| M07c | Browse approved local profiles through a read-only onion host | Medium | Requires isolation checks | OnionShare and IPFS gateway conventions | M03b, M06c, M07b | Planned |
-| M08a | Discover willing replicas while a publisher is offline | High | Open design | Partial parallels in Scuttlebutt and OpenBazaar | M04b, M07b | Planned |
-| M08b | Sustain a publication through successive peer departures | High | Needs demonstration | No complete precedent assumed | M08a | Planned |
-| M08c | Browse replicated profiles after publisher shutdown | Medium | Depends on reachable copies | Host handoff | M07c, M08b | Planned |
-| M08d | Sustain the IPFS DHT and IPNS updates after starter withdrawal | High | Critical mass unproven | [Public network findings](PRIOR_ART.md#ipv4-and-the-limits-of-the-evidence) | M04c, M08b | Research |
-| M09a | Establish, approve and block a contact | Medium | Plausible | [Tox implementations and Briar](PRIOR_ART.md#replication-and-communication) | M04a | Planned |
-| M09b | Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | Planned |
-| M09c | Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | Research |
-| M10a | Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | Conditional |
-| M10b | Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | Planned |
-| M11a | Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Planned |
-| M11b | Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
-| M12a | Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
-| M12b | Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
-| M13 | Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Planned |
-| M14 | Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |
-| M15 | Hold a live video call | Very high | Uncertain quality and load | ToxAV outside our full constraints | M14, M11b | Research |
-| M16a | Support group voice | Very high | Uncertain | Group membership and voice studies | M12a, M14 | Research |
-| M16b | Broadcast live audio | Very high | Scale unknown | Voice study only | M14 | Research |
-| M16c | Broadcast live video | Extreme | May be impractical | No qualifying demonstration yet | M15, M16b | Research |
-| M16d | Support group video conferencing | Extreme | May be impractical | No qualifying demonstration yet | M15, M16a | Research |
-| M16e | Interoperate with unmodified public Tox clients | Unknown | TCP relay compatibility unverified | Native Tox transport assumptions | M09b | Research |
-| M17 | Qualify the stable library and documented profiles | High | Evidence required | Independent review and real devices | M13, all claimed features | Planned |
-| M18 | Evaluate lattice-based post-quantum identities and private messaging | Very high | Native interoperability blocked today | [Protocol constraints](docs/ARCHITECTURE.md#post-quantum-migration) | M17 | Research |
+| M00 | `[x]` Navigate the design and run the development scaffold | Low | Demonstrated locally | [Bootstrap record](journal/bootstrap.md) and [document review](journal/founding-documents.md) | — | Baseline |
+| M01 | `[x]` Import, open and close a minimal Go node under test | Low | Favorable | [Engineering lineage](PRIOR_ART.md#design-lineage) | M00 | [Verified on Linux amd64](journal/first-consumer.md) |
+| M02 | `[x]` Generate, load and recover credentials offline through the public API | Medium | Favorable | Apparat, Tox | M01 | [Verified offline on Linux amd64](journal/offline-credentials.md) |
+| M03a | `[?]` Embed Tor and host a v3 onion service in pure Go | High | Transport unproven | [Tor feasibility](PRIOR_ART.md#embedded-tor-feasibility) | M01 | Partial · [Offline identity](journal/onion-identity.md) |
+| M03b | `[ ]` Enforce Tor transport, onion preference and exit restrictions through failures and retries | High | Unproven boundary | OpenBazaar's broader mode illustrates the gap | M03a | Planned |
+| M04a | `[ ]` Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
+| M04b | `[ ]` Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | Planned |
+| M04c | `[ ]` Automatic introductions and bounded forwarding, including read-only `/peers` | Medium | Controlled trial needed | Independent native bootstrap paths | M04b | Planned |
+| M05a | `[ ]` Store and verify immutable content locally | Low | Favorable | Boxo | M01 | Planned |
+| M05b | `[ ]` Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | Planned |
+| M06a | `[ ]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | Planned |
+| M06b | `[ ]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | Planned |
+| M06c | `[ ]` Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | Planned |
+| M07a | `[ ]` Follow by name and pin selected content automatically | Medium | Plausible | [Scuttlebutt](PRIOR_ART.md#replication-and-communication) | M06b | Planned |
+| M07b | `[ ]` Control retention, bandwidth and redistribution independently | Medium | Plausible | IPFS pins, Apparat grants | M07a | Planned |
+| M07c | `[ ]` Browse approved local profiles through a read-only onion host | Medium | Requires isolation checks | OnionShare and IPFS gateway conventions | M03b, M06c, M07b | Planned |
+| M08a | `[ ]` Discover willing replicas while a publisher is offline | High | Open design | Partial parallels in Scuttlebutt and OpenBazaar | M04b, M07b | Planned |
+| M08b | `[ ]` Sustain a publication through successive peer departures | High | Needs demonstration | No complete precedent assumed | M08a | Planned |
+| M08c | `[ ]` Browse replicated profiles after publisher shutdown | Medium | Depends on reachable copies | Host handoff | M07c, M08b | Planned |
+| M08d | `[ ]` Sustain the IPFS DHT and IPNS updates after starter withdrawal | High | Critical mass unproven | [Public network findings](PRIOR_ART.md#ipv4-and-the-limits-of-the-evidence) | M04c, M08b | Research |
+| M09a | `[ ]` Establish, approve and block a contact | Medium | Plausible | [Tox implementations and Briar](PRIOR_ART.md#replication-and-communication) | M04a | Planned |
+| M09b | `[ ]` Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | Planned |
+| M09c | `[ ]` Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | Research |
+| M10a | `[ ]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | Conditional |
+| M10b | `[ ]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | Planned |
+| M11a | `[ ]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Planned |
+| M11b | `[ ]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
+| M12a | `[ ]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
+| M12b | `[ ]` Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
+| M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) |
+| M14 | `[ ]` Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |
+| M15 | `[ ]` Hold a live video call | Very high | Uncertain quality and load | ToxAV outside our full constraints | M14, M11b | Research |
+| M16a | `[ ]` Support group voice | Very high | Uncertain | Group membership and voice studies | M12a, M14 | Research |
+| M16b | `[ ]` Broadcast live audio | Very high | Scale unknown | Voice study only | M14 | Research |
+| M16c | `[ ]` Broadcast live video | Extreme | May be impractical | No qualifying demonstration yet | M15, M16b | Research |
+| M16d | `[ ]` Support group video conferencing | Extreme | May be impractical | No qualifying demonstration yet | M15, M16a | Research |
+| M16e | `[ ]` Interoperate with unmodified public Tox clients | Unknown | TCP relay compatibility unverified | Native Tox transport assumptions | M09b | Research |
+| M17 | `[ ]` Qualify the stable library and documented profiles | High | Evidence required | Independent review and real devices | M13, all claimed features | Planned |
+| M18 | `[ ]` Evaluate lattice-based post-quantum identities and private messaging | Very high | Native interoperability blocked today | [Protocol constraints](docs/ARCHITECTURE.md#post-quantum-migration) | M17 | Research |
 
 **Difficulty** estimates the work to implement and verify a capability.
 Low means familiar local behavior, medium means integration across boundaries,
@@ -62,11 +64,14 @@ Unknown indicates a compatibility decision precedes estimation.
 **Feasibility** is confidence under the combined constraints. A working
 analogue elsewhere does not mean the row is implemented here.
 
+Mark a row complete only when the evidence covers its full scope. Use
+`[?]` while work is underway or only part of the capability is verified.
+
 **State** distinguishes a bounded baseline, the next unstarted task, planned
 work, optional scope and open research. During execution use active, blocked,
 verified, deferred or unsupported with a link to the relevant plan or decision
 and its evidence. Record the environment for a verified claim. Keep a feature
-open when only a narrower test passes. Only the offline lifecycle is implemented.
+open when only a narrower test passes. The node currently handles offline publishing and onion identities.
 
 ## Working sequence
 
@@ -91,10 +96,12 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** M02 separates explicit credential generation from loading
-an existing identity. Specify failures before writing durable state. Use
-synthetic credentials in the [headless consumer](docs/TESTING.md#consumer-and-build).
-The embedding application owns user authentication and OS integration.
+**Next handoff.** Continue M03a with an isolated directory trust test.
+Verify a synthetic consensus and reject invalid, stale or insufficiently
+signed input before accepting a relay list. Address generation alone cannot
+establish service reachability. No local exit mode is permissible. No public
+traffic before M03b. Keep credentials lazy and preserve the existing
+[headless consumer](docs/TESTING.md#consumer-and-build) offline.
 
 ### M02 through M04 — identity and reachability
 
@@ -102,7 +109,7 @@ The embedding application owns user authentication and OS integration.
   Generate and load distinct accounts, list them and reopen offline. Round-trip
   one encrypted export to a fresh installation. Prove that missing, damaged
   or incorrect credentials cannot create or replace an identity.
-  Review the [account model](docs/ARCHITECTURE.md#account-model-to-evaluate-in-m02) and resolve custody and loss semantics before preserving real user data.
+  Review the [account model](docs/ARCHITECTURE.md#account-model) and resolve custody and loss semantics before preserving real user data.
 * M03 covers [NET-001, NET-002 and NET-003](docs/REQUIREMENTS.md#network-and-discovery).
   Exercise M03a in isolation. M03b gates live use. Show a reachable service,
   then remove connectivity. Require the [network boundary checks](docs/TESTING.md#network-boundary)

@@ -1,7 +1,7 @@
 # Architecture
 
 **Owns** the system model, rationale, boundaries and proposed interactions.
-M01 implements the offline lifecycle in the public Go package. The remaining
+M03a adds an offline onion identity to M02 publishing credentials. The remaining
 design is prospective. No wire extensions, default quotas or storage engine
 have been selected.
 
@@ -28,7 +28,7 @@ required by the chosen profile. Decide backup, key separation, multi-device
 authority, loss, rotation and revocation before promising portable identities.
 The owner of a private key can be impersonated if it is compromised.
 
-### Account model to evaluate in M02
+### Account model
 
 Use the IPNS name as the candidate public address for a publishing account.
 The signed record selects a public profile root. A display name is a label.
@@ -36,6 +36,12 @@ An IPFS Peer ID represents a participating installation or isolated peer,
 an onion address locates a service and a Tox ID invites contact. No public
 device identifier is required in the feed. Avoid advertising a common endpoint
 across personas without explaining the link it creates.
+
+M02 creates only an explicitly requested Ed25519 publishing identity.
+Generate remaining keys lazily when their protocols land. Scope the IPFS
+peer and Tor service to the installation and Tox identity to the account.
+Sharing an onion endpoint can link accounts. A publishing export contains
+no installation keys, chat history or future Tox identity.
 
 Expose account enumeration and explicit per-account handles so a client can
 offer a clear selector. Avoid a mutable global posting identity. Support many
@@ -50,17 +56,56 @@ account selection. One installation unlock may cover many accounts.
 Trust the unlocked host with loaded accounts. Independent keys cannot
 isolate accounts from a compromised host.
 
-The library generates credentials only on explicit request. It validates
-and loads credentials, persists protected state and lists public account
-descriptors. Failed unlock or import preserves existing state. Release
-signing access on lock or close. Decide the format before adoption.
+M02 requires an existing private directory on Linux with procfs, advisory
+locking, hard links and directory sync. The host supplies random 32-byte
+keys, one local key that may protect many accounts and a separate recovery
+key for each export. Never pass passwords or PIN bytes directly. Keep the
+recovery key separately and available after device loss. The package
+cannot assess key entropy or recover missing secrets.
 
-Support portable encrypted export per account independent of local unlock.
-Restore the publisher identity while retaining the receiving device's own
-identity. A short app PIN alone is unsuitable for protecting an export.
+| Implemented call on an open node | Result |
+| --- | --- |
+| `GenerateCredentials(ctx, local)` | Creates one publishing identity, persists it and unlocks it. Returns its public `AccountID`. |
+| `Accounts()` | Lists public IDs from filenames. Treat them as unverified until load succeeds. |
+| `LoadAccount(ctx, id, local)` | Authenticates and unlocks the expected account. Failure preserves prior sessions. |
+| `LockAccount(id)` | Releases that signer. Closing releases all signers. Reopening unlocks none. |
+| `ExportCredentials(id, recovery)` | Encrypts a portable copy of one unlocked signer. |
+| `ImportCredentials(ctx, bundle, recovery, local)` | Checks the export, installs under local protection and returns the unlocked ID. Refuses existing names. Compare the ID with a trusted copy before use. |
+
+The experimental v1 record contains a literal `myco/local/1` or
+`myco/export/1` followed by the 32-byte public key. Both fields are
+authenticated as additional data for Go's [AES-GCM with random nonce](https://pkg.go.dev/crypto/cipher#NewGCMWithRandomNonce).
+The remaining bytes are the 12-byte nonce, encrypted 32-byte Ed25519 seed
+and 16-byte tag. IDs and account counts are visible locally. The ID is
+the raw public key. IPNS name encoding and network validation come later.
+
+The writer syncs an owner-only temporary record then links it under the
+public ID without replacing files. Interrupted staging files are ignored.
+If directory sync fails after linking, inspect the directory and attempt
+verified loading before retrying. Missing or damaged records require
+explicit recovery into a clean directory. No automatic repair, rotation,
+revocation or rollback detection is available. Old exports retain authority.
+Clearing active signer buffers cannot guarantee erasure of every memory copy.
+
 A future opt-in chat attachment could let trusted friends retain encrypted
 copies. Recovery must work outside the lost account's chat session.
-Password loss, old copies and recipient consent remain open questions.
+Old copies and recipient consent remain open questions.
+
+### Offline onion identity
+
+`node.CreateOnionIdentity(ctx, local)` explicitly creates one v3 service
+identity per installation. It returns the address and refuses replacement.
+`node.OnionAddress(ctx, local)` authenticates the saved identity and
+recomputes its address without starting Tor. Check continuity against a
+trusted prior address. Loss of the record or protection key can mean loss
+of the address. There is no onion backup or automatic repair.
+
+The encrypted `myco-onion-v3` file uses the same storage rules as M02
+with a separate `myco/onion/1` authenticated header and fresh Ed25519
+key. The [Tor encoding](https://spec.torproject.org/rend-spec/encoding-onion-addresses.html)
+combines the public key, two checksum bytes and version 3. The returned
+name proves neither publication nor reachability. The package clears the
+decrypted key after use. Publishing accounts remain locked unless loaded.
 
 ## Post-quantum migration
 
@@ -99,16 +144,12 @@ for discovery, synchronization, verification, retention and delivery.
 Transfers progress without UI refreshes. Respect cancellation and suspension,
 report state on resume and stop when closed. No daemon is required.
 
-The table describes the intended larger API. Freeze future signatures only
+The table sketches lifecycle and future protocol calls. Freeze future signatures only
 after trying them in an external consumer.
 
 | Illustrative call | Successful result should tell the caller |
 | --- | --- |
 | `myco.Open(ctx, config)` | Local state is available. Network readiness is observable independently. |
-| `node.GenerateCredentials(ctx, options)` | New credentials for the requested role after explicit setup |
-| `node.LoadAccount(ctx, credentials)` | Validated account handle or failure without creating an identity |
-| `node.Accounts()` | Public account descriptors for the host's selector |
-| `account.Export(ctx, protection)` and `node.ImportAccount(ctx, bundle, protection)` | Portable encrypted credentials and verified restoration |
 | `account.CreateFeed(ctx, metadata)` | Which persistent identity controls the feed and what ID to share |
 | `feed.Publish(ctx, item)` | Which version was committed locally and whether announcement is still pending |
 | `account.Follow(ctx, feedID)` | The subscription is durable, with coverage and serving policy inspectable |
@@ -147,6 +188,13 @@ See the [Tor onion service overview](https://community.torproject.org/onion-serv
 | Forwarding | Only bounded application operations intended for this network. Never run a Tor exit, general proxy or automatic public Tor relay. |
 | Third-party integrations | Inspect defaults such as public discovery, gateways, DNS, address advertisement, UDP, update checks and socket creation. A SOCKS setting alone is insufficient evidence. |
 | Host application | Independent network calls and rendering by the host lie outside library enforcement. For whole-process guarantees evaluate OS isolation and separate traffic observations. |
+
+**Permanent restriction.** No local exit role, even with operator consent.
+Inbound Tor streams terminate at approved local handlers. No request may
+open an arbitrary outbound stream, directly or through another Tor circuit.
+Never translate a remote participant's traffic into public Internet access.
+A locally initiated, permitted protocol operation may use a third-party
+exit under the rules below.
 
 ### Route selection
 

@@ -6,11 +6,35 @@ and checkpoint stage outcomes without recording command arguments.
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
 
 import yaml
+
+
+def check_coverage(path, record):
+    """Count Go statements across packages without rounding the pass threshold."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "mode: set":
+        raise ValueError("Missing set-mode profile")
+    covered = 0
+    total = 0
+    for line in lines[1:]:
+        block = re.fullmatch(r"(.+\.go:\d+\.\d+,\d+\.\d+) (\d+) ([01])", line)
+        if block is None:
+            raise ValueError("Malformed coverage block")
+        location, count, hit = block.groups()
+        total += int(count)
+        if hit == "1":
+            covered += int(count)
+        elif int(count):
+            record("Uncovered", f"{location} ({count} statements)")
+    if total == 0:
+        raise ValueError("No instrumented statements")
+    record("Statements", f"{covered}/{total} ({covered / total:.2%}), minimum 95%")
+    return covered * 100 >= total * 95
 
 
 def main():
@@ -43,7 +67,9 @@ def main():
             ("Source governance", gate),
             ("Static analysis", ["go", "vet", "./myco/..."]),
             ("Consumer analysis", ["go", "-C", "tests", "vet", "./..."]),
-            ("Tests", config["test"]),
+            ("Coverage checks", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts"]),
+            ("Tests", [arg.replace("{report}", str(report)) for arg in config["test"]]),
+            ("Benchmark", ["go", "test", "-run=^$", "-bench=^BenchmarkLifecycle$", "-benchtime=100ms", "./myco/..."]),
             ("Race tests", ["go", "test", "-race", "-count=1", "-timeout=60s", "./myco/..."]),
             ("Pre-build governance", gate),
             ("Compile", config["compile"]),
@@ -61,6 +87,12 @@ def main():
                 record(stage, f"failed ({code})")
                 return code if code > 0 else 128 - code
             record(stage, "passed")
+            if stage == "Tests":
+                stage = "Statement coverage"
+                if not check_coverage(report / "coverage.out", record):
+                    record(stage, "failed")
+                    return 1
+                record(stage, "passed")
         for name in ("empty", "consumer"):
             size = (Path("artifacts") / name).stat().st_size
             record(name, f"{size} bytes")

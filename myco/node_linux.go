@@ -19,10 +19,12 @@ type Config struct {
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
-	done chan struct{}
-	once sync.Once
-	dir  *os.File
-	err  error
+	mu     sync.Mutex
+	active map[AccountID]*signer
+	done   chan struct{}
+	once   sync.Once
+	dir    *os.File
+	err    error
 }
 
 // Open claims an optional directory without waiting for another owner.
@@ -61,6 +63,11 @@ func (n *Node) Done() <-chan struct{} {
 // Close releases the directory and reports the same result to all callers.
 func (n *Node) Close() error {
 	n.once.Do(func() {
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		for id := range n.active {
+			n.forget(id)
+		}
 		if n.dir != nil {
 			n.err = n.dir.Close()
 		}

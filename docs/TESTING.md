@@ -1,6 +1,6 @@
 # Verification
 
-**Owns** test methods, acceptable evidence and release decisions. M01 runs local lifecycle, contention, cleanup, race and consumer checks.
+**Owns** test methods, acceptable evidence and release decisions. M02 runs local lifecycle, credential, race and consumer checks.
 The network and release procedures below remain future work.
 
 A future harness may dwarf the library. Keep its clocks, fixtures, network
@@ -51,6 +51,40 @@ follow cannot double retained bytes. Withdrawing the last grant must stop
 new serves. Shrink any failing trace and replay it deterministically in the
 ordinary regression suite. Add this machinery only as the behaviors appear.
 
+### Statement coverage
+
+Bootstrap measures instrumented Go statements in `./myco/...` with
+`-coverprofile`. Each block contributes its statement count once if hit.
+Compare the exact total with 95% before rounding. Missing, empty or
+malformed profiles fail the run. The race tests, lifecycle benchmark,
+Python tooling and external consumer are separate checks. They do not
+inflate this number or add instrumentation to the shipped library.
+
+Inspect `reports/<timestamp>/coverage.out` and the uncovered ranges in
+`run.md`. For a function breakdown use `go tool cover -func=PATH` with the
+profile path. Review each missed block and document its cause, impact and
+any required follow-up. Revisit explanations when toolchains or code change.
+
+Require full coverage of reachable security-critical statements. Reviewers
+must also check every implemented requirement against its acceptance tests,
+every public operation against behavioral tests and every known regression
+against a permanent case. These are review obligations. A high statement
+count cannot establish branch coverage, correct assertions or security.
+Do not delete defensive checks or change cryptographic inputs to improve a
+score. Keep any untested reachable critical path open.
+
+For the offline milestones, check the following evidence alongside the profile and
+[review of uncovered statements](../journal/coverage.md).
+
+| Scope | Behavioral evidence |
+| --- | --- |
+| Open, Done, Close | `TestAPI001Defaults`, `TestAPI001Rejected`, `TestAPI001ConcurrentClose` and `TestRES002RepeatedOwnership` |
+| GenerateCredentials, Accounts, LoadAccount, LockAccount | `TestManyAccounts`, `TestCredentialRejection`, `TestID001InterruptedLoad` and `TestSEC001InvalidDescriptors` |
+| ExportCredentials, ImportCredentials | `TestCredentialContinuity`, `TestPortableEnvelope` and `TestIndependentExport` |
+| Storage and lifecycle failures | `TestStagedWriteAndRestart`, `TestID001RecordIOFailures`, `TestPRV001UnreadableDirectory` and `TestCredentialCloseRace` |
+| CreateOnionIdentity, OnionAddress | `TestNET001OnionVectors`, `TestID002OnionIsolation` and `TestNET003OfflineOnionCancellation` |
+| Build threshold and failure propagation | `CoverageTests` and the compiled external consumer |
+
 ## Documentation
 
 The following is the check specification. A permanent bootstrap validator is
@@ -89,6 +123,13 @@ observe source check → tests → source check → compile. Inject a failing te
 a source violation. A marker written by the compiler must be absent both times.
 An empty command slot must fail configuration.
 
+When changing the development compiler, check `go version` at the root
+and in `tests/`. Verify both artifact versions with `go version -m`.
+Repeat package tests and the separate consumer build with an installed
+minimum-series compiler using `GOTOOLCHAIN=local`. Keep those artifacts
+separate. Compare both consumer and empty control byte counts and recheck
+all uncovered standard-library error paths on the new toolchain.
+
 Use standard Go tools. Run formatting and
 static analysis, deterministic unit and integration tests, stored fuzz
 regressions, source checks before building, then a CGO-disabled build of an
@@ -103,7 +144,7 @@ failure halfway through, a slow or absent event consumer, cancellation during
 work, repeated close and reopen. Check resources after each failure.
 
 Use `tests/consumer/main.go` in the separate `tests/go.mod` module as
-minimal packaging boilerplate. It currently checks only open and close.
+minimal packaging boilerplate. It checks lifecycle, credential isolation, restart and recovery.
 Extend coverage with each milestone. Keep orchestration and fixtures in
 tests. Build against the checkout, run the resulting program and propagate
 failures through its exit status. Use public calls and observable state.
@@ -181,6 +222,19 @@ separate and shared runtime configurations before adopting any sharing.
 A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
+
+For the offline M03a slice, compare all three Tor address examples. Test
+creation, duplicate refusal, restart, corrupted storage, cancellation and
+substitution between publishing and onion records. Run the compiled
+consumer under a socket-denying OS policy and verify a socket control fails.
+
+For any transport candidate audit the actual library, build variants and
+runtime options. Reject any local exit capability, even disabled. In an
+isolated test network, submit remote forwarding requests for controlled
+external destinations. Require zero attempted outbound connections on
+their behalf, including retries, DNS and tunnel requests. Include a positive
+local service request to distinguish rejection from a dead listener. Repeat
+with client use of third-party exits allowed and disabled.
 
 Use an isolated test environment with outbound traffic denied by default.
 Record attempted destinations at the OS boundary as well as at the application

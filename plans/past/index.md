@@ -2,6 +2,11 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-14-53-23 | plans/past/2026-12-31-14-51-20_go-toolchain.md | Upgrade the development toolchain | Select Go 1.26.12 for local builds and retain Go 1.24 module compatibility.
+2026-12-31-12-18-27 | plans/past/2026-12-31-12-14-51_onion-identity.md | Evaluate M03a and verify offline onion identity | Inspect pure-Go feasibility and prove a distinct persistent v3 identity without transport.
+2026-12-31-12-14-33 | plans/past/2026-12-31-12-14-12_roadmap-status.md | Roadmap progress markers | Mark each capability and explain the three progress states.
+2026-12-31-02-12-28 | plans/past/2026-12-31-02-09-35_coverage.md | Offline statement coverage and acceptance evidence | Exercise missed paths, require 95 percent statement coverage and document the remainder.
+2026-12-31-02-05-31 | plans/past/2026-12-31-01-55-45_offline-credentials.md | Offline publishing credentials | Prove explicit generation, protected offline reopen and portable restoration.
 2026-12-31-01-43-26 | plans/past/2026-12-31-01-41-03_library-boundary.md | Library and application responsibilities | Assign platform interaction to consumers and exercise the packaged Go library headlessly.
 2026-12-31-00-53-19 | plans/past/2026-12-31-00-52-40_pq-roadmap.md | Defer post-quantum interoperability research | Explain native identity constraints and later migration evidence.
 2026-12-31-00-49-17 | plans/past/2026-12-31-00-47-06_tor-policy.md | Tor participation and RSS delivery | Define client routes, active cooperation and browser rendering.

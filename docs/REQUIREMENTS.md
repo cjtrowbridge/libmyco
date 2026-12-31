@@ -16,10 +16,10 @@ proposed mechanism can change while its acceptance condition stays fixed.
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
 | DOC-001 | A fresh checkout explains scope, constraints and next steps without private history or reference clones. Every current authority is reachable, with a unique responsibility and no link cycle. | [Graph and handoff](TESTING.md#documentation) |
-| TST-001 | Every in-scope claim maps to a stable ID, explicit pass and failure observations and a method. A skip, missing observation or simulation alone cannot establish a broader claim. | [Trace review](TESTING.md#evidence) |
+| TST-001 | Every in-scope claim maps to a stable ID, explicit pass and failure observations and a method. Require acceptance tests for all implemented requirements, behavioral tests for all public operations and permanent cases for all known regressions. A skip, missing observation or simulation alone cannot establish a broader claim. | [Trace review](TESTING.md#evidence) |
 | ENG-001 | Build an importing example in pure Go with CGO disabled, without reference trees, an external runtime daemon or model service. Inventory direct and transitive dependencies and explain each direct one. | [Clean consumer](TESTING.md#consumer-and-build) |
 | API-001 | A small consumer outside the implementation can open a node without an account or hand-edited configuration, cancel work, close and reopen it. Invalid options fail explicitly before irreversible changes. | [Lifecycle](TESTING.md#consumer-and-build) |
-| TST-002 | One host path runs actual tests and gates compilation. Failing tests or source policy prevent a build. Missing commands stay visibly unqualified. A failing build propagates failure. | [Pipeline](TESTING.md#consumer-and-build) |
+| TST-002 | One host path runs actual tests and gates compilation. Failing tests, source policy, a missing or invalid coverage profile or less than 95% library statement coverage prevent the consumer build. Exercise all reachable security-critical statements and justify every missed block. Missing commands stay visibly unqualified. A failing build propagates failure. | [Pipeline](TESTING.md#consumer-and-build) |
 
 ## Resources
 
@@ -67,7 +67,7 @@ phone and a small ARM board. No platform is qualified by this table.
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
 | NET-001 | Require Tor for all application traffic, including bootstrap and retries. Prefer onion routes. Permit client use of existing exits only for validated public IPFS/IPNS or Tox TCP interoperability when no suitable onion route exists. Reject direct connections, local DNS, arbitrary destinations and silent onion identity changes. | [Destination boundary](TESTING.md#network-boundary) |
-| NET-002 | Never operate a Tor exit or general proxy. Forward only bounded, authorized Myco protocol operations between participants. No remote party may select an external destination for this node to dial. | [Capability audit](TESTING.md#network-boundary) |
+| NET-002 | Never include a local Tor exit, Internet gateway or general proxy, even behind an opt-in flag. Forward only bounded, authorized Myco protocol operations between participants. No remote party may select an external destination for this node to dial. | [Capability audit](TESTING.md#network-boundary) |
 | NET-003 | If Tor is unavailable, unready or interrupted, network work remains bounded, cancellable and visibly offline or failed. No alternate transport may take over. Local verified reads and settings continue. | [Outage](TESTING.md#network-boundary) |
 | DSC-001 | Connect introduced peers behind separate NATs without inbound port configuration, a mandatory central account or a fixed application gateway. Report an empty or stale introduction set. Never invent trust from a routing hint. | [Reachability](TESTING.md#network-boundary) |
 | DSC-002 | Starting with a trusted feed ID and an independent network introduction, locate a willing replica after the publisher departs. With no reachable provider report unavailable or last known state within bounded work. | [Independent lookup](TESTING.md#replication-and-discovery) |

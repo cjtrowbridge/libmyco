@@ -5,7 +5,9 @@ governance. The two standing priorities are demoscene simplicity and rigorous
 verification. Preserve control by the participant, mandatory Tor transport,
 onion preference, active cooperation and a permanent ban on operating exits.
 Keep local operation useful. This is an original Go library project.
-M01 delivers the offline node lifecycle and external smoke test.
+M03a has offline v3 identity support. Never add a local Tor exit or proxy,
+even as a disabled mode. Never let remote traffic trigger Internet egress
+on a participant's behalf.
 Keep app UI, platform credentials and OS permissions in the host. Extend
 the headless consumer through public calls as library capabilities land.
 The separate myco-app repository is an independent consumer. Never require
@@ -108,7 +110,9 @@ prerequisites inspect the reported check, pinned revision, interpreter and
 hook path. Preserve customized hooks. Do not bypass the source gate.
 
 * The [pipeline configuration](pipeline.yaml) requires nonempty test and
-  compile argument lists. Source governance precedes vet and tests and runs
+  compile argument lists. Keep the Go test profile in the current report
+  directory. Check the [coverage rules](docs/TESTING.md#statement-coverage)
+  and justify each missed block when changing the library. Source governance precedes vet and tests and runs
   again before the consumer build. Race tests alone enable CGO. Keep launch
   and tasks on this single local path. An executable from an earlier run
   cannot qualify a failed build.
@@ -125,10 +129,14 @@ hook path. Preserve customized hooks. Do not bypass the source gate.
 * The root module exports `github.com/cjtrowbridge/libmyco/myco` from
   `myco/`. The separate `tests/` module imports it via a local replacement.
   Use the package patterns from Bootstrap to avoid scanning reference trees.
-  The Go adapter needs an installed Go toolchain. M01 targets Linux amd64,
-  Go 1.24+, gofmt, gcc for race tests and procfs for descriptor checks.
-  The pipeline uses a local cache under `.agentic-pipelines/` and disables
-  the module proxy and automatic toolchain selection.
+  Linux amd64 builds use Go 1.26.12 or later, matching gofmt, gcc for race
+  tests and procfs for descriptor checks and credential storage. Keep the
+  toolchain suggestions in both modules aligned. Preserve their Go 1.24.0
+  minimum unless an implementation change requires raising it.
+  Run `go version` once to provision the suggested compiler. Bootstrap
+  resolves it with the module proxy disabled, then fixes the selected tools
+  on PATH and disables further switching for the pipeline. Build cache
+  files stay under `.agentic-pipelines/`.
 
 After plan edits, regenerate and verify the indexes from the repository root.
 

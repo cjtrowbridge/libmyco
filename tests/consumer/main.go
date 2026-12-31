@@ -9,6 +9,7 @@ import (
 )
 
 func main() {
+	credentials()
 	node, err := myco.Open(context.Background(), myco.Config{})
 	if err != nil {
 		panic(err)

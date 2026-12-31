@@ -30,12 +30,42 @@ support status, tested configuration and result at that time.
 
 | Reference and revision | Language and license observed | What to learn | What remains unproven |
 | --- | --- | --- | --- |
-| [Gonion](https://github.com/robogg133/gonion) `73697a908045` | Go · MPL-2.0 | Embedded Tor and v3 onion service lifecycle without a separate daemon | Its scope also includes exit dialing. Evaluate whether an onion-only design can exclude that capability and still meet size and review goals. |
+| [Gonion](https://github.com/robogg133/gonion) `73697a908045` | Go · MPL-2.0 | Embedded Tor and v3 onion service lifecycle without a separate daemon | Public TCP dialing through third-party exits requires destination controls. Never offer local exit operation. |
 | [Bine](https://github.com/cretz/bine) `b9d31d9c7866` | Go · MIT | Controller lifecycle, cancellation and onion service handling with a conventional Tor implementation | A Go controller does not make every runtime component pure Go. |
 | [Boxo](https://github.com/ipfs/boxo) `4a0b6a9b4767` | Go · Apache-2.0 or MIT | Distinguish blocks, exchange, UnixFS representations and signed name records | Independent formats do not solve onion-only provider discovery. |
 | [go-libp2p](https://github.com/libp2p/go-libp2p) `27ab078f6b32` | Go · MIT | How peer identity, addresses, streams and transport selection interact | General transport flexibility can expose unwanted paths. Inventory defaults and avoid speculative framework design. |
 | [OpenBazaar](https://github.com/OpenBazaar/openbazaar-go/blob/74075f74a22fff3e24ee0104212b1010b84efe96/docs/tor.md) `74075f74a22f` | Go · MIT | Historical IPFS application with cached content, Tor services and distinct networking modes | Its Tor-only mode could still reach clearnet nodes through Tor. Inspect that distinction and application-level fetches. |
 | [OnionShare](https://github.com/onionshare/onionshare) `064bb64bdff5` | Python · GPL v3 text, bundled licenses | Files, chat and web content offered via onion services | Knowing a live service address is different from locating a new provider after shutdown. |
+
+### Embedded Tor feasibility
+
+**Reviewed 2026-12-31.** Pure-Go hosting has a credible precedent.
+No candidate is qualified for inclusion. These are documentation and
+source observations. No reference code was built, measured or imported.
+
+* [Gonion's embedding API](https://github.com/robogg133/gonion/tree/73697a9080454cf9dd46498551d54aae858d4261/pkg/embed)
+  describes both onion dialing and inbound v3 streams. The caller owns
+  durable guards, service identity and descriptor revision state. Its
+  [module](https://github.com/robogg133/gonion/blob/73697a9080454cf9dd46498551d54aae858d4261/go.mod)
+  requires Go 1.26 and lists nine direct requirements. libmyco targets
+  Go 1.24. Dependency counts do not establish linked size or idle cost.
+* [Bine](https://github.com/cretz/bine/tree/b9d31d9c7866) controls Tor.
+  Its static option still needs a native Tor build. The OpenBazaar and
+  OnionShare revisions above illustrate SOCKS and controller integration.
+  Neither demonstrates our daemon-free pure-Go build.
+* [go-tor-client](https://pkg.go.dev/github.com/n0madic/go-tor-client@v0.0.0-20260702222402-7a54ef6d2b7a)
+  documents outbound onion connections. [tor-go](https://github.com/cvsouth/tor-go)
+  describes v3 client support. Neither observation proves inbound hosting.
+  [opd-ai/go-tor](https://github.com/opd-ai/go-tor) warns against production
+  use. These are leads for further review only.
+
+Proceed independently from the [directory client specification](https://spec.torproject.org/dir-spec/client-operation.html)
+and [onion service specification](https://spec.torproject.org/rend-spec/).
+Prove directory authentication, guard persistence, circuit lifetime,
+descriptor publication and introduction and rendezvous in isolation.
+Measure the selected build against the existing resource targets. Keep
+public use blocked pending route enforcement and review. Client access to
+another operator's exit conveys no permission to provide an exit locally.
 
 ## Replication and communication
 

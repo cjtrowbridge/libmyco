@@ -1,3 +1,3 @@
 # Local Go only. The race detector uses CGO in its test binary.
-test: [go, test, -count=1, -timeout=30s, -bench=^BenchmarkLifecycle$, -benchtime=100ms, ./myco/...]
+test: [go, test, -count=1, -timeout=30s, "-coverprofile={report}/coverage.out", ./myco/...]
 compile: [go, -C, tests, build, -trimpath, -buildvcs=false, -o, ../artifacts/, ./consumer, ./empty]

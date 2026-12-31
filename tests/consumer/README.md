@@ -1,3 +1,4 @@
 # External consumer
 
 - `main.go`: Open an offline node, observe its lifetime, close it and check shutdown.
+- `credentials.go`: Exercise generation, restart, lock and portable restoration, and installation-specific v3 addresses.
