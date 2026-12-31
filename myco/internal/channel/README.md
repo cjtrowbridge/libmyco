@@ -15,3 +15,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `chain_test.go`: Bind a synthetic signed directory and weighted guard sample to circuit establishment.
 - `control.go`: Register an ephemeral introduction or reserve a client rendezvous on a dedicated circuit.
 - `control_test.go`: Verify the final-hop MAC, signature, cookie and denial of malformed acknowledgements.
+- `hs.go`: Check encrypted service introductions, replay bounds and client rendezvous proofs.
+- `hs_test.go`: Compare Tor hs-ntor vectors and reject replay, altered metadata and substitution.

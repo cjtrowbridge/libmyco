@@ -330,6 +330,21 @@ Release the public introduction key only after checking the acknowledgement.
 succeeds on a client circuit. Both reject role reuse. Neither publishes a
 descriptor nor completes a meeting.
 
+The isolated hs-ntor exchange currently takes an independently supplied
+offer and rendezvous hop. The offer must eventually come from a verified
+onion descriptor. `Introduce` creates a 490-byte request using a fresh
+client ephemeral. `Service.Accept` authenticates before parsing the
+encrypted fields and requires exact agreement with the approved IPv4
+relay, both identity fields and onion key. No remote hint creates a
+connection. This subset takes zero extensions, zero padding bytes by
+value and 246–490 bytes in total. Remember at most 1,024 accepted client
+ephemerals per introduction key in memory. At capacity retire the key
+and publish a new offer before continuing. Automatic rotation is pending.
+`Meeting.Finish` consumes the client state on every attempt. Only a
+matching [rendezvous proof](https://spec.torproject.org/rend-spec/rendezvous-protocol.html)
+releases 128 bytes for the virtual circuit hop. No stream is established
+by this transcript alone.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

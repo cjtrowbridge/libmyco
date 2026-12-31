@@ -281,6 +281,12 @@ roles on isolated circuits. Independently check the introduction signature
 and nonce binding and compare the reserved cookie. Try malformed extension
 lengths, an unrelated acknowledgement, cancellation and role reuse.
 
+Use `TestSEC001TorHSVector` to compare the encrypted introduction,
+authentication result and seed from [Tor's published vectors](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html).
+`TestSEC002Meeting` and `TestRES001MeetingLimits` check independent
+ephemeral keys, ciphertext mutation, address substitution, wrong period,
+one-shot completion, replay and saturation.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

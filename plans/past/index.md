@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-50-47 | plans/past/2026-12-31-15-49-04_hs-ntor.md | Verify onion service introductions and matching | M03a hs-ntor client and service transcripts in isolation for NET-001, SEC-001, SEC-002 and RES-001.
 2026-12-31-15-48-28 | plans/past/2026-12-31-15-46-44_onion-control.md | Exercise introduction and rendezvous setup offline | M03a service introduction registration and client rendezvous reservation over synthetic circuits for NET-001, NET-003 and SEC-001.
 2026-12-31-15-46-05 | plans/past/2026-12-31-15-43-01_three-hop.md | Check a three-hop circuit in memory | M03a bounded path validation and circuit extension in isolation for NET-001, NET-003, SEC-001 and RES-001.
 2026-12-31-15-42-26 | plans/past/2026-12-31-15-40-46_first-hop.md | Authenticate the first circuit hop offline | M03a client ntor-v3 handshake over an isolated link for NET-001, SEC-001 and RES-001.

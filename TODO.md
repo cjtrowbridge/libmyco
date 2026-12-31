@@ -9,4 +9,4 @@
 - [?] M06b. Import revisions and retain archives offline. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota and consent tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08b and M08c. Offline XML matches across four stores. Verify independent discovery and onion access later.
-- [?] M03a. Offline certificates, relay references and descriptor keys verified. Initial weighted guard selection tested. In-memory TLS link authenticated. Three-hop fixture verified. Introduction registration and rendezvous reservation tested. Verify matching, descriptors and durable guard history. Never enable local exit operation.
+- [?] M03a. Offline certificates, relay references and descriptor keys verified. Initial weighted guard selection tested. In-memory TLS link authenticated. Three-hop fixture verified. Introduction registration and rendezvous reservation tested. Service handshake vectors pass. Integrate circuits, descriptors and durable guard history. Never enable local exit operation.

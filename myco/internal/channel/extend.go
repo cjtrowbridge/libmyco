@@ -114,13 +114,7 @@ func (c *Circuit) extend(ctx context.Context, next directory.Hop) error {
 // An EXTEND2 includes the IPv4 OR endpoint, legacy fingerprint and Ed25519
 // identity. Digest the complete padded relay payload before applying layers.
 func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.Hop, state *pending) (material, error) {
-	data := []byte{3, 0, 6}
-	data = append(data, next.Endpoint.Addr().AsSlice()...)
-	data = binary.BigEndian.AppendUint16(data, next.Endpoint.Port())
-	data = append(data, 2, 20)
-	data = append(data, next.Identity[:]...)
-	data = append(data, 3, 32)
-	data = append(data, next.Ed25519[:]...)
+	data := specifiers(next)
 	data = append(data, 0, 3, 0, 129)
 	data = append(data, state.request[:]...)
 	reply, err := relayExchange(conn, id, layers, 14, 15, data)
@@ -171,4 +165,15 @@ func relayExchange(conn io.ReadWriter, id [4]byte, layers []layer, command, want
 		return nil, ErrLink
 	}
 	return body[11 : 11+binary.BigEndian.Uint16(body[9:])], nil
+}
+
+func specifiers(next directory.Hop) []byte {
+	data := []byte{3, 0, 6}
+	data = append(data, next.Endpoint.Addr().AsSlice()...)
+	data = binary.BigEndian.AppendUint16(data, next.Endpoint.Port())
+	data = append(data, 2, 20)
+	data = append(data, next.Identity[:]...)
+	data = append(data, 3, 32)
+	data = append(data, next.Ed25519[:]...)
+	return data
 }
