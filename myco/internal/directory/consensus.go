@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -43,6 +44,7 @@ type Authority struct {
 // Consensus describes authenticated bytes only. Digest covers the signed
 // prefix including the space after the first directory-signature keyword.
 type Consensus struct {
+	Method                             int
 	ValidAfter, FreshUntil, ValidUntil time.Time
 	Digest                             [sha256.Size]byte
 }
@@ -168,10 +170,16 @@ func parseTimes(body []byte) (Consensus, error) {
 		}
 		name, value, _ := bytes.Cut(line, []byte(" "))
 		switch string(name) {
+		case "consensus-method":
+			method, err := strconv.Atoi(string(value))
+			if err != nil || method < 33 || method > 38 || next != 0 || c.Method != 0 || strconv.Itoa(method) != string(value) {
+				return Consensus{}, ErrFormat
+			}
+			c.Method = method
 		case "network-status-version", "vote-status", "directory-signature":
 			return Consensus{}, ErrFormat
 		case "valid-after", "fresh-until", "valid-until", "directory-footer":
-			if next >= len(fields) || string(name) != fields[next] {
+			if c.Method == 0 || next >= len(fields) || string(name) != fields[next] {
 				return Consensus{}, ErrFormat
 			}
 			if next == 3 {

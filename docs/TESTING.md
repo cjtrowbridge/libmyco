@@ -239,6 +239,12 @@ updates and reordering. Every failure must return an empty checkpoint.
 with a separate single-key test roster. This tests byte compatibility only.
 Neither fixture authenticates a real authority or supplies a relay list.
 
+Run `TestNET001DescriptorBinding` and `TestSEC001DescriptorFields`.
+Verify method-specific framing, signed key binding, expired state,
+`NoEdConsensus` exclusion, digest substitution, repeated fields, malformed
+families and oversized lines. Passing synthetic descriptors alone does
+not qualify a relay or demonstrate a completed circuit.
+
 For the offline M03a slice, compare all three Tor address examples. Test
 creation, duplicate refusal, restart, corrupted storage, cancellation and
 substitution between publishing and onion records. Run the compiled

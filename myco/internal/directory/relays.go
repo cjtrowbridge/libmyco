@@ -19,6 +19,7 @@ type Relay struct {
 	Endpoint                            netip.AddrPort
 	Descriptor                          [32]byte
 	Guard, Running, Valid, Stable, Fast bool
+	V2Dir, NoEdConsensus                bool
 }
 
 // Matches checks the digest of the exact microdescriptor bytes. It does
@@ -129,6 +130,10 @@ func parseRelays(data []byte) ([]Relay, error) {
 			}
 			for flag := range strings.SplitSeq(string(value), " ") {
 				switch flag {
+				case "NoEdConsensus":
+					r.NoEdConsensus = true
+				case "V2Dir":
+					r.V2Dir = true
 				case "Guard":
 					r.Guard = true
 				case "Running":

@@ -8,3 +8,5 @@ bytes and independently pinned identities. The result contains relay metadata on
 - `certificate.go`: Check two-way signing authority certificates against prior identity pins.
 - `relays.go`: Authenticate signed IPv4 relay references and bind microdescriptor bytes.
 - `directory_test.go`: Test certificate chains, rotation and relay validation with synthetic documents.
+- `descriptor.go`: Bind advertised ntor, identity and family data to a live signed snapshot.
+- `descriptor_test.go`: Verify the signed chain, public field constraints, method changes and key substitution failures.

@@ -236,8 +236,20 @@ The envelope check returns the digest and times. Only after it passes,
 same document. Each pairs an identity, OR endpoint and advertised flags
 with the [microdescriptor digest](https://spec.torproject.org/dir-spec/computing-consensus.html).
 `Relay.Matches` checks exact bytes up to 64 KiB. Parsed addresses have
-no dialing authority. Full document semantics, microdescriptor parsing,
-durable trust state, guard choice and network retrieval remain open. Never
+no dialing authority.
+
+`Snapshot.Keys` checks the time, index, descriptor digest and signed
+method (33–38). The [microdescriptor profile](https://spec.torproject.org/dir-spec/computing-microdescriptors.html)
+requires unpadded, nonzero 32-byte ntor and Ed25519 fields. Exclude
+`NoEdConsensus` entries. Verify optional RSA identity digests, retain
+sorted family identifiers and discard obsolete TAP material and port
+summaries after structural checks. Cap families at 512 entries of 256
+bytes each, identity types at 16 and lines at 16 KiB. This local subset
+can reject other valid descriptors. Identity possession still requires
+the link and circuit handshakes. `GuardFlags` checks the preliminary
+[guard criteria](https://spec.torproject.org/guard-spec/algorithm.html).
+Full document semantics, durable trust state, guard selection and
+network retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 
 ### Route selection

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-35-25 | plans/past/2026-12-31-15-33-49_descriptor-keys.md | Bind relay keys to a verified directory | M03a offline descriptor verification and preliminary guard eligibility under NET-001, SEC-001 and RES-001.
 2026-12-31-15-33-12 | plans/past/2026-12-31-15-32-48_replica-reading.md | Read approved snapshots across offline replicas | M07c, M08b, M08c and M13 offline portions exercise exact resource selection after two provider departures.
 2026-12-31-15-32-00 | plans/past/2026-12-31-15-29-00_offline-retention.md | Account retention and local limits | M07a and M07b offline claims, resource limits and consent with M13 consumer coverage.
 2026-12-31-15-28-32 | plans/past/2026-12-31-15-21-23_signed-feeds.md | Local signed feed snapshots | M06a, M06c and the offline portion of M06b build local RSS publications, UnixFS roots and signed IPNS records.
