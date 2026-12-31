@@ -109,6 +109,7 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	rend.hop.Rendezvous = true
 	introductions := make(chan []byte, 1)
 	meeting := make(chan []byte, 1)
+	joined := make(chan *terminal, 1)
 	serviceIntro := fixture(t, ctx, intro, func(p *terminal) error {
 		_, err := p.read(32)
 		if err != nil {
@@ -150,7 +151,11 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 			if mode == "tamper" {
 				data[83] ^= 1
 			}
-			return p.send(37, data[20:])
+			err = p.send(37, data[20:])
+			if (mode == "stream" || mode == "reject") && err == nil {
+				joined <- p
+			}
+			return err
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -185,6 +190,17 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 			return err
 		}
 		meeting <- data
+		if mode == "stream" || mode == "reject" {
+			select {
+			case other := <-joined:
+				if mode == "reject" {
+					return moveCell(other, p)
+				}
+				return bridge(other, p)
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
 		return nil
 	})
 	err = host.Join(ctx, s, delivered)

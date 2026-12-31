@@ -1,0 +1,105 @@
+// Handle one short, local XML request on a service rendezvous circuit.
+// No listener, TCP forwarding, proxy mode, arbitrary port or remote fetch.
+package channel
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const maxHeader = 8192
+const maxReply = 20 << 10
+
+// Lookup must select a previously approved local document. Style indicates
+// the controlled XSLT leaf. Absent or unapproved data returns an empty body.
+type Lookup func(context.Context, string) (body []byte, style bool)
+
+func response(ctx context.Context, request []byte, lookup Lookup) []byte {
+	const empty = "HTTP/1.1 404 Not Found\r\nConnection: close\r\nCache-Control: no-store\r\nContent-Length: 0\r\n\r\n"
+	if len(request) > maxHeader || bytes.Index(request, []byte("\r\n\r\n")) != len(request)-4 || len(request) < 4 {
+		return []byte(empty)
+	}
+	r, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(request)))
+	if err != nil || r.Method != "GET" || r.ProtoMajor != 1 || r.ProtoMinor > 1 || r.ContentLength != 0 || len(r.TransferEncoding) != 0 ||
+		r.URL.IsAbs() || !strings.HasPrefix(r.RequestURI, "/ipns/") || len(r.RequestURI) > 160 || r.Header.Get("Upgrade") != "" {
+		return []byte(empty)
+	}
+	body, style := lookup(ctx, r.RequestURI)
+	if len(body) == 0 || len(body) > maxReply {
+		return []byte(empty)
+	}
+	media := "application/xml"
+	if style {
+		media = "text/xsl"
+	}
+	head := "HTTP/1.1 200 OK\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Type: " + media + "; charset=utf-8\r\nContent-Length: " + strconv.Itoa(len(body)) + "\r\n\r\n"
+	return append([]byte(head), body...)
+}
+
+// ServeFeed consumes the service circuit. Stay below the first stream-level
+// flow-control threshold. Require a dedicated onion stream on virtual port 80.
+func (c *Circuit) ServeFeed(ctx context.Context, lookup Lookup) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.role != 36 || len(c.layers) != 4 || lookup == nil {
+		return ErrLink
+	}
+	c.role = 0
+	defer c.link.Close()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	conn := c.link.conn
+	err := conn.SetDeadline(time.Now().Add(15 * time.Second))
+	if err != nil {
+		return ErrLink
+	}
+	stop := context.AfterFunc(ctx, func() {
+		c.link.Close()
+	})
+	defer stop()
+	err = c.serve(ctx, lookup)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return err
+}
+
+func (c *Circuit) serve(ctx context.Context, lookup Lookup) error {
+	conn := c.link.conn
+	cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
+	if err != nil || cmd != 1 || id == 0 || string(data) != ":80\x00" {
+		return ErrLink
+	}
+	err = sendRelay(conn, c.id, c.layers, id, 4, nil)
+	if err != nil {
+		return ErrLink
+	}
+	var request []byte
+	for range 20 {
+		cmd, stream, part, err := receiveRelay(conn, c.id, c.layers)
+		if err != nil || cmd != 2 || stream != id || len(part) == 0 || len(request)+len(part) > maxHeader {
+			return ErrLink
+		}
+		request = append(request, part...)
+		if !bytes.Contains(request, []byte("\r\n\r\n")) {
+			continue
+		}
+		result := response(ctx, request, lookup)
+		for len(result) > 0 {
+			size := min(498, len(result))
+			err = sendRelay(conn, c.id, c.layers, id, 2, result[:size])
+			if err != nil {
+				return ErrLink
+			}
+			result = result[size:]
+		}
+		return sendRelay(conn, c.id, c.layers, id, 3, []byte{6})
+	}
+	return ErrLink
+}

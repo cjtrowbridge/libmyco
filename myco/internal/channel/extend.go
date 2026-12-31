@@ -126,40 +126,57 @@ func extendCell(conn io.ReadWriter, id [4]byte, layers []layer, next directory.H
 }
 
 func relayExchange(conn io.ReadWriter, id [4]byte, layers []layer, command, want byte, data []byte) ([]byte, error) {
-	if len(data) > 498 {
-		return nil, ErrLink
-	}
-	var cell [514]byte
-	body := cell[5:]
-	last := layers[len(layers)-1]
 	if command != 0 {
-		cell[4] = 3
-		cell[5] = command
-		if command == 14 {
-			cell[4] = 9
-		}
-		copy(cell[:4], id[:])
-
-		copy(body[11:], data)
-		binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
-		rand.Read(body[min(15+len(data), len(body)):])
-
-		last.sent.Write(body)
-		copy(body[5:9], last.sent.Sum(nil))
-		for i := len(layers) - 1; i >= 0; i-- {
-			layers[i].forward.XORKeyStream(body, body)
-		}
-		_, err := conn.Write(cell[:])
+		err := sendRelay(conn, id, layers, 0, command, data)
 		if err != nil {
-			return nil, ErrLink
+			return nil, err
 		}
 	}
 	if want == 0 {
 		return nil, nil
 	}
+	cmd, streamID, reply, err := receiveRelay(conn, id, layers)
+	if err != nil || cmd != want || streamID != 0 {
+		return nil, ErrLink
+	}
+	return reply, nil
+}
+
+func sendRelay(conn io.Writer, id [4]byte, layers []layer, streamID uint16, command byte, data []byte) error {
+	if len(data) > 498 {
+		return ErrLink
+	}
+	var cell [514]byte
+	body := cell[5:]
+	last := layers[len(layers)-1]
+	binary.BigEndian.PutUint16(body[3:5], streamID)
+	cell[4] = 3
+	cell[5] = command
+	if command == 14 {
+		cell[4] = 9
+	}
+	copy(cell[:4], id[:])
+
+	copy(body[11:], data)
+	binary.BigEndian.PutUint16(body[9:], uint16(len(data)))
+	rand.Read(body[min(15+len(data), len(body)):])
+
+	last.sent.Write(body)
+	copy(body[5:9], last.sent.Sum(nil))
+	for i := len(layers) - 1; i >= 0; i-- {
+		layers[i].forward.XORKeyStream(body, body)
+	}
+	_, err := conn.Write(cell[:])
+	return err
+}
+
+func receiveRelay(conn io.Reader, id [4]byte, layers []layer) (byte, uint16, []byte, error) {
+	var cell [514]byte
+	body := cell[5:]
+	last := layers[len(layers)-1]
 	_, err := io.ReadFull(conn, cell[:])
 	if err != nil || [4]byte(cell[:4]) != id || cell[4] != 3 {
-		return nil, ErrLink
+		return 0, 0, nil, ErrLink
 	}
 	// During extension the only accepted origin is the current last hop.
 	// Any failure retires the entire circuit, including these digest states.
@@ -170,11 +187,11 @@ func relayExchange(conn io.ReadWriter, id [4]byte, layers []layer, command, want
 	clear(body[5:9])
 	last.received.Write(body)
 	if subtle.ConstantTimeCompare(tag[:], last.received.Sum(nil)[:4]) != 1 ||
-		body[0] != want || binary.BigEndian.Uint32(body[1:]) != 0 ||
+		binary.BigEndian.Uint16(body[1:]) != 0 ||
 		binary.BigEndian.Uint16(body[9:]) > 498 {
-		return nil, ErrLink
+		return 0, 0, nil, ErrLink
 	}
-	return body[11 : 11+binary.BigEndian.Uint16(body[9:])], nil
+	return body[0], binary.BigEndian.Uint16(body[3:]), body[11 : 11+binary.BigEndian.Uint16(body[9:])], nil
 }
 
 func specifiers(next directory.Hop) []byte {

@@ -355,6 +355,20 @@ acceptance requires the matching one-use meeting state and service proof.
 The extra layer uses opposite send and receive directions on each side.
 No incoming message selects a local connection or egress destination.
 
+### Restricted service stream
+
+The offline test uses [onion stream framing](https://spec.torproject.org/rend-spec/managing-streams.html).
+`ServeFeed` consumes a joined service circuit once. Require a nonzero
+stream ID and exactly an empty destination with virtual port 80 and no
+flags. Only an approved local XML lookup may run. Never create an outbound
+connection. Restrict requests to a single HTTP/1 GET, at most 8 KiB and
+20 request cells, and responses to 20 KiB of XML. Retire the circuit
+after the response or on any failure, with a 15-second deadline.
+Invalid HTTP and unavailable or oversized publications receive an empty
+404. Invalid stream setup or framing closes the circuit. This test profile
+stays below stream flow-control thresholds. It does not cover larger feeds,
+real Tor routing or concurrent requests.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

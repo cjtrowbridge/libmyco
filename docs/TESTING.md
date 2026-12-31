@@ -292,6 +292,12 @@ Run `TestNET001MeetingPair`, `TestNET003MeetingInterruptions` and
 opposite virtual cipher and digest directions and rejection of a tampered
 service proof. Interrupt each role and reject malformed acknowledgements.
 
+Run `TestWEB002IsolatedStream`, `TestNET002NoProxy`,
+`TestNET002NoDestination` and `TestNET003ReaderCancel`. Transfer a
+multi-cell feed and style over joined in-memory endpoints. Verify local
+withdrawal, no proxy request dispatch, rejection of addresses and flags,
+and bounded interruption. Repeat with socket calls blocked by the OS.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

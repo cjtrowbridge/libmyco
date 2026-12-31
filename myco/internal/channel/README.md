@@ -19,3 +19,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `hs_test.go`: Compare Tor hs-ntor vectors and reject replay, altered metadata and substitution.
 - `meeting.go`: Exchange introductions and install the authenticated end-to-end virtual layer.
 - `meeting_test.go`: Join four in-memory circuits and compare virtual keys in both directions.
+- `reader.go`: Serve one short XML response on the fixed local service port with no forwarding.
+- `reader_test.go`: Compare actual public feeds through isolated circuits and reject proxy requests.

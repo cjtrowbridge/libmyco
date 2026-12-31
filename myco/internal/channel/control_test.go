@@ -164,7 +164,7 @@ func TestNET003ControlBounds(t *testing.T) {
 	if err != context.Canceled || c.role != 0 {
 		t.Fatal("interrupted registration")
 	}
-	_, err = relayExchange(nil, [4]byte{}, nil, 0, 0, make([]byte, 499))
+	err = sendRelay(nil, [4]byte{}, nil, 0, 1, make([]byte, 499))
 	if err != ErrLink {
 		t.Fatal("oversized cell")
 	}
