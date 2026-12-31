@@ -120,6 +120,42 @@ a request and verify one effect. Use known synthetic markers to check logs,
 errors, traces, persisted diagnostics and default outbound behavior. Review the
 data flow manually as well. Absence of a marker alone cannot establish privacy.
 
+## Post-quantum migration
+
+Recheck current specifications and independent implementations before any
+prototype. Record which versions accept each key type and verify each
+operation. Separate results for stock clients and upgraded Myco clients.
+If support is missing, record the blocking format or protocol requirement.
+
+For supported paths, use reviewed libraries and published test vectors.
+Rehearse initial trust, key rotation, interrupted migration and recovery.
+Test a substituted key, missing signature, stale binding and legacy peer.
+A client requiring stronger protection must report failure before accepting
+an update or sending a private message under weaker protection. Compare
+binary size, memory, CPU time and wire bytes against the existing profile
+on the same device. Report signature verification and session establishment
+independently.
+
+## Protocol isolation
+
+Start with clean profiles, then repeat with existing local state. Hold the
+device, application workload and Tor availability constant. Record startup,
+owned resources, generated credentials, disk writes, lookups and connection
+attempts by subsystem. Separate shared Tor costs from each protocol.
+
+| Enabled | Demonstrate | Reject |
+| --- | --- | --- |
+| Neither | Local lifecycle remains available | Any protocol initialization or traffic |
+| Publishing only | Resolve a signed update and fetch a verified object | Tox login, discovery, files, keys or relay activity |
+| Messaging only | Add a consenting test contact by Tox ID and exchange text | Mandatory IPNS lookup, content store, pins or IPFS discovery |
+| Both | Run both cases, then disable or interrupt each in turn | Cross-protocol fallback, shared routing state or loss of the healthy session |
+
+In combined mode omit the optional contact field, then change it in a later
+profile. Check that publication still works and an established conversation
+cannot silently change recipients. Test common Tor loss separately. Compare
+separate and shared runtime configurations before adopting any sharing.
+A simulated pass is insufficient for a claim about an existing public network.
+
 ## Network boundary
 
 Use an isolated test environment with outbound traffic denied by default.
@@ -132,7 +168,16 @@ circuit inside Tor from an onion connection.
 Run startup, discovery, feed ingestion, object fetch, redirects, messaging,
 calls, retry and shutdown. Supply valid onion peers, arbitrary hostnames, IP
 literals, unsupported address forms, malicious feed links and alternate peer
-hints. Expect only authorized onion application sessions. Test unavailable Tor
+hints. Verify an onion route wins when both routes are available. Pin an
+onion identity and fail its connection. Verify no silent substitution.
+In isolated fixtures allow a local protocol client to reach a conventional
+IPFS TCP peer and a Tox TCP relay through a simulated Tor exit. Check
+bootstrap, protocol authentication, name resolution through Tor, blocked
+ports and unsupported UDP or QUIC. Reject attempts by remote peers to
+trigger external dialing. Verify no mode enables exit service, general
+proxying or direct connections. Record real interoperability separately
+for each protocol, including the circuit role and completed transactions.
+Test unavailable Tor
 before open, mid-transfer and after a network change. Count attempted
 connections even if the sandbox refused them. Reject unexplained attempts.
 Review exposed APIs, listeners, default transports and build options for
@@ -143,6 +188,101 @@ NATs with no manual inbound rule. Verify both identities, exchange synthetic
 data, suspend a device and reconnect. Repeat with stale and empty introductions.
 Use only owned peers and modest traffic for live trials. Keep load testing in
 isolation. Report observed configurations and limits of the guarantee.
+
+## Introduction tests
+
+Run a client with a bundled contact, a manual invitation, retained peers and
+no contacts, each in isolation. Test IPFS-only and Tox-only introductions,
+both protocols together and a node without inbound reachability. Confirm
+ordinary reachable hosts publish bounded RSS at `/peers` without opt-in.
+Check namespace, version, identity fields and expiry. Block HTTP after initial
+contact and verify native discovery still works. Check that a visitor cannot
+enumerate accounts or recover live routing, contact or subscription tables.
+Withdraw an advertisement and verify that it leaves the published list.
+
+With no feeds approved for sharing, verify automatic introductions and
+supported forwarding still work while connected. Attempt unauthorized
+content requests and arbitrary relaying. Exhaust budgets and observe bounded
+work. Suspend, resume, disconnect Tor and close the node. Check listener
+and worker cleanup, retained pins and identities, and no background service.
+Repeat with a headless node.
+
+Feed the client duplicate, expired, malformed, oversized and unsupported
+records, conventional IP and DNS referrals, a wrong peer key and a silent
+endpoint. Check rejection or bounded failure at the correct step. Observe
+connection attempts, including blocked ones. A healthy alternative should
+still work. Record exposure if both protocols share one published host.
+
+## Critical mass trials
+
+Define critical mass operationally for **each** DHT. Before testing record
+the versions and transport profile, observation interval, repetitions, target
+join and lookup success rates, maximum tail latency and recovery time,
+churn schedule and per-device resource limits. Include failure counts and
+denominators. A threshold is meaningful only for that tested workload.
+
+1. Start with three independently operated onion-only nodes and
+   two fresh clients. Small ARM boards are a useful hardware target. Record
+   common power, connectivity and operator dependencies. First demonstrate
+   protocol compatibility between two nodes in isolation.
+2. Run publishing alone, messaging alone and then both. From empty state
+   join with a known contact and discover another peer via the selected
+   protocol. Require actual DHT queries and useful returned routes. A
+   hand-configured connection or relay-only chat cannot prove DHT operation.
+3. Publish, resolve and retrieve verified data from a second provider.
+   Independently establish a Tox friendship, exchange text in both directions
+   and reconnect. Measure each protocol even if the other fails.
+4. Remove one starter. Join a new device through a surviving introduction.
+   Verify later arrivals automatically help as replacement peers. Withdraw **all**
+   original starters, clear their addresses and let stale records expire.
+   Keep enough willing providers and relays for the declared workload.
+5. Restart a returning client using only retained nonstarter contacts.
+   Introduce a clean client with a fresh invitation to a replacement peer.
+   Repeat native discovery, **new** publication and lookup, new contact and
+   message exchange. Partition and heal the network, rotate peers and
+   repeat under increasing churn. Verify no dependence on a single original
+   operator. Record any dependence on a replacement operator.
+6. As negative controls, isolate a new client with no introductions and
+   remove every willing provider for a selected object. Expect bounded,
+   distinguishable failures. Throughout, check application destinations,
+   Tor circuit roles and resource ceilings. Any exit or direct fallback fails.
+
+Report the smallest **tested** passing configuration and any failing neighbors.
+Separate simulation, controlled deployments and verified public interoperation.
+Three hosts are an experiment size, never a guarantee. Repeat at different
+scales before claiming resilience. Keep stress and fault tests off public peers.
+
+## Browser and feed tests
+
+* Request both profile URLs, the stylesheet and `/peers` with multiple
+  user agents and Accept headers. Compare RSS bytes at both profile paths.
+  Verify XML types, relative stylesheet resolution and no HTML responses,
+  including errors, missing pages, HTML paths, raw CID and media requests.
+  Require empty error bodies and no directory listings.
+* Test Tor Browser and record version and settings. In an XSLT-capable
+  reader check local HTML rendering, keyboard navigation, project details,
+  the invitation, customization and the external GitHub warning. Observe
+  only the feed and local stylesheet requests before explicit navigation.
+  Check generated artifacts for external entities, stylesheet imports and
+  untrusted markup. Change the root between requests and verify the old
+  feed still resolves its matching stylesheet.
+* Repeat without XSLT. Record raw XML, download or other browser behavior.
+  Confirm a plain RSS reader and native Myco show the same item IDs, text,
+  links and enclosure references. Neither should need the stylesheet.
+  Keep the invitation out of items and native views.
+* Navigate a public link, a missing target and a private target. Verify no
+  accidental disclosure of private contacts, other accounts or subscriptions.
+  Enable, change and withdraw a Tox ID and verify contact confirmation and
+  the continued readability of previously distributed public copies.
+* With disposable public and private fixtures, try unknown CIDs, an unrelated
+  local pin, unsafe paths, active markup, external assets, writes and oversized
+  requests. Observe the absence of external retrieval, private data leaks,
+  executable uploads and state changes. Repeat after disabling serving.
+* Move between two hosts serving the same root, stop the publisher and
+  expire its record. Compare content IDs, provenance and archive labels.
+  Independently verify the native result. In isolation, test an IPFS reader
+  with and without a reachable copy. Count no public swarm announcements
+  without authorization. Do not expose real user content to test cross-publication.
 
 ## Objects and feeds
 
@@ -213,7 +353,7 @@ Separate local feature tests, independent wire fixtures and a real peer exchange
 * Join, leave and remove a member. Verify authorization for subsequent traffic
   across partition and rejoin. Test a former member with old state.
 * For a claimed Tox profile, test each named function with an independent
-  implementation under the same onion restrictions. Record unavailable paths
+  implementation under the same Tor policy. Record unavailable paths
   as such. Never enable a forbidden transport to obtain a passing result.
 
 ## Live media

@@ -2,8 +2,9 @@
 
 **Owns** contributor and agent routing, change procedure and repository
 governance. The two standing priorities are demoscene simplicity and rigorous
-verification. Preserve control by the participant, onion-only application
-traffic and useful local operation. This is an original Go library project.
+verification. Preserve control by the participant, mandatory Tor transport,
+onion preference, active cooperation and a permanent ban on operating exits.
+Keep local operation useful. This is an original Go library project.
 M01 delivers the offline node lifecycle and external smoke test.
 
 ## Where to start
@@ -19,6 +20,7 @@ requirement IDs and read only the sections needed for the outcome.
 | Design a public call or the Myco client | [Developer experience](docs/ARCHITECTURE.md#developer-experience), [first API](docs/REQUIREMENTS.md#foundation) and [consumer requirements](docs/REQUIREMENTS.md#release) |
 | Change identity, authorization or logs | [Ownership](docs/ARCHITECTURE.md#ownership), [privacy requirements](docs/REQUIREMENTS.md#identity-and-privacy) and [trust tests](docs/TESTING.md#identity-and-trust) |
 | Work on Tor, introductions or providers | [Boundary](docs/ARCHITECTURE.md#network-boundary), [discovery](docs/ARCHITECTURE.md#discovery) and [network cases](docs/TESTING.md#network-boundary) |
+| Plan browser access or network growth | [Browser surface](docs/ARCHITECTURE.md#public-reading), [network evidence](PRIOR_ART.md#onion-network-evidence) and [critical mass trials](docs/TESTING.md#critical-mass-trials) |
 | Publish, pin or recover a feed | [Publication flow](docs/ARCHITECTURE.md#publication-flow), [retention](docs/ARCHITECTURE.md#retention-and-consent) and [handoff](docs/TESTING.md#replication-and-discovery) |
 | Assess Tox or calls | [Compatibility levels](docs/ARCHITECTURE.md#private-communication), [message tests](docs/TESTING.md#communication) and [media trials](docs/TESTING.md#live-media) |
 | Choose a dependency or study an implementation | [Reference policy](PRIOR_ART.md#reference-policy) and [design choices](docs/ENGINEERING.md#before-writing-code) |

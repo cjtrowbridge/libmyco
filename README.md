@@ -97,12 +97,13 @@ before claiming support.
 5. **People own their participation.** A publisher controls authorship. A reader
    chooses what to follow, display, retain and serve. A device owner controls
    resource limits. Communication needs no commercial justification.
-6. **Cooperate without compulsion.** Make replication a natural part of
-   following, with understandable defaults and separate control over serving.
-   A follow cannot grant a stranger unlimited disk, battery or bandwidth.
-7. **Keep application traffic on onion services.** No exits, direct fallback,
-   arbitrary Internet proxying or public swarm requirement. No required
-   central application account, domain, hosting provider or operator.
+6. **Help while connected.** Every running node helps peers discover one
+   another and forwards supported Myco traffic within device limits. Readers
+   control which public copies they serve. Closing the node ends its work.
+7. **Always use Tor. Prefer onions. Never operate an exit.** Reach Myco
+   peers over onion services. For public IPFS and Tox compatibility, a client
+   may use an existing Tor exit. Never connect directly or provide a proxy.
+   No central application account, domain, hosting provider or operator is required.
 8. **Respect privacy and attention.** No ads, behavioral tracking, telemetry,
    manufactured urgency or engagement ranking built into the library. Minimize
    what peers and local diagnostics learn. Explain remaining exposure.
@@ -113,6 +114,10 @@ before claiming support.
     Different applications should be able to interpret the same publication,
     offer different moderation and ranking, and include people with different
     hardware and accessibility needs.
+11. **Keep the protocols independent.** A publishing application can use
+    IPFS/IPNS alone. A chat application can use Tox alone. A client using
+    both can offer an optional Tox contact from a public profile. Neither
+    protocol takes over discovery for the other.
 
 ### Design lineage
 
@@ -137,17 +142,18 @@ pool capacity while each person retains control. The
     publishing and following   private communications
     RSS → IPFS objects         contacts, messages, files
     IPNS → signed updates      Tox compatibility research
-            └────────┬─────────┘
-          peer and provider discovery
-                     │
-          onion services over Tor
+    IPFS provider discovery    Tox discovery and relays
+             │                           │
+    Tor, onion first           Tor, onion first
 ```
 
 A follower tracks an IPNS name, verifies the publisher's signed record and
 pins selected IPFS objects. A copy of yesterday's article can still be genuine
 when the signed pointer has expired. See [publication flow](docs/ARCHITECTURE.md#publication-flow).
 Tor provides reachability to known onion services. Finding *which* peer
-holds a particular object is a separate problem.
+holds a particular object is a separate problem. We have yet to verify
+[public onion-only access](PRIOR_ART.md#onion-network-evidence) for either
+protocol. The diagram describes the intended design.
 
 ## A feed can have many interfaces
 
@@ -164,6 +170,45 @@ mentions, corrections, retractions, warnings, licensing and membership are
 possible extensions. Private conversations have separate access and retention
 rules. A reader can switch interfaces without asking the publisher to move.
 The publisher owns the publication. The reader chooses the algorithm.
+
+## Read without joining
+
+The onion service will send only RSS and XSLT. A supporting browser applies
+the stylesheet locally to display a public profile and posts as HTML.
+Visitors can follow public links without joining. Browser support varies
+given [XSLT deprecation](https://developer.chrome.com/docs/web-platform/deprecating-xslt).
+The same feed works in an RSS reader without the stylesheet. A publisher
+can include a Tox contact and public recommendations. A replica can serve
+the same publication while the publisher is offline. Every styled feed
+carries a small invitation by default, separate from the author's writing.
+
+> **This publication is part of Myco.** Use a Myco client to follow
+> this feed and help peers find each other while the app is open.
+> You can also share public copies to keep them available.
+> Learn about Myco · Open in Myco · [Source on GitHub](https://github.com/cjtrowbridge/libmyco) (external)
+
+Native clients read the feed directly and omit the invitation. No login,
+client detection or tracking is needed. A reader with an IPFS client can
+browse the static publication if a provider is reachable on their network.
+A public IPFS gateway cannot automatically reach private Myco replicas.
+See the [browser design](docs/ARCHITECTURE.md#public-reading).
+
+## Growing an onion-only network
+
+Every connected Myco user already uses Tor. A new installation still needs
+a reachable introduction. Simply connecting to Tor doesn't make a node
+reachable or give it a list of peers.
+
+We plan to start with onion introductions and test access to conventional
+TCP peers through existing exits where necessary. As users join, their
+nodes automatically help later arrivals find onion peers. Returning nodes
+can reuse verified contacts. The two protocols keep their own routing tables.
+
+**Critical mass** means each network can sustain discovery and useful work
+over onion services after the original operators leave and exits are disabled.
+That may happen at different times for IPFS/IPNS and Tox. It remains a
+hypothesis. Public interoperability can remain available independently.
+See the [critical mass experiment](ROADMAP.md#critical-mass).
 
 ## Try the offline node
 

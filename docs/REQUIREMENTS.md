@@ -60,17 +60,19 @@ phone and a small ARM board. No platform is qualified by this table.
 | SEC-001 | Authenticate the expected peer or author using reviewed protocol implementations. Reject malformed, mismatched, unauthorized or superseded evidence without promoting it. Never roll a verified state backward on failure. | [Negative cases](TESTING.md#identity-and-trust) |
 | SEC-002 | Enforce permissions per operation and intended audience, including on forwarded requests. A reachable peer, relay, cache or former contact gains no implicit private access. Duplicate requests cannot repeat an accepted effect. | [Authorization](TESTING.md#identity-and-trust) |
 | PRV-001 | No ads, telemetry, fingerprinting, central usage collection or automatic disclosure of contact lists. Keep keys, private content and sensitive identifiers out of default logs, errors and reports. | [Disclosure review](TESTING.md#identity-and-trust) |
-| PRV-002 | Before serving or advertising, explain what peers can learn and obtain a local choice. Following alone cannot publish a subscription list. Withdrawal stops future announcements and new serves under that grant. Disclose what prior peers may retain. | [Consent cases](TESTING.md#replication-and-discovery) |
+| PRV-002 | Explain automatic cooperation before connecting. Obtain a separate choice before serving or advertising stored content. Following alone cannot publish a subscription list. Withdrawal stops future announcements and new serves under that grant. Disclose what prior peers may retain. | [Consent cases](TESTING.md#replication-and-discovery) |
 
 ## Network and discovery
 
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
-| NET-001 | All application exchanges including initial introductions, discovery, retries, messages, media and object retrieval use onion services only. Reject arbitrary destinations, external DNS, redirects to the public web, public gateways, direct peers and public swarm bootstrap before dialing. | [Destination boundary](TESTING.md#network-boundary) |
-| NET-002 | No exit relay, client exit circuits, general proxy or arbitrary forwarding capability. Constrain any forwarding to validated in-protocol traffic under the owner's policy. Expose no raw destination escape hatch. | [Capability audit](TESTING.md#network-boundary) |
+| NET-001 | Require Tor for all application traffic, including bootstrap and retries. Prefer onion routes. Permit client use of existing exits only for validated public IPFS/IPNS or Tox TCP interoperability when no suitable onion route exists. Reject direct connections, local DNS, arbitrary destinations and silent onion identity changes. | [Destination boundary](TESTING.md#network-boundary) |
+| NET-002 | Never operate a Tor exit or general proxy. Forward only bounded, authorized Myco protocol operations between participants. No remote party may select an external destination for this node to dial. | [Capability audit](TESTING.md#network-boundary) |
 | NET-003 | If Tor is unavailable, unready or interrupted, network work remains bounded, cancellable and visibly offline or failed. No alternate transport may take over. Local verified reads and settings continue. | [Outage](TESTING.md#network-boundary) |
 | DSC-001 | Connect introduced peers behind separate NATs without inbound port configuration, a mandatory central account or a fixed application gateway. Report an empty or stale introduction set. Never invent trust from a routing hint. | [Reachability](TESTING.md#network-boundary) |
 | DSC-002 | Starting with a trusted feed ID and an independent network introduction, locate a willing replica after the publisher departs. With no reachable provider report unavailable or last known state within bounded work. | [Independent lookup](TESTING.md#replication-and-discovery) |
+| DSC-003 | Every connected node automatically assists discovery, introductions and supported forwarding within device limits while running. Reachable HTTP hosts provide bounded RSS introductions at `/peers`. Reject invalid referrals, honor listing withdrawal, keep private relationships hidden and support native discovery without HTTP. Pause on suspension and stop on shutdown. | [Introductions](TESTING.md#introduction-tests) |
+| DSC-004 | Research independent operation of each onion DHT after removing original seeds. Demonstrate new and returning participants, useful transactions and recovery under measured churn without public destination fallback. Report a separate outcome per protocol. | [Critical mass trials](TESTING.md#critical-mass-trials) |
 
 The boundary covers traffic caused by libmyco and its dependencies. Tor needs
 infrastructure connections. Record and narrow that exception to the transport.
@@ -88,6 +90,15 @@ open its own sockets. Claims about an entire process require separate controls.
 | PUB-002 | Verify the IPNS record for the expected name, validity, sequence and referenced objects. Reject tampering and rollback. Detect conflicting records of the same sequence. Do not silently choose a winner. | [Record ordering](TESTING.md#objects-and-feeds) |
 | PUB-003 | Distinguish valid last-seen data, expired authenticated archives, unresolved names and invalid data. Retain original provenance. A replica cannot renew validity or claim global freshness. | [Time and expiry](TESTING.md#objects-and-feeds) |
 
+## Public reading
+
+| ID | Required behavior and failure case | Verification |
+| --- | --- | --- |
+| WEB-001 | Publish RSS and local XSLT from one root. Supporting browsers render HTML locally with a customizable Myco invitation and project link by default. Keep RSS usable without styling and omit the invitation in native views and RSS items. No tracking, scripts or automatic external requests. | [Presentation](TESTING.md#browser-and-feed-tests) |
+| WEB-002 | The read-only onion HTTP service returns only RSS and XSLT from approved local data. Guests can read public feeds without joining. No HTML responses, raw file serving, private disclosures, remote fetches or writes. Use empty error bodies. | [Serving boundary](TESTING.md#browser-and-feed-tests) |
+| WEB-003 | Support navigation among publicly linked posts and profiles. Expose a Tox ID and public relationships only by explicit choice. A missing or changed contact must never silently authorize messaging or redirect a conversation. | [Reader choices](TESTING.md#browser-and-feed-tests) |
+| WEB-004 | Preserve the identity of a replicated snapshot across serving hosts. Distinguish browser-rendered views from independently verified records. Do not promise public IPFS reachability or distribute to another network without separate authorization. | [Replica comparison](TESTING.md#browser-and-feed-tests) |
+
 ## Replication
 
 | ID | Required behavior and failure case | Verification |
@@ -100,6 +111,7 @@ open its own sockets. Claims about an entire process require separate controls.
 
 | ID | Required behavior and failure case | Verification |
 | --- | --- | --- |
+| INT-004 | IPFS/IPNS and Tox must each start and operate alone. Disabled subsystems create no identity, store, worker, socket or discovery traffic. In combined mode keep independent protocol state and survive failure or shutdown of either subsystem without switching discovery paths. | [Isolation matrix](TESTING.md#protocol-isolation) |
 | INT-002 | Research Tox behavior, protocol subset and stock-client interoperability separately. Record tested versions and transport, positive and negative outcomes and differences. A local echo cannot substantiate compatibility. | [Interoperability](TESTING.md#communication) |
 | MSG-001 | Establish consent for a contact and bind the intended peer before exchanging private data. Reject unsolicited private actions. Blocking prevents new contact activity under that grant across restarts. | [Contact policy](TESTING.md#communication) |
 | MSG-002 | Send authenticated, end-to-end confidential text to an authorized peer. Distinguish accepted locally, acknowledged remotely and failed. Retries cannot display duplicates. A relay cannot read the body. | [Delivery](TESTING.md#communication) |
@@ -107,7 +119,7 @@ open its own sockets. Claims about an entire process require separate controls.
 | MSG-004 | Send a file only after acceptance within budget. Check identity, integrity and length. Deny path escapes and silent replacement. Cancellation leaves no published partial file. | [Files](TESTING.md#communication) |
 | MSG-005 | Conditional group text requires explicit membership and defined ordering, leave and removal semantics. Removal denies future group material under the new membership policy. Disclose historical access. | [Groups](TESTING.md#communication) |
 | MSG-006 | Conditional offline delivery requires a consented, bounded encrypted store, expiry and duplicate suppression. Never equate storage by an intermediary with receipt by the recipient. | [Delayed receipt](TESTING.md#communication) |
-| INT-003 | Research public Tox interoperability only within the onion boundary. Identify exactly which peer types can participate. Document an incompatibility if native operation needs prohibited destinations. | [Peer matrix](TESTING.md#communication) |
+| INT-003 | Research public Tox interoperability through Tor. Distinguish onion peers from conventional TCP relays reached via existing exits. Identify supported clients and record incompatible paths. | [Peer matrix](TESTING.md#communication) |
 
 ## Recorded and live media
 
@@ -121,6 +133,12 @@ open its own sockets. Claims about an entire process require separate controls.
 | AV-006 | Research live audio broadcast. Bound publisher upload, listener delay and backlog as listeners join and leave. | [Fan-out](TESTING.md#live-media) |
 | AV-007 | Research live video broadcast. Measure load, delivered quality and late joins under churn. Stop at the declared limits. | [Fan-out](TESTING.md#live-media) |
 | AV-008 | Research group video. Verify participant consent, synchronization, removal, per-device budgets and graceful degradation at the proposed group size. | [Group trial](TESTING.md#live-media) |
+
+## Post-quantum research
+
+| ID | Required behavior and failure case | Verification |
+| --- | --- | --- |
+| PQ-001 | Assess native identity migration, Myco publication authentication and private message confidentiality separately. Record compatible versions, trust assumptions, costs and unsupported paths. Reject silent downgrades and unverified identity changes. A documented incompatibility is a valid research outcome. | [Migration trials](TESTING.md#post-quantum-migration) |
 
 ## Release
 

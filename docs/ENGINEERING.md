@@ -87,6 +87,15 @@ Unfollow one feed, interrupt garbage collection and reopen. The other feed
 must still work. If an existing content index answers the question, adding a
 second cache creates a new consistency problem without improving the result.
 
+## Cost of public reading
+
+Measure RSS and stylesheet bytes, repeat transfers, browser rendering time,
+peak memory and idle work with publication disabled. Reuse immutable bytes.
+Keep HTML generation entirely in the reader. Avoid a second writable
+profile database, browser-specific detection and a web framework for a few
+read-only paths. Bound introduction-list size and refresh cost independently
+of subscriber count. A large audience does not authorize a larger local budget.
+
 ## Keep the process small
 
 Keep the expensive simulation, profiling and reference fixtures in development.

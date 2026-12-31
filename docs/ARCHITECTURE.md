@@ -28,6 +28,54 @@ required by the chosen profile. Decide backup, key separation, multi-device
 authority, loss, rotation and revocation before promising portable identities.
 The owner of a private key can be impersonated if it is compromised.
 
+### Account model to evaluate in M02
+
+Use the IPNS name as the candidate public address for a publishing account.
+The signed record selects a public profile root. A display name is a label.
+An IPFS Peer ID represents a participating installation or isolated peer,
+an onion address locates a service and a Tox ID invites contact. No public
+device identifier is required in the feed. Avoid advertising a common endpoint
+across personas without explaining the link it creates.
+
+Expose account enumeration and explicit per-account handles so a client can
+offer a clear selector. Avoid a mutable global posting identity. Support many
+stored accounts without an arbitrary count limit. Measure one versus hundreds
+with only one active. A stored account need not be unlocked, advertised or
+networked. Creating a publishing account need not start a chat service.
+
+Keep unlock and ownership separate. Evaluate a portable encrypted backup
+and optional OS keyring or device authentication, following Apparat's
+distinction between local convenience and recovery. A short app PIN alone
+is unsuitable protection for an exported backup. A future opt-in chat
+attachment could let trusted friends retain encrypted copies. Recovery must
+be possible outside the lost account's chat session. Password loss, old
+copies and recipient consent remain design questions. This proposal gives
+no friend publishing authority and provides no recovery guarantee.
+
+## Post-quantum migration
+
+As of 2026-12-31, lattice-based cryptography is available in Go.
+[ML-DSA](https://pkg.go.dev/crypto/mldsa) signs data and
+[ML-KEM](https://pkg.go.dev/crypto/mlkem) establishes shared secrets.
+The obstacle to a transparent upgrade is agreement on identities and wire
+formats across independently maintained clients.
+
+| Layer | Why existing clients cannot accept a direct substitution |
+| --- | --- |
+| [Tor v3](https://spec.torproject.org/rend-spec/encoding-onion-addresses.html) | The address encodes the service's 32-byte Ed25519 master public key. A different key scheme needs support from Tor clients and services. |
+| [Go libp2p](https://github.com/libp2p/go-libp2p/blob/master/core/crypto/pb/crypto.proto) | The key format has no ML-DSA type. A custom type needs compatible peers to authenticate the new Peer ID. |
+| [IPNS](https://specs.ipfs.tech/ipns/ipns-record/) | Names derive from public keys. Changing the key changes the name. Public validators must support Ed25519 and cannot be assumed to recognize ML-DSA records. IPFS content hashes are a separate concern. |
+| [Tox](https://toktok.ltd/spec) | A Tox ID contains a 32-byte long-term public key. A new identity format or handshake requires compatible clients. |
+
+One later experiment could retain native addresses and have a Myco account
+key sign publication roots and authorized changes of address. Readers would
+need an independently trusted initial key and a way to verify continuity
+after rotation or recovery. A key supplied solely by the same untrusted
+update cannot establish that trust. Ordinary RSS readers would gain no
+such verification. A separate experiment could evaluate a reviewed hybrid
+messaging protocol. Neither experiment upgrades Tor anonymity or the
+underlying networks. No additional account key is required for M02.
+
 ## Developer experience
 
 The public import is `github.com/cjtrowbridge/libmyco/myco`. M01 provides
@@ -72,11 +120,32 @@ See the [Tor onion service overview](https://community.torproject.org/onion-serv
 
 | Boundary | Design consequence |
 | --- | --- |
-| Application → peer | Accept typed peer, feed and content identifiers. Resolve to allowed onion endpoints internally. Apply policy to every introduced destination, redirect and retry. |
+| Application → peer | Accept typed peer, feed and content identifiers. Prefer authenticated onion endpoints. Only protocol code may select a permitted public TCP peer through Tor. Apply policy to every introduced destination, redirect and retry. |
 | Tor → infrastructure | Inventory directory and relay connections separately. Restrict them to transport needs. Treat the absence of exit capability as an architectural review item. |
-| Forwarding | Only bounded application operations intended for this network. A middle relay is a separate operator decision outside the initial design. No exit or generic proxy mode. |
+| Forwarding | Only bounded application operations intended for this network. Never run a Tor exit, general proxy or automatic public Tor relay. |
 | Third-party integrations | Inspect defaults such as public discovery, gateways, DNS, address advertisement, UDP, update checks and socket creation. A SOCKS setting alone is insufficient evidence. |
 | Host application | Independent network calls and rendering by the host lie outside library enforcement. For whole-process guarantees evaluate OS isolation and separate traffic observations. |
+
+### Route selection
+
+1. Require Tor readiness for every protocol. Use onion services for Myco
+   endpoints. Traffic between onion endpoints needs no exit. Tor entry
+   guards and directory connections belong to the transport.
+2. When no suitable onion route exists for a public protocol operation,
+   allow the local client to use another operator's Tor exit for a validated
+   public IPFS/IPNS peer or Tox TCP bootstrap or relay endpoint. Resolve
+   approved hostnames through Tor. Enforce protocol, destination and identity
+   checks on every referral. Never silently replace a pinned onion endpoint.
+3. Reject direct dialing, local DNS, arbitrary URLs, gateways and requests
+   to dial on another user's behalf. An exit policy may block the port.
+   Ordinary Tor SOCKS cannot carry UDP or QUIC. Report unsupported routes
+   or failed connections and preserve offline reads.
+
+Using an exit can expose destinations and unprotected data to its operator.
+Public peers may correlate identifiers, lookups and timing. Keep peer
+authentication and end-to-end protection independent of Tor. Never announce
+local pins, subscriptions or identities to a public swarm merely because
+a route exists. No configuration may enable exit operation.
 
 Prefer a narrow implementation that cannot express a forbidden route. A
 runtime switch to disable a broader default leaves more paths to inspect.
@@ -98,6 +167,34 @@ Tor cannot make a compromised endpoint trustworthy. Signing cannot guarantee
 truth, safety, global freshness or continuous availability. Document these
 limits before asking people to publish or share.
 
+## Protocol independence
+
+Integrate at the Go API. Preserve each protocol's discovery, bootstrap peers,
+routing state, identity, connections, retries and compatibility rules.
+IPFS/IPNS finds providers and signed records. Tox locates contacts and
+manages messaging sessions and relays. Do not merge DHTs, translate one
+routing table into the other or require a common discovery server.
+
+A reader can follow a feed without creating a Tox identity. A chat client
+can accept a Tox ID directly with no IPNS name or IPFS store. A combined
+client may offer a Tox ID from an authenticated profile as an optional
+invitation. Publishing it links those identities publicly. Require consent,
+show changes and preserve the existing contact binding until confirmed.
+A stale profile cannot silently redirect private traffic. Contact metadata
+does not make a Tox ID a Tor destination.
+
+Start only the selected capabilities. One Tor runtime is a candidate if
+measurements show a benefit and isolation checks pass. Keep per-protocol
+connection isolation, accounting, error handling and shutdown independent.
+A Tor outage may disconnect both. A failed Tox bootstrap must leave
+publishing functional and vice versa. Distinguish a shared infrastructure
+failure from a protocol failure in diagnostics.
+
+No REST endpoint or onion service per account is implied. An outbound
+client needs reachable peers or relays. A participant accepting a new
+connection can expose a protocol listener directly as an onion service.
+Treat hosting and outbound access as separate capabilities.
+
 ## Discovery
 
 Separate three questions.
@@ -111,17 +208,125 @@ Separate three questions.
 3. **Location.** Which reachable peers can supply the signed record and blocks
    now? A content ID says what to check. It provides no live route by itself.
 
-Compare a bounded exchange of expiring provider hints among introduced peers
-with a distributed index confined to onion services. Initial invitations are
+Evaluate native IPFS provider routing over permitted onion connections
+first. Document any gaps before proposing a change to that protocol. Initial invitations are
 useful for tests. A hard-coded address for a replica invalidates the independent
 lookup demonstration. Evaluate lookup success, effect of stale hints, retries,
 query disclosure, bytes, churn and concentration of trust before choosing.
 Check whether all providers can disappear without leaving an endless search.
 An honest client may have only a last-known valid version under partition.
 
+## Active participation
+
+While a networked app is open and connected, every node automatically helps
+with discovery, bootstrap introductions and supported Myco forwarding for
+each active protocol. No volunteer setting is required. Use reachable onion
+listeners for inbound work and existing sessions where possible otherwise.
+A node may help through a session without being a usable bootstrap address.
+Keep native discovery independent of the HTTP interface.
+
+Bound concurrent sessions, bytes, CPU, storage, battery use and retries.
+Shed load at capacity. On suspension or loss of Tor pause network work and
+revalidate routes on resume. Close listeners, cancel workers and release
+sessions on shutdown. Preserve identity, retained contacts and pins. No
+background daemon is required. A headless node participates while running.
+Following can pin public content within budget. Serving those copies still
+requires permission. Forward only validated in-protocol traffic between
+Myco participants. Never offer an Internet uplink to other users.
+
+Start with the smallest useful set of independent v3 introductions. Allow
+bundled starter contacts, operator-supplied addresses, invitations and
+previously verified peers. No contact is mandatory or a source of account
+authority. A completely isolated new installation with no usable contacts
+reports that it needs an introduction. It cannot discover a network from
+a name alone.
+
+Reachable Myco HTTP hosts provide read-only `GET /peers` automatically.
+Use a bounded RSS feed of authorized public introductions. The proposed
+encoding uses one item per introduction with versioned `myco:` namespace
+fields for protocol, v3 service address, port, expected protocol identity (IPFS Peer ID or Tox bootstrap public key),
+service role and expiry. A bootstrap key is distinct from a user's Tox ID.
+No private neighbor table, subscriber list, account inventory or live
+connection status is exposed.
+
+Treat entries as untrusted hints. Limit response size, age, fan-out and
+retries. Ignore duplicates, unknown formats, stale records and forbidden
+destinations before dialing. Verify the expected peer during connection.
+Use independent sources when available. Withdraw expired or revoked listings
+and disclose that copies of prior listings may persist. A client with valid
+native introductions can bypass HTTP entirely. Each subsystem continues
+with its own discovery and routing after introduction.
+
+## Public reading
+
+The read-only onion HTTP service sends only **RSS XML and XSLT**.
+Publications require explicit approval. Keep administrative interfaces,
+native block exchange and DHT traffic separate. Sharing a host may link
+accounts. Explain this before publication. A pin grants no publishing rights.
+
+| Proposed GET path | Response |
+| --- | --- |
+| `/peers` | RSS introductions for active protocols, possibly empty |
+| `/ipns/{name}/` and `/ipns/{name}/feed.xml` | Identical RSS for the verified public version |
+| `/ipns/{name}/feed-{digest}.xsl` | Local stylesheet for the publication |
+
+Serve from the local verified snapshot with XML media types suitable for
+the tested readers. Restrict methods, sizes, paths and concurrency. Return
+empty error bodies, including for unknown or private names. No HTML pages,
+directory listings, raw CID gateway, attachments, remote fetches or writes.
+
+### One publication, several readers
+
+Point IPNS at an immutable directory containing `feed.xml` and its stylesheet.
+Reference the stylesheet with `<?xml-stylesheet type="text/xsl" href="feed-{digest}.xsl"?>`
+in the RSS prolog. Use the stylesheet digest in both filename and reference
+so an update between requests cannot mix versions. The relative path
+works from both feed URLs. Retain approved prior stylesheets for a bounded
+grace period. Keep any
+media as separately verified IPFS objects. Publish a new root when content
+or presentation changes. Replicas serve identical bytes. Show publication
+time and version without claiming a cached copy is current. Native clients
+verify signed records and CIDs independently. Browser readers trust the host.
+
+A supporting browser transforms the XML into accessible HTML locally.
+[Chromium has deprecated XSLT](https://developer.chrome.com/docs/web-platform/deprecating-xslt).
+Without it a browser may display XML or download the feed. Keep titles,
+descriptions, links and item IDs useful in a plain RSS reader. Never send
+an HTML fallback or detect clients by user agent.
+
+The stylesheet adds a small, customizable Myco invitation by default.
+Explain how to follow the feed, how open clients help other peers and how
+to share public copies. Include local project information and label the
+[GitHub project](https://github.com/cjtrowbridge/libmyco) as an external
+link that may use a browser exit. Keep the invitation out of RSS items.
+Native clients read the data directly and omit it. Use a controlled
+stylesheet with escaped text and safe links. No scripts, tracking, remote
+includes, automatic external loads or publisher-supplied executable markup.
+
+Allow public posts, profiles, citations, recommendations, opted-in subscriptions
+and an explicitly published Tox ID. Do not infer relationships from local
+state. An unknown linked profile can be copied as a name or opened on another
+willing host. No visitor gets an automatic directory of everyone on a device.
+Escape untrusted text, restrict URL schemes and serve only safe generated
+views in the browser. Different publishers under one host share a browser origin.
+Do not serve arbitrary uploaded active HTML or SVG there. See the
+[IPFS origin isolation guidance](https://docs.ipfs.tech/how-to/address-ipfs-on-web/).
+
+### Audience boundaries
+
+* Private data stays outside public roots, listings and snapshots.
+* A Myco-public feed is readable through willing onion hosts or compatible
+  IPFS peers with a route. Serving it publicly can let visitors copy it.
+* Conventional IPFS access requires an independently reachable provider.
+  A separate external application could distribute a permitted snapshot
+  with explicit publisher authorization and rights review. Explain loss
+  of control over copies, correlation and persistence first. A copied CID
+  alone does not distribute new IPNS updates. Public TCP access through Tor grants no
+  permission to mirror, bridge or advertise content automatically.
+
 ## Publication flow
 
-1. Construct a small RSS document with durable item IDs. Treat enclosures as
+1. Construct RSS with durable item IDs and its local stylesheet. Treat enclosures as
    separate objects. Decide a portable mapping for content references, links
    and media types before asserting reader compatibility. Never resolve
    embedded web URLs automatically. See the [RSS specification](https://www.rssboard.org/rss-specification).
