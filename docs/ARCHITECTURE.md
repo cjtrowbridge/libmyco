@@ -438,6 +438,21 @@ Do not serve arbitrary uploaded active HTML or SVG there. See the
   alone does not distribute new IPNS updates. Public TCP access through Tor grants no
   permission to mirror, bridge or advertise content automatically.
 
+## Local blocks
+
+M05a uses the [CIDv1 format](https://github.com/multiformats/cid) with
+raw bytes, SHA-256 and lowercase unpadded base32. `node.PutBlock(ctx, data)`
+returns a CID. `node.ImportBlock(ctx, cid, data)` checks the expected ID
+before committing. `node.Block(ctx, cid)` rehashes the stored bytes and
+returns an independent copy. A missing object returns `os.ErrNotExist`.
+Corrupt data returns `ErrBlock` and never gets silently overwritten.
+
+The profile supports 0 through 1 MiB per block, including empty content.
+Use a private data directory. Block bytes are stored in plaintext.
+Never put unencrypted private messages or secrets there. A successful
+write confers no serving permission. No network fetch, provider record,
+chunking, automatic deletion or aggregate storage quota is implied.
+
 ## Publication flow
 
 1. Construct RSS with durable item IDs and its local stylesheet. Treat enclosures as

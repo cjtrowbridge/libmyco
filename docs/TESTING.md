@@ -380,6 +380,12 @@ scales before claiming resilience. Keep stress and fault tests off public peers.
 
 ## Objects and feeds
 
+For `PutBlock`, `ImportBlock` and `Block` run the `TestSTO001` cases and
+`tests/consumer/blocks.go`. Compare independent empty and nonempty CID
+vectors. Verify no implicit identity, duplicate record, write on mismatch,
+corrupt read, permissive path parsing or mutable alias survives restart.
+Check maximum size, cancellation, concurrent import and symlink refusal.
+
 Build a small corpus with two publishers, shared bytes, empty and maximum-size
 objects, an enclosure, revisions, a correction and a retraction. Validate with
 an independent parser or published vectors in both directions. Test a supported

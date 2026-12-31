@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-20-42 | plans/past/2026-12-31-15-19-06_local-blocks.md | Offline CID storage and verification | M05a ingests and checks immutable raw IPFS blocks under the existing directory lock.
 2026-12-31-15-18-39 | plans/past/2026-12-31-15-16-11_authority-relays.md | Authenticate authority certificates and relay references | M03a verifies synthetic authority certificates before parsing a signed microdescriptor relay set.
 2026-12-31-15-08-32 | plans/past/2026-12-31-15-04-11_directory-trust.md | Offline consensus signature and time checks | Verify synthetic Tor microdescriptor consensus envelopes against a separate trust roster.
 2026-12-31-14-53-23 | plans/past/2026-12-31-14-51-20_go-toolchain.md | Upgrade the development toolchain | Select Go 1.26.12 for local builds and retain Go 1.24 module compatibility.

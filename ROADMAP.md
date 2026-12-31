@@ -24,7 +24,7 @@ a study can establish a limit without delivering a feature.
 | M04a | `[ ]` Authenticate introduced peers across NATs | Medium | Favorable | Onion services, Apparat | M02, M03b | Planned |
 | M04b | `[ ]` Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | Planned |
 | M04c | `[ ]` Automatic introductions and bounded forwarding, including read-only `/peers` | Medium | Controlled trial needed | Independent native bootstrap paths | M04b | Planned |
-| M05a | `[ ]` Store and verify immutable content locally | Low | Favorable | Boxo | M01 | Planned |
+| M05a | `[x]` Store and verify immutable content locally | Low | Verified for raw CIDv1 | Boxo | M01 | [Offline blocks](journal/local-blocks.md) |
 | M05b | `[ ]` Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | Planned |
 | M06a | `[ ]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | Planned |
 | M06b | `[ ]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | Planned |
@@ -100,7 +100,7 @@ messaging task could start earlier. Use the same
 isolated inputs against the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust).
 No public traffic before M03b. Preserve the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.
-Never implement local exit operation. M05a can proceed independently.
+Never implement local exit operation. M06a can now use verified local blocks independently of Tor.
 
 ### M02 through M04 — identity and reachability
 

@@ -16,7 +16,7 @@ type AccountID [ed25519.PublicKeySize]byte
 
 var (
 	ErrClosed      = errors.New("myco: node closed")
-	ErrNoDirectory = errors.New("myco: credentials require a data directory")
+	ErrNoDirectory = errors.New("myco: operation requires a data directory")
 	ErrCredentials = errors.New("myco: invalid credential record or protection key")
 	ErrLocked      = errors.New("myco: account is locked")
 )

@@ -10,3 +10,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `storage_test.go`: Force filesystem errors and cancellation during account operations.
 - `onion_linux.go`: Create and authenticate a separate offline v3 onion identity.
 - `onion_test.go`: Check published address vectors, role separation and cancellation.
+- `block_linux.go`: Store immutable raw CIDv1 objects with bounded, verified reads and imports.
+- `block_test.go`: Verify CID fixtures, limits, restart, contention and corruption rejection.

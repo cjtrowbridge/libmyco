@@ -1,4 +1,4 @@
-// Store bounded encrypted records relative to the locked Linux directory.
+// Store protected records and verified objects relative to the locked Linux directory.
 // Publish a fully written file with a hard link so existing names always win.
 package myco
 
@@ -15,7 +15,7 @@ import (
 
 const prefix = "myco-account-"
 
-var ErrStorage = errors.New("myco: credential storage failure")
+var ErrStorage = errors.New("myco: local storage failure")
 
 func filename(id AccountID) string {
 	return prefix + hex.EncodeToString(id[:])
@@ -58,13 +58,21 @@ func (n *Node) Accounts() ([]AccountID, error) {
 	return ids, nil
 }
 
-func (n *Node) read(name string) ([]byte, error) {
+func (n *Node) openLocal(name string) (*os.File, error) {
 	file, err := os.OpenFile(n.path()+"/"+name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, os.ErrNotExist
 	}
 	if err != nil {
 		return nil, ErrStorage
+	}
+	return file, nil
+}
+
+func (n *Node) read(name string) ([]byte, error) {
+	file, err := n.openLocal(name)
+	if err != nil {
+		return nil, err
 	}
 	defer file.Close()
 	return readRecord(file)
