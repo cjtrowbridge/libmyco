@@ -1,0 +1,2 @@
+# libmyco
+The myco library
