@@ -10,3 +10,5 @@ bytes and independently pinned identities. The result contains relay metadata on
 - `directory_test.go`: Test certificate chains, rotation and relay validation with synthetic documents.
 - `descriptor.go`: Bind advertised ntor, identity and family data to a live signed snapshot.
 - `descriptor_test.go`: Verify the signed chain, public field constraints, method changes and key substitution failures.
+- `guard.go`: Select a bounded initial guard sample from authenticated weights and resolve it across refreshes.
+- `guard_test.go`: Check sampling boundaries, missing weights and updates without replacement.

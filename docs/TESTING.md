@@ -245,6 +245,11 @@ Verify method-specific framing, signed key binding, expired state,
 families and oversized lines. Passing synthetic descriptors alone does
 not qualify a relay or demonstrate a completed circuit.
 
+Use `TestNET001GuardWeights` and `TestRES001SampleLimits` for the first
+draw. Check every ticket in a small unequal-weight fixture, missing
+randomness, duplicate fields, zero capacity, expiry and loss of eligibility
+after refresh. A successful sample is insufficient for a connection.
+
 For the offline M03a slice, compare all three Tor address examples. Test
 creation, duplicate refusal, restart, corrupted storage, cancellation and
 substitution between publishing and onion records. Run the compiled

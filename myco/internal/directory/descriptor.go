@@ -20,7 +20,7 @@ type Keys struct {
 // GuardFlags is only the preliminary flag filter for general-purpose guards.
 // It neither samples guards nor authorizes a connection.
 func (r Relay) GuardFlags() bool {
-	return r.Guard && r.Fast && r.Stable && r.V2Dir && !r.NoEdConsensus
+	return r.Guard && r.Fast && r.Stable && r.V2Dir && !r.NoEdConsensus && !r.MiddleOnly
 }
 
 // Keys binds a supplied descriptor to one position in a live snapshot.

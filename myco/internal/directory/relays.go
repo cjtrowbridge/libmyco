@@ -15,6 +15,8 @@ import (
 const maxRelays = 20000
 
 type Relay struct {
+	Bandwidth                           uint32
+	Exit, BadExit, MiddleOnly           bool
 	Identity                            [20]byte
 	Endpoint                            netip.AddrPort
 	Descriptor                          [32]byte
@@ -29,6 +31,7 @@ func (r Relay) Matches(raw []byte) bool {
 }
 
 type Snapshot struct {
+	weights guardWeights
 	Consensus
 	Relays []Relay
 }
@@ -57,11 +60,16 @@ func Authenticate(doc []byte, trusted []string, certificates map[string][]byte, 
 	if err != nil {
 		return Snapshot{}, err
 	}
-	relays, err := parseRelays(doc[:bytes.Index(doc, []byte("\n"+marker))])
+	signed := doc[:bytes.Index(doc, []byte("\n"+marker))]
+	weights, err := readWeights(signed)
 	if err != nil {
 		return Snapshot{}, err
 	}
-	return Snapshot{c, relays}, nil
+	relays, err := parseRelays(signed)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return Snapshot{weights, c, relays}, nil
 }
 
 func decodeID(out []byte, text string) bool {
@@ -98,7 +106,7 @@ func router(text string) (Relay, error) {
 func parseRelays(data []byte) ([]Relay, error) {
 	var relays []Relay
 	var r *Relay
-	var flags, digest, started, footer bool
+	var flags, digest, started, footer, bandwidth bool
 	for line := range bytes.Lines(data) {
 		key, value, _ := bytes.Cut(bytes.TrimSuffix(line, []byte("\n")), []byte(" "))
 		switch string(key) {
@@ -117,6 +125,7 @@ func parseRelays(data []byte) ([]Relay, error) {
 			}
 			relays = append(relays, entry)
 			r = &relays[len(relays)-1]
+			bandwidth = false
 			flags = false
 			digest = false
 		case "m":
@@ -124,12 +133,28 @@ func parseRelays(data []byte) ([]Relay, error) {
 				return nil, ErrFormat
 			}
 			digest = true
+		case "w":
+			if r == nil || bandwidth || !flags {
+				return nil, ErrFormat
+			}
+			value, ok := bandwidthValue(string(value))
+			if !ok {
+				return nil, ErrFormat
+			}
+			r.Bandwidth = value
+			bandwidth = true
 		case "s":
 			if r == nil || flags || len(value) == 0 {
 				return nil, ErrFormat
 			}
 			for flag := range strings.SplitSeq(string(value), " ") {
 				switch flag {
+				case "Exit":
+					r.Exit = true
+				case "BadExit":
+					r.BadExit = true
+				case "MiddleOnly":
+					r.MiddleOnly = true
 				case "NoEdConsensus":
 					r.NoEdConsensus = true
 				case "V2Dir":

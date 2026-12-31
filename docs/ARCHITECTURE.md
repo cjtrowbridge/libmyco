@@ -248,7 +248,18 @@ bytes each, identity types at 16 and lines at 16 KiB. This local subset
 can reject other valid descriptors. Identity possession still requires
 the link and circuit handshakes. `GuardFlags` checks the preliminary
 [guard criteria](https://spec.torproject.org/guard-spec/algorithm.html).
-Full document semantics, durable trust state, guard selection and
+`InitialGuards` draws up to 20 distinct eligible identities without
+replacement, using `crypto/rand` and [Tor's guard weights](https://spec.torproject.org/guard-spec/guard-selection/index.html).
+Multiply signed bandwidth by Wgg for a guard or Wgd for a dual-role
+relay. BadExit excludes the remote exit role. MiddleOnly is ineligible.
+Only the default scale of 10,000 is supported. `Listed` resolves a
+previous sample in order. Missing members stay in the sample and an
+empty result fails closed. Use this initial sampling step only on first
+use. Never redraw because of an outage. This subset uses the default
+[minimum sample](https://spec.torproject.org/guard-spec/appendices.html)
+and has no reachability, confirmation or replacement policy yet.
+
+Full document semantics, durable trust state, guard maintenance and
 network retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 

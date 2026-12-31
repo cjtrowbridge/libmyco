@@ -17,7 +17,7 @@ an encrypted export into a separate installation. It can store and verify
 [raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
 v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures, relay references and advertised keys
-with synthetic trust inputs. It runs
+and samples initial guards with synthetic trust inputs. It runs
 only in tests. No Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
 tracks subscriptions, pins and separate session sharing grants. The consumer
