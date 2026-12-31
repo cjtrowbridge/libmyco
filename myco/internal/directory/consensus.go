@@ -1,5 +1,5 @@
 // Package directory authenticates the envelope of a Tor v3 microdescriptor
-// consensus offline. It neither certifies authorities nor interprets relay data.
+// consensus offline. Only the internal signature check accepts preverified keys.
 package directory
 
 import (
@@ -104,6 +104,10 @@ func Verify(data []byte, roster []Authority, now time.Time, previous Consensus) 
 	return c, nil
 }
 
+func validKey(k *rsa.PublicKey) bool {
+	return k != nil && k.N != nil && k.N.Sign() > 0 && k.N.BitLen() >= 2048 && k.N.BitLen() <= 4096 && k.E == 65537
+}
+
 func pins(roster []Authority, epoch, now time.Time) (map[string]*rsa.PublicKey, error) {
 	if len(roster) == 0 || len(roster) > maxSignatures {
 		return nil, ErrRoster
@@ -112,17 +116,23 @@ func pins(roster []Authority, epoch, now time.Time) (map[string]*rsa.PublicKey, 
 	keys := make(map[string]*rsa.PublicKey)
 	for _, a := range roster {
 		k := a.SigningKey
-		if !fingerprint(a.Identity) || k == nil || k.N == nil || k.N.Sign() <= 0 || k.N.BitLen() < 2048 || k.N.BitLen() > 4096 || k.E != 65537 || !a.Published.Before(a.Expires) {
+		_, duplicate := keys[a.Identity]
+		if !fingerprint(a.Identity) || duplicate {
+			return nil, ErrRoster
+		}
+		keys[a.Identity] = nil
+		if k == nil && a.Published.IsZero() && a.Expires.IsZero() {
+			continue
+		}
+		if !validKey(k) || !a.Published.Before(a.Expires) {
 			return nil, ErrRoster
 		}
 		// A duplicated key must not give one signer two votes.
 		modulus := string(k.N.Bytes())
-		_, duplicate := keys[a.Identity]
-		if duplicate || seen[modulus] {
+		if seen[modulus] {
 			return nil, ErrRoster
 		}
 		seen[modulus] = true
-		keys[a.Identity] = nil
 		if !epoch.Before(a.Published) && now.Before(a.Expires) {
 			keys[a.Identity] = k
 		}

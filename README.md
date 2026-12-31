@@ -15,7 +15,8 @@ and live calls within that network boundary is an open question.
 node, generates publishing credentials, reopens them offline and restores
 an encrypted export into a separate installation. It also verifies a separate
 v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
-checks signatures and validity times with synthetic trust inputs. It runs
+checks authority certificates, consensus signatures and relay references
+with synthetic trust inputs. It runs
 only in tests. No Tor connection or listener starts. IPNS publication
 and messages remain planned. Use synthetic accounts
 while the format and recovery policy are experimental.

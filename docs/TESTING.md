@@ -223,6 +223,12 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+Use `TestSEC001Certificate` to verify both signatures, fingerprint binding,
+framing and rejection of structural fields. `TestNET001AuthenticatedRelays`
+checks key rotation, missing seats, descriptor substitution, tampering and
+signed malformed data. `TestRES001RelayBounds` checks relay count, ordering,
+duplicate fields, endpoints and digest formats. The fixtures are synthetic.
+
 Run `TestSEC001Consensus` with four synthetic authorities and a controlled
 clock. Accept three valid votes and reject two even when a signer repeats
 or another key expires. Try duplicate pins, altered bodies, corrupted

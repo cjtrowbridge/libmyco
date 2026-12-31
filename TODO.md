@@ -4,4 +4,4 @@
 - [x] Set the test and compile argument lists in pipeline.yaml once the toolchain is chosen.
 
 - [x] M02. Exercise offline publishing credentials and encrypted recovery.
-- [?] M03a. Verified offline onion identity and synthetic consensus signatures. Next, validate authority signing certificates against pinned identities. Never enable local exit operation.
+- [?] M03a. Offline certificates and relay references verified. Validate descriptor contents and guard selection before any circuit trial. Never enable local exit operation.

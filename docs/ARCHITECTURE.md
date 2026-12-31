@@ -198,7 +198,16 @@ exit under the rules below.
 
 ### Offline directory trust
 
-M03a's internal `directory.Verify` checks the signature envelope of a
+Start with `directory.Authenticate` and independently configured uppercase
+authority identity fingerprints. The offline profile binds each certificate
+to its pin, verifies the identity signature and the signing key's cross
+signature and excludes certificates outside their lifetime. It uses the
+legacy signature format defined by the [authority certificate specification](https://spec.torproject.org/dir-spec/creating-key-certificates.html).
+A missing certificate leaves its seat in the quorum denominator. Invalid
+supplied certificates for pinned seats fail the batch. Each pin selects
+one certificate per evaluation. There is no automatic key download.
+
+The lower-level `directory.Verify` checks the signature envelope of a
 v3 microdescriptor consensus. The caller supplies an explicit clock,
 a complete independently trusted authority roster and the previous
 accepted checkpoint. Only tests supply those inputs today. Never build
@@ -222,9 +231,13 @@ retain the previous accepted state on failure and enforce its expiry.
 This narrow profile bounds input to 8 MiB, body lines to 16 KiB and
 signatures and authorities to 32 each. It accepts LF framing and 2048
 to 4096 bit RSA signing keys with exponent 65537. Those are local limits.
-Only the digest and times are returned. Relay contents remain opaque.
-Authority certificate validation, durable checkpoints, document semantics,
-microdescriptor verification and network retrieval remain open. Never
+The envelope check returns the digest and times. Only after it passes,
+`Authenticate` extracts up to 20,000 sorted IPv4 relay references from the
+same document. Each pairs an identity, OR endpoint and advertised flags
+with the [microdescriptor digest](https://spec.torproject.org/dir-spec/computing-consensus.html).
+`Relay.Matches` checks exact bytes up to 64 KiB. Parsed addresses have
+no dialing authority. Full document semantics, microdescriptor parsing,
+durable trust state, guard choice and network retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 
 ### Route selection
