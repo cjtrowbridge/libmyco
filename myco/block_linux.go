@@ -20,6 +20,7 @@ var (
 )
 
 const rawCodec byte = 0x55
+const directoryCodec byte = 0x70
 const blockPrefix = "myco-block-"
 
 var cidEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
@@ -36,7 +37,7 @@ func parseID(id string) ([]byte, error) {
 		return nil, ErrBlock
 	}
 	raw, err := cidEncoding.DecodeString(id[1:])
-	if err != nil || len(raw) != 36 || raw[0] != 1 || raw[1] != rawCodec || raw[2] != 0x12 || raw[3] != 32 || cidEncoding.EncodeToString(raw) != id[1:] {
+	if err != nil || len(raw) != 36 || raw[0] != 1 || (raw[1] != rawCodec && raw[1] != directoryCodec) || raw[2] != 0x12 || raw[3] != 32 || cidEncoding.EncodeToString(raw) != id[1:] {
 		return nil, ErrBlock
 	}
 	return raw, nil

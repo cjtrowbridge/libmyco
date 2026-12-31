@@ -9,6 +9,7 @@ import (
 )
 
 func main() {
+	publications()
 	blocks()
 	credentials()
 	node, err := myco.Open(context.Background(), myco.Config{})

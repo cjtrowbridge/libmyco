@@ -26,9 +26,9 @@ a study can establish a limit without delivering a feature.
 | M04c | `[ ]` Automatic introductions and bounded forwarding, including read-only `/peers` | Medium | Controlled trial needed | Independent native bootstrap paths | M04b | Planned |
 | M05a | `[x]` Store and verify immutable content locally | Low | Verified for raw CIDv1 | Boxo | M01 | [Offline blocks](journal/local-blocks.md) |
 | M05b | `[ ]` Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | Planned |
-| M06a | `[ ]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | Planned |
-| M06b | `[ ]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | Planned |
-| M06c | `[ ]` Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | Planned |
+| M06a | `[x]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | [Local v2 profile](journal/signed-feeds.md) |
+| M06b | `[?]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | [Offline import and archives](journal/signed-feeds.md) · network pending |
+| M06c | `[x]` Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | [Generated RSS and local transform](journal/signed-feeds.md) |
 | M07a | `[ ]` Follow by name and pin selected content automatically | Medium | Plausible | [Scuttlebutt](PRIOR_ART.md#replication-and-communication) | M06b | Planned |
 | M07b | `[ ]` Control retention, bandwidth and redistribution independently | Medium | Plausible | IPFS pins, Apparat grants | M07a | Planned |
 | M07c | `[ ]` Browse approved local profiles through a read-only onion host | Medium | Requires isolation checks | OnionShare and IPFS gateway conventions | M03b, M06c, M07b | Planned |
@@ -100,7 +100,7 @@ messaging task could start earlier. Use the same
 isolated inputs against the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust).
 No public traffic before M03b. Preserve the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.
-Never implement local exit operation. M06a can now use verified local blocks independently of Tor.
+Never implement local exit operation. Offline retention can use M06 signed snapshots independently of Tor.
 
 ### M02 through M04 — identity and reachability
 

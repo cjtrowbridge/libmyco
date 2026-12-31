@@ -12,3 +12,10 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `onion_test.go`: Check published address vectors, role separation and cancellation.
 - `block_linux.go`: Store immutable raw CIDv1 objects with bounded, verified reads and imports.
 - `block_test.go`: Verify CID fixtures, limits, restart, contention and corruption rejection.
+- `ipns_linux.go`: Derive stable Ed25519 IPNS names, encode and verify canonical v2 pointers.
+- `ipns_test.go`: Compare an independent fixed IPNS record and test mutation, malformed encoding and expiry.
+- `feed_linux.go`: Render and validate the bounded local RSS profile.
+- `stylesheet_linux.go`: Provide a local XSLT presentation without external resource loads.
+- `publication_linux.go`: Build UnixFS feed roots, persist signed revisions and check replica imports.
+- `publication_test.go`: Check publication handoff, corrupted state, archive continuity and cancellation.
+- `feed_test.go`: Check RSS bounds, profile fields and safe stylesheet behavior.

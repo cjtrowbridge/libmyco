@@ -11,15 +11,16 @@ private messages through one small Go API. The design combines Tor onion
 services, IPFS content addressing and IPNS naming. How far we can support Tox
 and live calls within that network boundary is an open question.
 
-**Status — M03a in progress, M05a verified offline.** The Linux amd64 consumer opens a
+**Status — M03a in progress, local signed feeds verified.** The Linux amd64 consumer opens a
 node, generates publishing credentials, reopens them offline and restores
 an encrypted export into a separate installation. It can store and verify
 [raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
 v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures and relay references
 with synthetic trust inputs. It runs
-only in tests. No Tor connection or listener starts. IPNS publication
-and messages remain planned. Use synthetic accounts
+only in tests. No Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
+imports public copies and checks revisions offline. Live IPNS lookup and
+messaging remain planned. Use synthetic accounts
 while the format and recovery policy are experimental.
 See the [capability table](ROADMAP.md#capabilities) for the next milestone.
 

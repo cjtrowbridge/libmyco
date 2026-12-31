@@ -5,4 +5,6 @@
 
 - [x] M02. Exercise offline publishing credentials and encrypted recovery.
 - [x] M05a. Store and verify offline raw CIDv1 blocks.
+- [x] M06a and M06c. Verify local signed feed generation and XSLT.
+- [?] M06b. Import revisions and retain archives offline. Live lookup pending.
 - [?] M03a. Offline certificates and relay references verified. Validate descriptor contents and guard selection before any circuit trial. Never enable local exit operation.

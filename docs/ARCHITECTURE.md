@@ -1,7 +1,7 @@
 # Architecture
 
 **Owns** the system model, rationale, boundaries and proposed interactions.
-M03a adds an offline onion identity to M02 publishing credentials. The remaining
+Local implementations cover credential storage, onion identity, blocks and signed feeds. The remaining
 design is prospective. No wire extensions, default quotas or storage engine
 have been selected.
 
@@ -77,7 +77,7 @@ The experimental v1 record contains a literal `myco/local/1` or
 authenticated as additional data for Go's [AES-GCM with random nonce](https://pkg.go.dev/crypto/cipher#NewGCMWithRandomNonce).
 The remaining bytes are the 12-byte nonce, encrypted 32-byte Ed25519 seed
 and 16-byte tag. IDs and account counts are visible locally. The ID is
-the raw public key. IPNS name encoding and network validation come later.
+the raw public key. Use `AccountID.Name()` for the public IPNS address. Network validation remains pending.
 
 The writer syncs an owner-only temporary record then links it under the
 public ID without replacing files. Interrupted staging files are ignored.
@@ -454,6 +454,46 @@ write confers no serving permission. No network fetch, provider record,
 chunking, automatic deletion or aggregate storage quota is implied.
 
 ## Publication flow
+
+### Implemented offline profile
+
+`Publish(ctx, id, feed, expires)` requires an unlocked publisher. Pass only
+public information. `AccountID.Name()` encodes a lowercase base36 CIDv1
+libp2p-key with an inline Ed25519 public key. `VerifyRecord(name, signed, now)`
+requires the expected name and a nonzero clock. This strict subset of
+[IPNS v2](https://specs.ipfs.tech/ipns/ipns-record/) accepts protobuf fields
+8 and 9 alone in order, up to 10 KiB. Sign the domain prefix and canonical
+DAG-CBOR map with TTL in nanoseconds (five minutes on write), Value as an
+`/ipfs/` path, Sequence, UTC RFC3339Nano Validity and end-of-life type 0.
+No v1 fields, extensions, other keys or arbitrary paths. Public network
+interoperability remains unverified.
+
+The [UnixFS](https://specs.ipfs.tech/unixfs/) directory uses
+[DAG-PB](https://ipld.io/specs/codecs/dag-pb/spec/) CIDv1 with the same
+hash and encoding as raw blocks. Sorted links identify two raw leaves by
+name, CID and byte length. Each RSS 2.0 document uses UTF-8, a relative
+stylesheet, `ipns://` channel link, UTC date, stable caller-supplied GUIDs
+and `urn:libmyco:1` metadata. Supply title and description, up to 128
+linked IPNS names, optional checksum-checked Tox ID and invitation text,
+and up to 1,024 posts with unique IDs of 1–256 bytes. One optional
+`ipfs://` raw enclosure per post uses a lowercase media type and declared
+byte count up to 1 MiB. The whole encoded feed must fit one block.
+Native readers use `Feed.Posts` without the browser invitation. Treat text
+as plain text. An advertised Tox ID grants no trust or contact permission.
+
+Pass `Signed` and `RSS` to `ImportPublication` with a separately trusted
+name. Require the exact supported encoding, stylesheet and signed root.
+`Resolve` checks the latest local snapshot, `Revision` a specific sequence.
+`Archived` flags expiry even on the newest available local copy. New imports
+must be unexpired. Missing local state returns `os.ErrNotExist`. Older or
+conflicting imports fail with `ErrRollback` or `ErrConflict`. These checks
+depend on preserving local records. Key recovery alone restores no history.
+Recover prior signed state before resuming publication on another device.
+Concurrent independent writers can conflict. The current scan grows with
+directory size. Interrupted writes can leave unreferenced blocks. No DHT
+lookup, announcement or serving occurs.
+
+### Full publication path
 
 1. Construct RSS with durable item IDs and its local stylesheet. Treat enclosures as
    separate objects. Decide a portable mapping for content references, links

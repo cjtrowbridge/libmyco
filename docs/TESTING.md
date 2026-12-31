@@ -386,6 +386,14 @@ vectors. Verify no implicit identity, duplicate record, write on mismatch,
 corrupt read, permissive path parsing or mutable alias survives restart.
 Check maximum size, cancellation, concurrent import and symlink refusal.
 
+Run `TestINT001`, `TestPUB`, `TestWEB` and the external publication scenario.
+Compare the independently signed record byte for byte, then test wrong names,
+malformed fields, signed invalid XML, unsafe links, duplicate IDs, escaped
+size limits, cancellation and corruption of each leaf, root and pointer.
+Rebuild the two-link directory with an independent encoder and transform the
+RSS with a local XSLT processor. Check escaped text and navigation. Keep
+browser, live lookup and transport evidence separate.
+
 Build a small corpus with two publishers, shared bytes, empty and maximum-size
 objects, an enclosure, revisions, a correction and a retraction. Validate with
 an independent parser or published vectors in both directions. Test a supported
