@@ -7,3 +7,6 @@ peers and disposable identities. There is no dialer or relay mode.
 - `link.go`: Negotiate an anonymous client link over a supplied connection with bounded work.
 - `cert_test.go`: Exercise signature, extension, framing, role and expiry rejection.
 - `link_test.go`: Verify in-memory TLS success, failure, interruption and client privacy.
+- `ntor.go`: Verify the ntor-v3 client transcript and derive first-hop material.
+- `create.go`: Exchange a single authenticated CREATE2 over a dedicated link.
+- `create_test.go`: Compare independent fixture bytes and check failure paths over TLS.

@@ -27,7 +27,7 @@ const (
 // Open takes ownership of conn. The caller must provide a stream to the
 // chosen guard and a separately authenticated Ed25519 identity. No dialing.
 // On success the caller owns the negotiated stream and must close it.
-func Open(ctx context.Context, conn net.Conn, addr netip.Addr, identity [32]byte) (*tls.Conn, error) {
+func Open(ctx context.Context, conn net.Conn, addr netip.Addr, identity [32]byte) (*Link, error) {
 	if !addr.Is4() || identity == [32]byte{} {
 		conn.Close()
 		return nil, ErrLink
@@ -61,7 +61,7 @@ func Open(ctx context.Context, conn net.Conn, addr netip.Addr, identity [32]byte
 		}
 		return nil, ErrLink
 	}
-	return client, nil
+	return &Link{conn: client, identity: identity}, nil
 }
 
 // Fixed-length cells carry 509 bytes. VERSIONS initially uses a two-byte

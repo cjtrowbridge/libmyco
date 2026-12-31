@@ -262,6 +262,13 @@ critical and stop the stream mid-handshake. Confirm no released stream
 on failure. Repeat under the race detector. This exercises an in-memory
 client and has no real-relay or network privacy result.
 
+Compare `TestSEC001FirstHop` with independently calculated ntor-v3
+request and key bytes. Reject mutated replies, replayed state and an
+authenticated malformed extension count. `TestNET001CreateTLS` and
+`TestNET003CreateFraming` check the dedicated TLS exchange, wrong
+circuit IDs, cancellation and closure. These fixtures omit extension
+negotiation and peer implementation trials.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

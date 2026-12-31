@@ -43,7 +43,7 @@ func makeLeaf(t *testing.T) tls.Certificate {
 	return tls.Certificate{Certificate: [][]byte{raw}, PrivateKey: secret}
 }
 
-func server(conn net.Conn, leaf tls.Certificate, data []byte) error {
+func server(conn net.Conn, leaf tls.Certificate, data []byte, next func(*tls.Conn) error) error {
 	server := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{leaf}, MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true})
 	var intro [7]byte
 	_, err := io.ReadFull(server, intro[:])
@@ -60,6 +60,9 @@ func server(conn net.Conn, leaf tls.Certificate, data []byte) error {
 	if err != nil || reply != expected {
 		return ErrLink
 	}
+	if next != nil {
+		return next(server)
+	}
 	return nil
 }
 
@@ -74,7 +77,7 @@ func TestNET001InMemoryTLS(t *testing.T) {
 			leaf = makeLeaf(t)
 		}
 		go func() {
-			result <- server(remote, leaf, data)
+			result <- server(remote, leaf, data, nil)
 		}()
 		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 		link, err := Open(ctx, client, peer, pub(identity))
@@ -82,7 +85,7 @@ func TestNET001InMemoryTLS(t *testing.T) {
 		remoteErr := <-result
 		remote.Close()
 		if valid {
-			if err != nil || remoteErr != nil || link.ConnectionState().Version != tls.VersionTLS13 {
+			if err != nil || remoteErr != nil || link.conn.ConnectionState().Version != tls.VersionTLS13 {
 				t.Fatal("handshake", err, remoteErr)
 			}
 			link.Close()

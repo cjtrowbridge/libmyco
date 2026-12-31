@@ -282,7 +282,21 @@ Bound the handshake to 15 seconds, 64 KiB of inbound Tor cells,
 16 KiB per variable cell and 32 cells after version negotiation.
 Cancellation and failure close the supplied connection. The caller owns
 a successful stream. There is no production TLS fingerprint evaluation,
-relay interoperation, circuit or public traffic in this test.
+relay interoperation or public traffic in this test.
+
+`Link.Create` owns one dedicated authenticated link and sends a single
+[CREATE2 using ntor-v3](https://spec.torproject.org/tor-spec/create-created-cells.html).
+The expected identity comes from the link. The caller must bind the
+advertised X25519 key to the same relay and check Relay protocol 4
+support before integration. Use the
+[circuit verification string](https://tpo.pages.torproject.net/core/doc/rust/src/tor_proto/crypto/handshake/ntor_v3.rs.html)
+and zero extensions in each direction. This strict profile rejects other
+responses. Use Go X25519, SHA-3, SHAKE and AES-CTR. Require a matching
+circuit number and server proof before retaining the first 92 bytes of
+[circuit key material](https://spec.torproject.org/tor-spec/setting-circuit-keys.html).
+Close on cancellation or failure within the 15-second exchange deadline.
+No application streams, forwarding, production protocol review or live
+circuit is implied.
 
 ### Route selection
 
