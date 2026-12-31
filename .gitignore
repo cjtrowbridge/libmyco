@@ -1,3 +1,6 @@
+# Local reference repositories
+/third_party/
+
 # Local pipeline configuration and runtime evidence
 api.yaml
 state/
