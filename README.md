@@ -18,7 +18,8 @@ an encrypted export into a separate installation. It can store and verify
 v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures, relay references and advertised keys
 and samples initial guards with synthetic trust inputs. It runs
-only in tests. No Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
+only in tests. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
+uses an in-memory TLS responder. No public Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
 tracks subscriptions, pins and separate session sharing grants. The consumer
 checks identical XML across four isolated stores with manually chosen sources. Live IPNS lookup and

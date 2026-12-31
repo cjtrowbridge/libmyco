@@ -263,6 +263,27 @@ Full document semantics, durable trust state, guard maintenance and
 network retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 
+### Offline link authentication
+
+The internal channel accepts an already supplied connection, relay IPv4
+address and independently trusted Ed25519 identity. Tests use `net.Pipe`
+only. No directory address can open a stream. The current subset uses TLS
+1.3 without resumption and advertises link version 4. Per the
+[Tor link handshake](https://spec.torproject.org/tor-spec/negotiating-channels.html),
+Web PKI hostname checks are replaced by in-protocol authentication. Send
+only VERSIONS before checking [binary certificates](https://spec.torproject.org/cert-spec).
+Verify the pinned identity's certificate for its signing key and the
+signing key's certificate for the SHA-256 digest of this TLS leaf. Require
+the appropriate embedded signer, extension semantics and unexpired dates.
+No RSA identity claim follows. Clients supply no identity, address list
+or clock. Ignore advertised addresses as routing inputs.
+
+Bound the handshake to 15 seconds, 64 KiB of inbound Tor cells,
+16 KiB per variable cell and 32 cells after version negotiation.
+Cancellation and failure close the supplied connection. The caller owns
+a successful stream. There is no production TLS fingerprint evaluation,
+relay interoperation, circuit or public traffic in this test.
+
 ### Route selection
 
 1. Require Tor readiness for every protocol. Use onion services for Myco

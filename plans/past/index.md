@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-15-40-00 | plans/past/2026-12-31-15-37-50_relay-channel.md | Authenticate a Tor responder in memory | M03a client-only TLS and Tor link negotiation with synthetic peers for NET-001, NET-003, SEC-001, PRV-001 and RES-002.
 2026-12-31-15-37-17 | plans/past/2026-12-31-15-35-53_guard-sample.md | Bound the initial guard sample | M03a initial offline sampling from signed relay weights for NET-001, NET-003 and RES-001.
 2026-12-31-15-35-25 | plans/past/2026-12-31-15-33-49_descriptor-keys.md | Bind relay keys to a verified directory | M03a offline descriptor verification and preliminary guard eligibility under NET-001, SEC-001 and RES-001.
 2026-12-31-15-33-12 | plans/past/2026-12-31-15-32-48_replica-reading.md | Read approved snapshots across offline replicas | M07c, M08b, M08c and M13 offline portions exercise exact resource selection after two provider departures.

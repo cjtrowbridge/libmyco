@@ -255,6 +255,13 @@ creation, duplicate refusal, restart, corrupted storage, cancellation and
 substitution between publishing and onion records. Run the compiled
 consumer under a socket-denying OS policy and verify a socket control fails.
 
+Run `TestNET001InMemoryTLS`, `TestSEC001Chain`, `TestRES001HandshakeBounds`
+and `TestNET003Cancellation`. Compare every client byte after negotiation,
+swap TLS leaves, corrupt and expire certificates, mark unknown extensions
+critical and stop the stream mid-handshake. Confirm no released stream
+on failure. Repeat under the race detector. This exercises an in-memory
+client and has no real-relay or network privacy result.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled
