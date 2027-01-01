@@ -31,3 +31,6 @@ peers and disposable identities. There is no dialer or relay mode.
 - `placement.go`: Bind descriptor operations to authenticated replica keys, endpoints, periods and time limits.
 - `block.go`: Authenticate both device identities and exchange a single short block frame on the fixed virtual onion block port.
 - `block_test.go`: Verify isolated multi-cell transfer, failure, retry, interruption and grant enforcement.
+- `short.go`: Constrain short device and Tox streams to two fixed virtual ports and cell limits.
+- `chat.go`: Accept a pinned relay pair or exchange one text on a joined onion circuit.
+- `chat_test.go`: Check the inner and outer Tox handshakes, receipt, tampering and wrong destination on isolated circuits.

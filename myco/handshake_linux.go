@@ -20,6 +20,7 @@ import (
 var ErrSession = errors.New("myco: invalid or inactive Tox session")
 
 type session struct {
+	relay    *routeState
 	group    *Group
 	file     *transfer
 	nextFile uint16
@@ -49,6 +50,9 @@ func (c *chat) endSession(peer [32]byte) {
 					c.endSession(p.peer)
 				}
 			}
+		}
+		if s.relay != nil {
+			s.relay.clear()
 		}
 		s.releaseFile()
 		clear(s.pending)
@@ -235,6 +239,14 @@ func (h *ToxSession) Handshake(ctx context.Context, packet []byte) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+	if s.relay != nil {
+		return nil, ErrSession
+	}
+	return s.handshake(c, packet)
+}
+
+func (s *session) handshake(c *chat, packet []byte) ([]byte, error) {
+	h := s.handle
 	switch s.stage {
 	case 0:
 		if len(packet) != 0 {

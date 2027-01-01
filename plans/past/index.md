@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-59-30 | plans/past/2026-12-31-16-55-37_onion-chat.md | Carry private text across paired isolated onion circuits | M03a, M03b, M04a, M04c, M09b and M13. INT-002, NET-001 through NET-003 and MSG-002. Carry one authenticated message through two joined client paths.
 2026-12-31-16-55-20 | plans/past/2026-12-31-16-52-44_paired-relay.md | Authenticate a fixed Tox TCP relay pair | M03b, M04a, M04c and M09b, NET-001 through NET-003, DSC-003, INT-002. Isolate the Tox TCP relay framing and two willing peers without sockets.
 2026-12-31-16-51-45 | plans/past/2026-12-31-16-49-00_headless-processes.md | Run the public consumer across process boundaries | M13, API-002, INT-004 and RES-003. Qualify offline supported operations independently of the open live milestones.
 2026-12-31-16-48-46 | plans/past/2026-12-31-16-46-05_private-mail.md | Test one-use delayed delivery | M12b and M13, MSG-006, SEC-002 and API-002. Explicit experimental offline grants with a bounded consenting intermediary.

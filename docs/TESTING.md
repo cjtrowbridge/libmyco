@@ -615,6 +615,11 @@ The [paired relay trial](../journal/paired-relay.md) checks the client
 handshake against independent bytes and injects interruptions during
 registration, notification and forwarding.
 
+The [onion chat trial](../journal/onion-chat.md) exercises full-length text
+through two synthetic rendezvous paths. Deny an address-bearing stream,
+wrong relay membership, wrong inner identity and modified envelope.
+Interrupt the setup and writes. Check successful delivery separately.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

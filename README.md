@@ -27,7 +27,7 @@ No public Tor connection or listener starts. The [publication API](docs/ARCHITEC
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
 tracks subscriptions, pins and separate session sharing grants. A [one-block exchange](docs/ARCHITECTURE.md#local-blocks) traverses a separate simulated onion stream.
 The [headless consumer](docs/TESTING.md#consumer-and-build) exchanges signed feeds and private text over test pipes between processes. It checks identical XML across four isolated stores using two simulated [routing caches](docs/ARCHITECTURE.md#discovery). [Tox contacts, encrypted text, private files and recordings](docs/ARCHITECTURE.md#private-communication)
-work across isolated stores. Experimental [fixed groups](docs/ARCHITECTURE.md#experimental-private-group-text)
+work across isolated stores. A [paired Tox relay](docs/ARCHITECTURE.md#paired-relay-trial) carries a private text and receipt through simulated onion circuits. Experimental [fixed groups](docs/ARCHITECTURE.md#experimental-private-group-text)
 and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) require private provisioning.
 Live IPNS lookup and Tox networking remain planned. Use synthetic accounts
 while the format and recovery policy are experimental.

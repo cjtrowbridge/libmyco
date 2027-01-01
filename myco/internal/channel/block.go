@@ -7,84 +7,13 @@ import (
 	"crypto/ed25519"
 	"encoding/binary"
 	"io"
-	"net"
+
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/ipfs"
 )
 
 const blockPort = ":4001\x00"
-
-// This adapter is private to one short TLS session on an onion circuit.
-// Data never passes through the underlying link without relay framing.
-type blockStream struct {
-	net.Conn
-	circuit                 *Circuit
-	tail                    []byte
-	readCells, writtenCells int
-	deadline                time.Time
-}
-
-func (s *blockStream) SetDeadline(when time.Time) error {
-	if when.IsZero() || when.After(s.deadline) {
-		when = s.deadline
-	}
-	return s.Conn.SetDeadline(when)
-}
-
-func (s *blockStream) Close() error {
-	return s.circuit.link.Close()
-}
-
-func (s *blockStream) Write(data []byte) (int, error) {
-	s.writtenCells += (len(data) + 497) / 498
-	if s.writtenCells >= 50 {
-		return 0, ErrLink
-	}
-	err := s.circuit.writeData(1, data)
-	if err != nil {
-		return 0, err
-	}
-	return len(data), nil
-}
-
-func (s *blockStream) Read(dst []byte) (int, error) {
-	if len(s.tail) == 0 {
-		s.readCells++
-		if s.readCells >= 50 {
-			return 0, ErrLink
-		}
-		c := s.circuit
-		cmd, id, part, err := receiveRelay(c.link.conn, c.id, c.layers)
-		if err != nil || cmd != 2 || id != 1 || len(part) == 0 {
-			return 0, ErrLink
-		}
-		s.tail = part
-	}
-	n := copy(dst, s.tail)
-	s.tail = s.tail[n:]
-	return n, nil
-}
-
-func (c *Circuit) openBlock(server bool) error {
-	conn := c.link.conn
-	if server {
-		cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
-		if err != nil || id != 1 || cmd != 1 || string(data) != blockPort {
-			return ErrLink
-		}
-		return sendRelay(conn, c.id, c.layers, 1, 4, nil)
-	}
-	err := sendRelay(conn, c.id, c.layers, 1, 1, []byte(blockPort))
-	if err != nil {
-		return err
-	}
-	cmd, id, _, err := receiveRelay(conn, c.id, c.layers)
-	if err != nil || cmd != 4 || id != 1 {
-		return ErrLink
-	}
-	return nil
-}
 
 func readFrame(r io.Reader) ([]byte, error) {
 	var head [3]byte
@@ -124,8 +53,8 @@ func (c *Circuit) blockSession(ctx context.Context, peer BlockPeer, server bool,
 	}
 	c.role = 0
 	return c.once(ctx, func() error {
-		stream := &blockStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
-		if c.openBlock(server) != nil {
+		stream := &shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
+		if c.openPort(server, blockPort) != nil {
 			return ErrLink
 		}
 		conn, err := ipfs.Authenticate(ctx, stream, peer.Host, peer.Expected, server)

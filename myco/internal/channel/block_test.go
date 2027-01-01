@@ -187,7 +187,7 @@ func TestRES001StreamBounds(t *testing.T) {
 			t.Fatal("bad frame")
 		}
 	}
-	s := &blockStream{readCells: 49, writtenCells: 49}
+	s := &shortStream{readCells: 49, writtenCells: 49}
 	_, err := s.Read(nil)
 	if err != ErrLink {
 		t.Fatal("read limit")

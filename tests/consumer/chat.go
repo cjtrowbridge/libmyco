@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
 	"crypto/rand"
 	"os"
 
@@ -34,6 +35,20 @@ func contacts() {
 	check(err)
 	check(node.SetContact(ctx, a, b, myco.Approved))
 	check(other.SetContact(ctx, b, a, myco.Approved))
+	_, err = node.ToxDHTKey(ctx, a)
+	check(err)
+	dht, err := other.ToxDHTKey(ctx, b)
+	check(err)
+	trial, err := node.OpenToxSession(ctx, a, b, dht, true)
+	check(err)
+	relay, err := ecdh.X25519().GenerateKey(rand.Reader)
+	check(err)
+	first, err := trial.StartRelay(ctx, [32]byte(relay.PublicKey().Bytes()), "relay trial")
+	check(err)
+	_, err = trial.RelayStep(ctx, first)
+	if err != myco.ErrSession || len(first) != 128 {
+		panic("relay reflected its handshake")
+	}
 	x, y := connectChat(ctx, node, other, a, b)
 	deliver(ctx, x, y)
 	_, err = x.OfferFile(ctx, "../escape", nil)

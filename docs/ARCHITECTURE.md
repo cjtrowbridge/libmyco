@@ -927,6 +927,22 @@ The caller closes both streams on any error. No address selection,
 outbound connection, public relay registration or general tunnel exists.
 No keepalives, reconnection or Tox onion routing in this short trial.
 
+`StartRelay` takes the independently verified relay public key and one
+text for the initiator, empty text for the recipient. `RelayStep` consumes
+the 96-byte server response and six length-prefixed frames. Pass the
+returned packet even on the final step. A sender sees completion only
+after the authenticated peer acknowledgment. A recipient can receive
+the text even if its acknowledgment is lost. The library ends the
+session on completion or malformed frames. Close on any interruption.
+Never mix these calls with direct session packet methods.
+
+The isolated onion fixture accepts only an empty target on virtual port
+33445 on two already joined service circuits. Each stream permits fewer
+than 50 cells per direction and has a 15-second timeout. Tests provision
+the two service paths and routing keys independently. Relay identity
+binding is separate from onion service identity and contact approval.
+No persistent relay, route discovery or public Tox trial is implied.
+
 ### Isolated delivery
 
 Both endpoints call `Confirm` and pass the result to `Receive` on the

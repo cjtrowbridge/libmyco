@@ -100,7 +100,7 @@ func (h *ToxSession) data(ctx context.Context) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	if s.stage != 27 || s.nonces >= nonceLimit {
+	if s.relay != nil || s.stage != 27 || s.nonces >= nonceLimit {
 		return nil, ErrSession
 	}
 	return s, nil
@@ -188,6 +188,11 @@ func (h *ToxSession) Receive(ctx context.Context, packet []byte) (ChatEvent, err
 	if err != nil {
 		return ChatEvent{}, err
 	}
+	return s.receivePacket(packet)
+}
+
+func (s *session) receivePacket(packet []byte) (ChatEvent, error) {
+	h := s.handle
 	plain, err := s.decrypt(packet)
 	if err != nil {
 		return ChatEvent{}, err

@@ -53,3 +53,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `group_test.go`: Verify group consent, backpressure, removal and stale packet rejection.
 - `mail_linux.go`: Enforce one-use delayed message grants, receipts and voluntary memory storage.
 - `mail_test.go`: Verify delayed receipt, revocation, interrupted acceptance and volunteer limits.
+- `relay_linux.go`: Bind one private text and its acknowledgment to a pinned Tox TCP relay.
+- `relay_test.go`: Check pinning, revocation, relay failure and missing confirmation.
