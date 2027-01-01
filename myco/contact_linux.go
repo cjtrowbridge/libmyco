@@ -89,6 +89,7 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 		return err
 	}
 	c.endSession(key)
+	c.announce = announcement{}
 	c.contacts = next
 	c.grant = pending.grant
 	return nil

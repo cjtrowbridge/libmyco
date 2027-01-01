@@ -57,6 +57,7 @@ func (n *Node) SetSuspended(ctx context.Context, suspended bool) error {
 	if suspended {
 		n.clearRoutes()
 		for _, c := range n.chats {
+			c.announce = announcement{}
 			for key := range c.sessions {
 				c.endSession(key)
 			}

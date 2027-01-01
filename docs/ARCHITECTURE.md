@@ -1409,6 +1409,25 @@ the contact. Both parties still need current peer DHT keys for mutual
 registration. Locking and reloading rotates the local routing key. Keep
 a stale route unavailable until a fresh key is authenticated independently.
 Never substitute the long-term key or disclose a contact list via /peers.
+The private [response decoder](../journal/tox-key-response.md) accepts a
+subset of [Tox onion data responses](https://toktok.ltd/spec). These are
+Tox protocol packets, independent of Tor service descriptors. A local
+operation creates one return key per unlocked Tox identity for up to
+five minutes. Expiry denies use immediately. Replace on the next local
+request and discard on suspension, contact policy change or lock.
+
+For one approved sender check the outer `0x86` response under the return
+key. Check the inner `0x9c` payload under the expected long-term contact
+key, using the same response nonce. Require a positive, increasing
+big-endian counter per sender under this return key. Keep at most one
+counter per approved contact, up to 256. This is volatile replay state.
+The response must be 201 to 366 bytes including one to four packed node
+entries. Validate only the framing of those entries and discard them.
+No address becomes a dial target. Only the routing key reaches the
+session opener, which still requires independent authentication.
+The current sender and announcement service are fixtures. A real
+network lookup and independent protocol comparison remain open.
+
 The [scheduled withdrawal trial](../journal/scheduled-withdrawal.md)
 checks a replacement listing against a local pin before another relay
 attempt. Losing both the initial relay and the listing host leaves two

@@ -20,6 +20,7 @@ const maxContacts = 256
 const chatSize = 36 + maxContacts*33 + grantSize
 
 type chat struct {
+	announce      announcement
 	grant         grant
 	dht           [32]byte
 	sessions      map[[32]byte]*session
@@ -73,6 +74,7 @@ func (n *Node) dropChat(id [32]byte) {
 	c := n.chats[id]
 	if c != nil {
 		c.grant = grant{}
+		c.announce = announcement{}
 		clear(c.secret[:])
 		clear(c.local[:])
 		clear(c.dht[:])

@@ -24,10 +24,8 @@ func TestDSC004ScheduledWithdrawal(t *testing.T) {
 	requireOK(t, err)
 	requireOK(t, one.SetContact(ctx, a, b, Approved))
 	requireOK(t, two.SetContact(ctx, b, a, Approved))
-	first, err := one.ToxDHTKey(ctx, a)
-	requireOK(t, err)
-	second, err := two.ToxDHTKey(ctx, b)
-	requireOK(t, err)
+	first := verifyAnnouncement(t, ctx, one, two, a, b, 1)
+	second := verifyAnnouncement(t, ctx, two, one, b, a, 1)
 	send := func(relay trialRelay, route [32]byte, reverse bool, mode string) {
 		t.Helper()
 		x, err := one.OpenToxSession(ctx, a, b, second, !reverse)
@@ -54,8 +52,8 @@ func TestDSC004ScheduledWithdrawal(t *testing.T) {
 	send(replacement, first, true, "text")
 	requireOK(t, one.LockToxIdentity(a))
 	requireOK(t, one.LoadToxIdentity(ctx, a, key))
-	current, err := one.ToxDHTKey(ctx, a)
-	requireOK(t, err)
+	second = verifyAnnouncement(t, ctx, two, one, b, a, 2)
+	current := verifyAnnouncement(t, ctx, one, two, a, b, 2)
 	if first == current {
 		t.Fatal("routing identity persisted")
 	}
