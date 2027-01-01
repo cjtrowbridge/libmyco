@@ -17,4 +17,5 @@
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.
 - [?] M12b. Single encrypted packet and receipt verified offline. Secure provisioning and live trials pending.
+- [?] M13. Offline public operations checked across processes. Repeat after M08b and M09b have live transports.
 - [?] M03b. Socket-denied tests pass. Verify route policy, outage and retry behavior before any public traffic. Never enable local exit operation.

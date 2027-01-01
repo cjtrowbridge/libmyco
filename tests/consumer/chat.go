@@ -36,6 +36,10 @@ func contacts() {
 	check(other.SetContact(ctx, b, a, myco.Approved))
 	x, y := connectChat(ctx, node, other, a, b)
 	deliver(ctx, x, y)
+	_, err = x.OfferFile(ctx, "../escape", nil)
+	if err != myco.ErrTransfer {
+		panic("unsafe file offer")
+	}
 	for _, mode := range []string{"decline", "cancel", "complete"} {
 		privateFile(ctx, x, y, "test.bin", bytes.Repeat([]byte("test"), 900), mode)
 	}
@@ -121,8 +125,15 @@ func deliver(ctx context.Context, x, y *myco.ToxSession) {
 	if state != myco.Acknowledged {
 		panic("receipt missing")
 	}
+	_, err = x.SendOnline(ctx, true)
+	if err != myco.ErrContact {
+		panic("presence without consent")
+	}
 	check(x.AllowIndicators(ctx, true))
 	check(y.AllowIndicators(ctx, true))
+	online, err := x.SendOnline(ctx, true)
+	check(err)
+	sendPacket(ctx, x, y, online)
 	signal, err := x.SendTyping(ctx, true)
 	check(err)
 	e, err := y.Receive(ctx, signal.Packet)
@@ -131,8 +142,13 @@ func deliver(ctx context.Context, x, y *myco.ToxSession) {
 	check(err)
 	p, err := y.Presence(ctx)
 	check(err)
-	if !p.Typing {
+	if !p.Online || !p.Typing {
 		panic("typing signal")
 	}
 	check(y.AllowIndicators(ctx, false))
+	p, err = y.Presence(ctx)
+	check(err)
+	if p.Online || p.Typing {
+		panic("indicators retained after withdrawal")
+	}
 }

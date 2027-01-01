@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-51-45 | plans/past/2026-12-31-16-49-00_headless-processes.md | Run the public consumer across process boundaries | M13, API-002, INT-004 and RES-003. Qualify offline supported operations independently of the open live milestones.
 2026-12-31-16-48-46 | plans/past/2026-12-31-16-46-05_private-mail.md | Test one-use delayed delivery | M12b and M13, MSG-006, SEC-002 and API-002. Explicit experimental offline grants with a bounded consenting intermediary.
 2026-12-31-16-45-48 | plans/past/2026-12-31-16-43-55_private-group.md | Check fixed private groups over authenticated contacts | M12a and M13, MSG-005 and API-002. Trial a small opt-in mesh over Tox custom lossless packets. No native group claim.
 2026-12-31-16-43-21 | plans/past/2026-12-31-16-40-31_media-clips.md | Verify bounded recorded voice and video over private files | M11a, M11b and M13 partial for AV-001, AV-002, RES-001 and MSG-004.

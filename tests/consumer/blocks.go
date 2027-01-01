@@ -14,6 +14,13 @@ func blocks() {
 	root, err := os.MkdirTemp("", "libmyco-blocks-")
 	check(err)
 	defer os.RemoveAll(root)
+	limited, err := myco.Open(ctx, myco.Config{DataDir: root, StorageBytes: 1})
+	check(err)
+	_, err = limited.PutBlock(ctx, []byte("too big"))
+	if err != myco.ErrBudget {
+		panic("quota bypass")
+	}
+	check(limited.Close())
 	cfg := myco.Config{DataDir: root}
 	n, err := myco.Open(ctx, cfg)
 	check(err)

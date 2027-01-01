@@ -162,6 +162,30 @@ transport trials separate. Record which operations
 [myco-app](https://github.com/cjtrowbridge/myco-app) independently reproduces
 when integrated. A successful app build alone proves no library behavior.
 
+The [process trial](../journal/headless-processes.md) runs in the default
+bootstrap. A reader starts the same compiled binary as an isolated author,
+exchanges public snapshots and private packets through bounded anonymous
+pipes and waits for shutdown. A fresh process reopens the reader's store
+offline. No fixture uses the sibling app. Run from the root with
+`python3 scripts/bootstrap.py --run`. A child error fails the parent.
+
+| Supported offline path | Success | Failure and recovery |
+| --- | --- | --- |
+| [Lifecycle and combined use](../tests/consumer/process.go) | Distinct stores, signed feed and encrypted conversation | Cancel open, reject damaged RSS, retry, pause acknowledgments, independently lock each identity, reopen and release pins |
+| [Credentials and introductions](../tests/consumer/credentials.go) | Generate, list, load, recover, display peers | Wrong key, corrupt backup and duplicate hint rejected, restore and withdraw |
+| [Tor directory](../tests/consumer/directory.go) | Initialize and reopen checkpoint | Reject damaged consensus and refresh with the authenticated one |
+| [Blocks](../tests/consumer/blocks.go) | Import and read an exact CID | Refuse quota excess and mismatch, reopen and import correctly |
+| [Signed revisions](../tests/consumer/publication.go) | Follow, pin, share and read history | Reject rollback, retain protected version, unpin and prune |
+| [Routing and XML](../tests/consumer/replicas.go) | Four copies, two caches, matching feed and style | Reject short block, retry, withdraw a source, resolve via survivor, revoke sharing |
+| [Private chat](../tests/consumer/chat.go) | Confirm sessions, text, typing and presence | Drop receipt, retry once, check opt-in, withdrawal and persistent block |
+| [Files](../tests/consumer/file.go) and [clips](../tests/consumer/recording.go) | Transfer, verify and access after close | Refuse unsafe names, malformed clips and offers, cancel then complete |
+| [Group](../tests/consumer/group.go) | Attribute messages to the current roster | Reject stale state, exclude a member then rejoin |
+| [Delayed text](../tests/consumer/mail.go) | Accept across disjoint lifetimes | Reject storage as receipt, replay after restart without repeat display, discard |
+
+The consumer exercises the public library surface. Internal synthetic
+circuits and unattached protocol components require their own tests.
+Only claim network integration after the live dependencies pass.
+
 ## Identity and trust
 
 From the compiled consumer, open an empty node and confirm no implicit

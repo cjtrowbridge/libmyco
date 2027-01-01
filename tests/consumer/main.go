@@ -4,11 +4,17 @@ package main
 
 import (
 	"context"
+	"os"
 
 	"github.com/cjtrowbridge/libmyco/myco"
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		child(os.Args[1])
+		return
+	}
+	processChecks()
 	contacts()
 	groups()
 	delayed()

@@ -45,7 +45,7 @@ a study can establish a limit without delivering a feature.
 | M11b | `[?]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Partial · [Clip trials](journal/media-clips.md) |
 | M12a | `[?]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional · [Fixed roster trial](journal/private-group.md) |
 | M12b | `[?]` Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional · [Delayed delivery](journal/private-mail.md) |
-| M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) · [Chat](tests/consumer/chat.go) |
+| M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) · [Chat](tests/consumer/chat.go) · [Process trials](journal/headless-processes.md) |
 | M14 | `[ ]` Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |
 | M15 | `[ ]` Hold a live video call | Very high | Uncertain quality and load | ToxAV outside our full constraints | M14, M11b | Research |
 | M16a | `[ ]` Support group voice | Very high | Uncertain | Group membership and voice studies | M12a, M14 | Research |

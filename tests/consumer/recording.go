@@ -11,6 +11,12 @@ import (
 )
 
 func recordings(ctx context.Context, x, y *myco.ToxSession) func() {
+	for _, name := range []string{myco.VoiceName, myco.VideoName} {
+		_, err := x.OfferFile(ctx, name, []byte("damaged"))
+		if err != myco.ErrClip {
+			panic("invalid recording")
+		}
+	}
 	samples := make([]int16, myco.VoiceRate)
 	samples[200] = 17
 	audio, err := myco.VoiceClip(samples)

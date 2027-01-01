@@ -11,3 +11,4 @@
 - `recording.go`: Send synthetic audio and video and compare decoded buffers after disconnection.
 - `group.go`: Exercise four-party private text, departure and fresh rejoin.
 - `mail.go`: Check delayed text and duplicate handling across separate node lifetimes.
+- `process.go`: Check signed updates and encrypted text between independent processes, then reopen offline.

@@ -53,6 +53,9 @@ func credentials() {
 	public := make([]byte, 32)
 	rand.Read(public)
 	hint := myco.Introduction{Protocol: "tox", Onion: address, Port: 33445, Identity: strings.ToUpper(hex.EncodeToString(public)), Expires: time.Now().Unix() + 600}
+	if n.SetPublicIntroductions(ctx, []myco.Introduction{hint, hint}) != myco.ErrIntroduction {
+		panic("duplicate introduction")
+	}
 	check(n.SetPublicIntroductions(ctx, []myco.Introduction{hint}))
 	doc, err := n.PublicDocument(ctx, "GET", "/peers")
 	check(err)
