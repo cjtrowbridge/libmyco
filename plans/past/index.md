@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-45-23 | plans/past/2026-12-31-18-43-49_scheduled-peers.md | Exercise peer discovery during scheduled publication | M03a M03b M04b M04c NET-003 DSC-003 TST-002. Drive the entire two-node introduction trial through the private worker and capture the uploaded replicas from the selected terminals.
 2026-12-31-18-43-34 | plans/past/2026-12-31-18-40-35_renewal.md | Schedule document renewal within one signed epoch | M03a M03b M04c NET-001 NET-003 DSC-003 SEC-001 RES-002. Run one isolated publication worker per node, fetch a disposable credential on each scheduled renewal and cancel pending work with its epoch.
 2026-12-31-18-40-18 | plans/past/2026-12-31-18-36-38_write-failures.md | Cut authenticated streams at specific protocol writes | M03a M03b M04c M05b NET-001 NET-002 NET-003 TST-002. Use test-only connections to fail real encrypted writes deterministically without altering production code or credentials.
 2026-12-31-18-36-16 | plans/past/2026-12-31-18-33-53_reader-failures.md | Exercise service denials and interrupted streams | M03a M03b M04c M07b M13 NET-002 NET-003 PRV-001 DSC-003 TST-002. Turn uncovered reader, authorization and withdrawal paths into reproducible adverse tests.

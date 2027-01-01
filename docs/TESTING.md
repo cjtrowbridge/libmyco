@@ -591,7 +591,11 @@ reader, missing streams, rejected delivery and retirement. No alternate
 route or residual rendezvous circuit may survive a failed attempt.
 
 Run `TestDSC003PublishedPeers` and `TestNET002PeerFeedBoundary` for the
-[isolated peer exchange](../journal/published-peers.md). Fetch the actual
+[isolated peer exchange](../journal/published-peers.md). In the
+[scheduled trial](../journal/scheduled-peers.md) start the host with only
+its disposable credential source, directory cache and primary stream source.
+Count two registrations, sixteen uploads and two prepared guards. Capture
+eight distinct current replicas from the observed terminals. Fetch the actual
 posted descriptor at a selected replica. Check foreign ownership, wrong
 service identity, invalid period slot, late listing changes, suspension
 and absence of automatic republication. Reject XSLT, missing and

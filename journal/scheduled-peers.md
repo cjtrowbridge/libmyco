@@ -1,0 +1,5 @@
+# Scheduled peer discovery
+
+M03a M03b M04b M04c NET-003 DSC-003 TST-002. The two-node [peer trial](published-peers.md) now starts the host through the [renewal worker](renewal.md). The host gets its own directory cache and a primary-only source. It independently registers, signs, dispatches and prepares both slots. The trial captured eight distinct current-period replicas from the terminals selected by the worker, verified key disposal and checked exactly twenty host streams. The reader used three streams, fetched only the actual descriptor from its selected replica and saw the listings authorized after dispatch. Suspension returned cancellation and joined the slots. All traffic was synthetic.
+
+Bootstrap 20270101T024400.473528Z passed on Linux amd64 Go 1.26.12 with socket controls, race, compiled consumer and 93/93 exports. 5842/5936 combined (98.42%) and 5462/5529 library (98.79%). Consumer 7,389,589 bytes and empty control 1,821,735. Two focused race repetitions and Go 1.24 passed. Test-only change with the same library coverage limitations as the renewal run.

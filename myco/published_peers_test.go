@@ -78,41 +78,12 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	period, err := torlink.Derive(key, numbers[current])
 	requireOK(t, err)
 	offers := make(chan []byte, 1)
-	var registrations int
-	batch, err := host.startService(ctx, local, hostDocs, func(context.Context, int) (net.Conn, error) {
-		slot := registrations
-		registrations++
-		return lab.Stream(t, -1, func(p *torlab.Terminal) error {
-			_, err := p.Read(32)
-			if err != nil {
-				return err
-			}
-			err = p.Send(38, []byte{0})
-			if err != nil || slot != current {
-				return err
-			}
-			select {
-			case raw := <-offers:
-				return p.Send(35, raw)
-			case <-ctx.Done():
-				return ctx.Err()
-			}
-		}), nil
-	})
-	requireOK(t, err)
-	defer batch.Close()
 	saved := map[byte][]byte{}
-	for i := range 16 {
-		index, _, err := batch.Next()
-		requireOK(t, err)
-		wire := make(chan []byte, 1)
-		conn := lab.Stream(t, index, receiveDescriptor(wire, false))
-		requireOK(t, batch.Post(ctx, conn, 0, hostDocs))
-		doc := <-wire
-		if i/8 == current {
-			saved[lab.Snapshot.Relays[index].Identity[0]] = doc
-		}
+	type replica struct {
+		id  byte
+		doc []byte
 	}
+	stored := make(chan replica, 8)
 	meeting := make(chan []byte, 1)
 	joined := make(chan *torlab.Terminal, 1)
 	reserve := func(p *torlab.Terminal) error {
@@ -154,12 +125,47 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	}
 	prepared := 0
 	ready := make(chan struct{})
-	prepare := func(_ context.Context, index int) (net.Conn, error) {
-		slot := prepared
-		prepared++
-		if index != 0 || slot >= 2 {
+	attempt := 0
+	publish := func(_ context.Context, index int) (net.Conn, error) {
+		if index != 0 || attempt >= 20 {
 			return nil, torlink.ErrLink
 		}
+		step := attempt
+		attempt++
+		if step < 2 {
+			slot := step
+			return lab.Stream(t, -1, func(p *torlab.Terminal) error {
+				_, err := p.Read(32)
+				if err != nil {
+					return err
+				}
+				err = p.Send(38, []byte{0})
+				if err != nil || slot != current {
+					return err
+				}
+				select {
+				case raw := <-offers:
+					return p.Send(35, raw)
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+			}), nil
+		}
+		if step < 18 {
+			return lab.Stream(t, -1, func(p *torlab.Terminal) error {
+				wire := make(chan []byte, 1)
+				err := receiveDescriptor(wire, false)(p)
+				if err != nil {
+					return err
+				}
+				if (step-2)/8 == current {
+					stored <- replica{p.Hops[2].Hop.Identity[0], <-wire}
+				}
+				return nil
+			}), nil
+		}
+		slot := prepared
+		prepared++
 		var act func(*torlab.Terminal) error
 		if slot == current {
 			act = hostReply
@@ -180,7 +186,9 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		done <- host.serveDocuments(ctx, batch, hostDocs, prepare)
+		done <- host.runService(ctx, func(context.Context) ([]byte, error) {
+			return local, nil
+		}, hostDocs, publish)
 	}()
 	select {
 	case <-ready:
@@ -188,6 +196,17 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		t.Fatal("worker failed", err)
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
+	}
+	for range 8 {
+		select {
+		case r := <-stored:
+			saved[r.id] = r.doc
+		case <-ctx.Done():
+			t.Fatal("missing replica")
+		}
+	}
+	if len(saved) != 8 || [32]byte(local) != [32]byte{} {
+		t.Fatal("dispatch or credential lifetime")
 	}
 	// The service must resolve the latest grant after publication.
 	want := []Introduction{
@@ -237,7 +256,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	requireOK(t, host.SetSuspended(ctx, true))
 	select {
 	case err := <-done:
-		if err == nil || prepared != 2 {
+		if err != context.Canceled || prepared != 2 || attempt != 20 {
 			t.Fatal("worker did not retire", err)
 		}
 	case <-ctx.Done():
