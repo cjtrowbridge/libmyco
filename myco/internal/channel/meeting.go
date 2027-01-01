@@ -112,6 +112,7 @@ func (c *Circuit) Await(ctx context.Context, m *Meeting) error {
 		return err
 	}
 	c.layers = append(c.layers, virtual(keys, false))
+	c.onion = m.offer.Subcredential
 	clear(keys[:])
 	return nil
 }

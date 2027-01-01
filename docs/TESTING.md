@@ -343,6 +343,10 @@ and reject identity, role, endpoint, key and clock substitution.
 Run `TestNET002DirectoryLimits` for denial, truncation, interruption,
 redirects, incorrect stream, replay and cell bounds. Repeat under syscall denial.
 
+[Isolated route policy](../journal/route-scope.md) checks signed terminal
+flags, both protocol ports, address classification, circuit role, peer
+key, cancellation, failed onion pinning and retry exhaustion.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled

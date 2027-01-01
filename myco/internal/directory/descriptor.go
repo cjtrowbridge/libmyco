@@ -1,5 +1,5 @@
 // Extract modern circuit and identity keys from a referenced microdescriptor.
-// No network access, obsolete TAP negotiation or exit-policy decision occurs.
+// Port summaries are remote hints only and cannot authorize connections.
 package directory
 
 import (
@@ -13,6 +13,7 @@ import (
 
 // Keys are advertised values. A peer must still demonstrate possession.
 type Keys struct {
+	ports             portHints
 	Ntor, Ed25519     [32]byte
 	Family, FamilyIDs []string
 }
@@ -53,28 +54,37 @@ func family(value string) []string {
 	return ids
 }
 
-func policy(value string) bool {
+type portHints struct{ block, chat bool }
+
+func policy(value string) (portHints, bool) {
 	action, ports, _ := strings.Cut(value, " ")
 	if action != "accept" && action != "reject" {
-		return false
+		return portHints{}, false
 	}
+	var hints portHints
 	var previous uint64
 	for span := range strings.SplitSeq(ports, ",") {
 		a, b, pair := strings.Cut(span, "-")
 		start, err := strconv.ParseUint(a, 10, 16)
 		if err != nil || start <= previous {
-			return false
+			return portHints{}, false
 		}
 		previous = start
 		if pair {
 			end, err := strconv.ParseUint(b, 10, 16)
 			if err != nil || end <= start {
-				return false
+				return portHints{}, false
 			}
 			previous = end
 		}
+		hints.block = hints.block || start <= 4001 && previous >= 4001
+		hints.chat = hints.chat || start <= 33445 && previous >= 33445
 	}
-	return true
+	if action == "reject" {
+		hints.block = !hints.block
+		hints.chat = !hints.chat
+	}
+	return hints, true
 }
 
 // Obsolete TAP material is checked for framing and discarded. No TAP key
@@ -136,7 +146,11 @@ func extractKeys(raw []byte, method int, identity [20]byte) (Keys, error) {
 			if field == "p6" {
 				rank = 5
 			}
-			if last < 1 || last >= rank || !policy(value) {
+			hints, ok := policy(value)
+			if field == "p" {
+				keys.ports = hints
+			}
+			if last < 1 || last >= rank || !ok {
 				return Keys{}, ErrFormat
 			}
 			last = rank

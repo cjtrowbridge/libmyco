@@ -12,6 +12,7 @@ import (
 )
 
 type Hop struct {
+	IPFSClient, ToxClient           bool
 	Introduction, Rendezvous, HSDir bool
 	Endpoint                        netip.AddrPort
 	Identity                        [20]byte
@@ -103,8 +104,14 @@ func (s Snapshot) StablePath(now time.Time, sample GuardSample, indices [3]int, 
 				return Path{}, ErrFormat
 			}
 		}
-		route.hops[i] = Hop{Endpoint: r.Endpoint, Identity: r.Identity, Ed25519: keys[i].Ed25519, Ntor: keys[i].Ntor,
+		outbound := i == 2 && r.Exit && !r.BadExit
+		route.hops[i] = Hop{IPFSClient: outbound && keys[i].ports.block, ToxClient: outbound && keys[i].ports.chat, Endpoint: r.Endpoint, Identity: r.Identity, Ed25519: keys[i].Ed25519, Ntor: keys[i].Ntor,
 			HSDir: r.HSDir && supports(r.protocols, "HSDir", 2), Introduction: supports(r.protocols, "HSIntro", 4), Rendezvous: supports(r.protocols, "HSRend", 2)}
 	}
 	return route, nil
+}
+
+// ValidUntil bounds the lifetime of remote TCP policy hints.
+func (p Path) ValidUntil() time.Time {
+	return p.end
 }

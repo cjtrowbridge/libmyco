@@ -53,6 +53,7 @@ func Build(ctx context.Context, conn net.Conn, path directory.Path) (*Circuit, e
 		c.Close()
 		return nil, ErrLink
 	}
+	c.validUntil = path.ValidUntil()
 	return c, nil
 }
 

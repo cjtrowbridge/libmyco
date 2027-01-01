@@ -34,3 +34,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `short.go`: Constrain short device and Tox streams to two fixed virtual ports and cell limits.
 - `chat.go`: Accept a pinned relay pair or exchange one text on a joined onion circuit.
 - `chat_test.go`: Check the inner and outer Tox handshakes, receipt, tampering and wrong destination on isolated circuits.
+- `route.go`: Pin an initiating protocol client to one onion or eligible third-party TCP circuit across attempts.
+- `route_test.go`: Check policy, onion pinning, denied destinations, retry limits, expiry and operation roles.

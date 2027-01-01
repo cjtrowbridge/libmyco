@@ -57,6 +57,30 @@ func TestNET001StablePath(t *testing.T) {
 	}
 	sample[0] = relays[0].Identity
 	saved := relays[2]
+	original := descriptors[2]
+	for _, v := range []struct {
+		policy                 string
+		exit, bad, block, chat bool
+	}{
+		{"", true, false, false, false},
+		{"p6 accept 1-65535\n", true, false, false, false},
+		{"p accept 4001,33445\n", true, true, false, false},
+		{"p accept 4001,33445\n", false, false, false, false},
+		{"p reject 4001\n", true, false, false, true},
+		{"p accept 4000-4002\n", true, false, true, false},
+		{"p accept 4001-33445\np6 reject 1-65535\n", true, false, true, true},
+	} {
+		descriptors[2] = bytes.Replace(original, []byte("id ed25519"), []byte(v.policy+"id ed25519"), 1)
+		relays[2].Descriptor = sha256.Sum256(descriptors[2])
+		relays[2].Exit = v.exit
+		relays[2].BadExit = v.bad
+		p, err := run()
+		if err != nil || p.hops[2].IPFSClient != v.block || p.hops[2].ToxClient != v.chat {
+			t.Fatal(v, err)
+		}
+	}
+	descriptors[2] = original
+	relays[2] = saved
 	for _, change := range []func(*Relay){
 		func(r *Relay) {
 			r.Endpoint = netip.MustParseAddrPort("192.0.3.8:9001")

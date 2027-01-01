@@ -458,6 +458,22 @@ real Tor routing or concurrent requests.
    Ordinary Tor SOCKS cannot carry UDP or QUIC. Report unsupported routes
    or failed connections and preserve offline reads.
 
+The isolated client plan is fixed to an authenticated peer key and
+protocol. A configured onion requires its verified period subcredential.
+Matching against the completed rendezvous takes priority and discards any
+public destination. A failed attempt cannot select a different identity.
+The narrow trial allows two attempts over 30 seconds, at most one success.
+
+Without an onion, explicit local permission and a pinned public IPv4
+address are required. Exclude [special-use addresses](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml).
+An optional canonical DNS name is bound to that address. Only the remote
+Tor exit may resolve it. A signed terminal relay must have Exit without
+BadExit and an IPv4 [microdescriptor port summary](https://spec.torproject.org/dir-spec/computing-microdescriptors.html)
+including TCP 4001 for IPFS or 33445 for Tox. These conservative client
+restrictions are experimental. Port summaries estimate eligibility.
+They cannot guarantee that a third-party relay will accept a destination.
+No public destination is derived from an inbound operation.
+
 Using an exit can expose destinations and unprotected data to its operator.
 Public peers may correlate identifiers, lookups and timing. Keep peer
 authentication and end-to-end protection independent of Tor. Never announce
