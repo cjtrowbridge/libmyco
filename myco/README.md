@@ -3,6 +3,7 @@
 This directory owns the offline node lifecycle and separate publishing and onion credentials on Linux. The internal directory package tests Tor consensus authentication independently of the public API.
 
 - `node_linux.go`: Open a node, claim an optional directory and signal shutdown.
+- `notice_test.go`: Verify shared publication wakeups, concurrent readers, idle cost and shutdown.
 - `node_test.go`: Check lifecycle, cancellation, contention, cleanup and allocations.
 - `participation_linux.go`: Pause participant operations while retaining local access and policy state.
 - `participation_test.go`: Check suspension, revocation, route removal and lifecycle races.

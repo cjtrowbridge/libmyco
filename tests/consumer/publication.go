@@ -44,11 +44,19 @@ func publications() {
 	account, err := reader.GenerateCredentials(ctx, local)
 	check(err)
 	check(reader.Follow(ctx, account, name))
+	notice := reader.WatchPublications()
 	for _, p := range []myco.Publication{first, second} {
 		_, err = myco.VerifyRecord(name, p.Signed, time.Now())
 		check(err)
 		_, err = reader.ImportPublication(ctx, name, p.Signed, p.RSS)
 		check(err)
+	}
+	expectNotice(notice, true)
+	notice = reader.WatchPublications()
+	current, err := reader.Resolve(ctx, name)
+	check(err)
+	if current.Root != second.Root {
+		panic("slow subscriber missed revision")
 	}
 	check(reader.Pin(ctx, account, name, first.Sequence))
 	_, err = reader.SharedPublication(ctx, name)
@@ -89,10 +97,14 @@ func publications() {
 	if err != myco.ErrRollback {
 		panic("accepted stale publication")
 	}
+	expectNotice(notice, false)
 	check(reader.Close())
+	expectNotice(notice, true)
+	expectNotice(reader.WatchPublications(), true)
 	reopened, err := myco.Open(ctx, cfg)
 	check(err)
 	defer reopened.Close()
+	notice = reopened.WatchPublications()
 	check(reopened.LoadAccount(ctx, account, local))
 	claims, err := reopened.Claims(ctx, account)
 	check(err)
@@ -109,7 +121,9 @@ func publications() {
 		panic("publication changed during handoff")
 	}
 	check(reopened.Unpin(ctx, account, name, first.Sequence))
+	expectNotice(notice, false)
 	check(reopened.PruneRevision(ctx, name, first.Sequence))
+	expectNotice(notice, true)
 	check(reopened.Unfollow(ctx, account, name))
 	check(reopened.AllowSharing(ctx, account, name, second.Sequence))
 	check(reopened.StopSharing(ctx, account, name))
@@ -119,4 +133,17 @@ func publications() {
 		panic("storage accounting")
 	}
 	check(reopened.Close())
+}
+
+func expectNotice(wake <-chan struct{}, changed bool) {
+	select {
+	case <-wake:
+		if !changed {
+			panic("unexpected publication change")
+		}
+	default:
+		if changed {
+			panic("missing publication change")
+		}
+	}
 }

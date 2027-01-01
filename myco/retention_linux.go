@@ -197,6 +197,7 @@ func (n *Node) PruneRevision(ctx context.Context, name string, seq uint64) error
 	if err != nil {
 		return err
 	}
+	n.publicationChanged()
 	for _, cid := range []string{p.Root, p.FeedCID} {
 		err = n.removeLocal(context.WithoutCancel(ctx), blockPrefix+cid)
 		if err != nil {

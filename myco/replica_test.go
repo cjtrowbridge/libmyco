@@ -80,8 +80,19 @@ func (b blockTrial) sync(t *testing.T, ctx context.Context, mode string, host, r
 		}
 		result <- err
 	}()
+	notice := reader.WatchPublications()
 	got, err := run()
 	requireOK(t, <-result)
+	select {
+	case <-notice:
+		if mode != "follow-complete" {
+			t.Fatal("interrupted update notified")
+		}
+	default:
+		if mode == "follow-complete" {
+			t.Fatal("missing update notice")
+		}
+	}
 	if reader.update != nil {
 		t.Fatal("unreleased slot")
 	}

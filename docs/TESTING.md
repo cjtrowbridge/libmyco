@@ -177,6 +177,15 @@ transport trials separate. Record which operations
 [myco-app](https://github.com/cjtrowbridge/myco-app) independently reproduces
 when integrated. A successful app build alone proves no library behavior.
 
+Use `TestAPI002PublicationWatch`, `TestAPI002NoticeRace` and
+`TestREP003ScheduledReplica` for [publication notifications](../journal/publication-notice.md).
+Register before reading. Check that concurrent observers see the new
+revision or a closed signal. Pause consumption across several commits.
+Observe pruning, canceled writes, duplicates, interrupted transfers and
+shutdown. In the compiled reader, watch before processing incoming bytes.
+A failed import must leave the signal open. On retry, resolve the signed
+publication after notification without polling or waiting on the importer.
+
 The [process trial](../journal/headless-processes.md) runs in the default
 bootstrap. A reader starts the same compiled binary as an isolated author,
 exchanges public snapshots and private packets through bounded anonymous

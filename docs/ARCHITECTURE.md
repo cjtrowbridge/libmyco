@@ -201,10 +201,17 @@ Model cancellation, timeouts, invalid identities, quota exhaustion, offline
 status, unsupported features and verification failure so callers can act on
 them without parsing prose.
 
-Decide how a slow consumer learns it missed an event. One candidate is
-bounded notifications with a way to inspect durable state again. A missed
-notification must never silently lose an accepted message. Test this before
-choosing an event abstraction. Keep client rendering, capture devices,
+`WatchPublications()` returns a shared signal for the next successful
+publication commit, removal of a historical revision or shutdown. Call
+it **before** inspecting the names the host tracks. On wakeup, check
+`Done`, acquire a fresh signal and reread state. If another update lands
+during the read, the new signal will already be closed. Multiple changes
+can share one wakeup. A restarted consumer reads current state directly.
+There is no replay queue. Slow consumers never hold up writers. The node
+keeps at most one signal and allocates it on demand. Private messages and
+receipts are delivered separately through their session methods.
+
+Keep client rendering, capture devices,
 recommendation, purchases and UI policy outside the core.
 
 ## Network boundary

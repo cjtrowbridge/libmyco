@@ -3,7 +3,7 @@
 - `main.go`: Open an offline node, observe its lifetime, close it and check shutdown.
 - `credentials.go`: Exercise generation, restart, lock and portable restoration, installation-specific Peer IDs, v3 addresses and temporary public introductions.
 - `blocks.go`: Check raw CID addressing, mismatch rejection and persistent block access.
-- `publication.go`: Verify signed revision handoff, grants, pinning, quota and historical reads across isolated directories.
+- `publication.go`: Verify slow reader recovery, signed revision handoff, grants, pinning, quota and historical reads across isolated directories.
 - `replicas.go`: Discover willing sources through independent routing caches and check one-CID frames, public XML and signed provenance after successive offline transfers.
 - `directory.go`: Exercise synthetic directory initialization, restart, corruption and verified refresh.
 - `chat.go`: Exercise independent Tox identity, approval, handshake, text retry, typing, blocking and restart without publishing.
@@ -12,5 +12,5 @@
 - `recording.go`: Send synthetic audio and video and compare decoded buffers after disconnection.
 - `group.go`: Exercise four-party private text, departure and fresh rejoin.
 - `mail.go`: Check delayed text and duplicate handling across separate node lifetimes.
-- `process.go`: Check signed updates and encrypted text between independent processes, then reopen offline.
+- `process.go`: Check publication wakeups and encrypted text between independent processes, then reopen offline.
 - `withdrawal.go`: Resolve and retrieve a new publication through native referrals after starter and publisher departure.

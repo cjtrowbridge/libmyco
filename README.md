@@ -11,27 +11,34 @@ private messages through one small Go API. The design combines Tor onion
 services, IPFS content addressing and IPNS naming. How far we can support Tox
 and live calls within that network boundary is an open question.
 
-**Status — M03a in progress, local signed feeds verified.** The Linux amd64 consumer opens a
-node, generates publishing credentials, reopens them offline and restores
-an encrypted export into a separate installation. It can store and verify
-[raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
-v3 onion address and [IPFS Peer ID](docs/ARCHITECTURE.md#account-model) across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
-checks authority certificates, consensus signatures, relay references and advertised keys
-and samples initial guards. Each directory-backed node manages a bounded set of isolated circuit links. The node can initialize and refresh an encrypted
-directory checkpoint offline using independently supplied pins and signed documents. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
-and rendezvous tests use six in-memory three-hop circuits. Two carry a signed service descriptor through a synthetic directory.
-The isolated service handshake matches
-[Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html). One restricted XML request can traverse those simulated circuits.
-The [public introduction feed](docs/ARCHITECTURE.md#active-participation) supports short-lived onion hints offline.
-No public Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
-imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
-tracks subscriptions, pins and separate session sharing grants. A [one-block exchange](docs/ARCHITECTURE.md#local-blocks) traverses a separate simulated onion stream.
-The [headless consumer](docs/TESTING.md#consumer-and-build) exchanges signed feeds and private text over test pipes between processes. It checks identical XML across four isolated stores using two simulated [routing caches](docs/ARCHITECTURE.md#discovery). [Tox contacts, encrypted text, private files and recordings](docs/ARCHITECTURE.md#private-communication)
-work across isolated stores. A [paired Tox relay](docs/ARCHITECTURE.md#paired-relay-trial) carries a private text and receipt through simulated onion circuits. Experimental [fixed groups](docs/ARCHITECTURE.md#experimental-private-group-text)
-and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) require private provisioning.
-Live IPNS lookup and Tox networking remain planned. Use synthetic accounts
-while the format and recovery policy are experimental.
-See the [capability table](ROADMAP.md#capabilities) for the next milestone.
+**Status — M03a and M03b are in progress.** No public Tor connection
+or listener starts. Use disposable accounts while formats and recovery
+policies are experimental. The [capability table](ROADMAP.md#capabilities)
+separates completed local features from trials that still need live evidence.
+
+The [compiled Linux amd64 consumer](docs/TESTING.md#consumer-and-build)
+uses the public API across separate processes. It generates, reopens and
+recovers [credentials](docs/ARCHITECTURE.md#account-model), verifies
+[raw blocks](docs/ARCHITECTURE.md#local-blocks), signs and imports
+[RSS revisions](docs/ARCHITECTURE.md#publication-flow) and checks
+[subscriptions, pins and sharing](docs/ARCHITECTURE.md#retention-and-consent).
+Hosts can watch for verified feed changes without polling. The consumer
+also exercises [private messages, files and recordings](docs/ARCHITECTURE.md#private-communication)
+over isolated test paths. Experimental [groups](docs/ARCHITECTURE.md#experimental-private-group-text)
+and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) need
+private provisioning.
+
+Internal tests run the transport on in-memory links with socket creation
+blocked. The tests check [signed directory state](docs/ARCHITECTURE.md#offline-directory-trust),
+[link authentication](docs/ARCHITECTURE.md#offline-link-authentication),
+service publication and [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html).
+Fresh readers use [provider discovery](docs/ARCHITECTURE.md#discovery)
+to verify the same publication after successive hosts leave. A final
+reader checks the [replicated RSS and stylesheet](docs/ARCHITECTURE.md#public-reading).
+Separately, two clients with known routing keys exchange a text and
+receipt through a [published Tox relay](docs/ARCHITECTURE.md#paired-relay-trial).
+These workers are private experiments. Live interoperability, cold Tox
+discovery and independent network trials remain open.
 
 ## Library and application
 

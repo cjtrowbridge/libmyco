@@ -113,6 +113,7 @@ func (n *Node) commitFeed(ctx context.Context, r Record, signed, rss []byte) (Pu
 	if err != nil {
 		return Publication{}, err
 	}
+	n.publicationChanged()
 	return Publication{r, f, signed, rss, cid, styleCID, styleName, false}, nil
 }
 

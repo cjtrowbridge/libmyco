@@ -40,6 +40,7 @@ type Node struct {
 	routes          []candidate
 	chats           map[[32]byte]*chat
 	done            chan struct{}
+	publications    chan struct{}
 	once            sync.Once
 	dir             *os.File
 	err             error
@@ -79,6 +80,32 @@ func Open(ctx context.Context, cfg Config) (*Node, error) {
 	return &Node{done: make(chan struct{}), dir: dir, limit: cfg.StorageBytes}, nil
 }
 
+// WatchPublications returns a channel closed on the next committed
+// publication, revision removal or shutdown. Subscribe before reading
+// state. On wake, check Done, subscribe again and reread affected names.
+// All subscribers share a signal. No events or content are queued.
+func (n *Node) WatchPublications() <-chan struct{} {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	select {
+	case <-n.done:
+		return n.done
+	default:
+	}
+	if n.publications == nil {
+		n.publications = make(chan struct{})
+	}
+	return n.publications
+}
+
+// Caller holds n.mu. Slow readers never delay a commit.
+func (n *Node) publicationChanged() {
+	if n.publications != nil {
+		close(n.publications)
+		n.publications = nil
+	}
+}
+
 // Done closes when shutdown completes.
 func (n *Node) Done() <-chan struct{} {
 	return n.done
@@ -101,6 +128,7 @@ func (n *Node) Close() error {
 			n.err = n.dir.Close()
 		}
 		close(n.done)
+		n.publicationChanged()
 	})
 	return n.err
 }

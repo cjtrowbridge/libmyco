@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-13-16 | plans/past/2026-12-31-19-09-31_publication-notice.md | Notify headless consumers of verified publication changes | M07a M13 API-001 API-002 REP-001 TST-002 RES-002. Broadcast one lazy edge on durable publication changes, with no payload queue or extra goroutine. Recheck through public reads after slow consumption.
 2026-12-31-19-09-17 | plans/past/2026-12-31-19-05-54_published-relay.md | Pair two pinned Tox clients through one published onion relay | M03b M04c M09b M09c NET-002 NET-003 MSG-002 INT-004. Publish a dedicated one-shot relay with two locally prepared paths before accepting introductions. Bind both sides to ordered routing keys, a verified relay identity and contact grants.
 2026-12-31-19-05-39 | plans/past/2026-12-31-19-02-12_authenticated-advertisements.md | Carry authorized provider announcements on pinned onion meetings | M03b M07b M08a M08b NET-001 NET-002 PRV-002 DSC-002 REP-003. Replace direct cache insertion in the scheduled handoff with checked ADD_PROVIDER and PUT_VALUE delivery in an explicit, limited two-frame profile.
 2026-12-31-19-01-54 | plans/past/2026-12-31-18-59-16_scheduled-profile.md | Read and validate replica XML over scheduled onion meetings | M07c M08c WEB-002 WEB-004 NET-002 PRV-002. Request only the exact expected feed path or controlled style on a new authenticated meeting. Reject changed content, identity, type and withdrawal.

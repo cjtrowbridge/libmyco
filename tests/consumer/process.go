@@ -91,15 +91,28 @@ func processChecks() {
 	worker(ctx, "--test-author", writer, func(p pipe) {
 		name = string(p.read())
 		check(n.Follow(ctx, id, name))
+		wake := n.WatchPublications()
 		signed, rss := p.read(), p.read()
 		rss[0] ^= 1
 		_, err = n.ImportPublication(ctx, name, signed, rss)
 		if err == nil {
 			panic("accepted damaged RSS")
 		}
+		expectNotice(wake, false)
 		rss[0] ^= 1
-		snapshot, err := n.ImportPublication(ctx, name, signed, rss)
+		imported := make(chan error, 1)
+		go func() {
+			_, err := n.ImportPublication(ctx, name, signed, rss)
+			imported <- err
+		}()
+		select {
+		case <-ctx.Done():
+			panic("no publication wakeup")
+		case <-wake:
+		}
+		snapshot, err := n.Resolve(ctx, name)
 		check(err)
+		check(<-imported)
 		check(n.Pin(ctx, id, name, snapshot.Sequence))
 		talk(ctx, n, p, false, id, key)
 	})
