@@ -12,17 +12,17 @@ import (
 
 const chatPort = ":33445\x00"
 
-func (c *Circuit) chatStream(ctx context.Context, server bool, work func(io.ReadWriter) error) error {
+func (c *Circuit) chatStream(ctx context.Context, work func(io.ReadWriter) error) error {
 	if !c.mu.TryLock() {
 		return ErrLink
 	}
 	defer c.mu.Unlock()
-	if len(c.layers) != 4 || server && c.role != 36 || !server && c.role != 37 {
+	if len(c.layers) != 4 || c.role != 36 {
 		return ErrLink
 	}
 	c.role = 0
 	return c.once(ctx, func() error {
-		if c.openPort(server, chatPort) != nil {
+		if c.openPort(true, chatPort) != nil {
 			return ErrLink
 		}
 		return work(&shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)})
@@ -34,8 +34,8 @@ func RelayPair(ctx context.Context, a, b *Circuit, secret [32]byte, peers [2][32
 	if a == nil || b == nil || a == b {
 		return ErrLink
 	}
-	return a.chatStream(ctx, true, func(first io.ReadWriter) error {
-		return b.chatStream(ctx, true, func(second io.ReadWriter) error {
+	return a.chatStream(ctx, func(first io.ReadWriter) error {
+		return b.chatStream(ctx, func(second io.ReadWriter) error {
 			return tox.Pair([2]io.ReadWriter{first, second}, secret, peers)
 		})
 	})
@@ -43,11 +43,11 @@ func RelayPair(ctx context.Context, a, b *Circuit, secret [32]byte, peers [2][32
 
 // RelayText exchanges one handshake and six encrypted replies. The step
 // function authenticates each packet and releases only Tox relay frames.
-func (c *Circuit) RelayText(ctx context.Context, hello []byte, step func([]byte) ([]byte, error)) error {
+func (r *Route) RelayText(ctx context.Context, c *Circuit, relay [32]byte, hello []byte, step func([]byte) ([]byte, error)) error {
 	if len(hello) != 128 || step == nil {
 		return ErrLink
 	}
-	return c.chatStream(ctx, false, func(stream io.ReadWriter) error {
+	return r.client(ctx, c, chatPort, relay, func(stream *shortStream) error {
 		return relayFrames(stream, hello, step)
 	})
 }

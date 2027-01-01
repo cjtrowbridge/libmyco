@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-07-12 | plans/past/2026-12-31-17-03-07_client-streams.md | Exercise authenticated protocol clients through simulated third-party exits | M03b and M04a, NET-001 through NET-003, INT-002 and INT-004. Connect the local policy to authenticated short client transactions in isolation.
 2026-12-31-17-02-54 | plans/past/2026-12-31-17-00-14_route-scope.md | Bind local route choice to authenticated paths | M03b, NET-001 through NET-003. Isolate remote third-party TCP client eligibility and onion preference. Never provide a local exit.
 2026-12-31-16-59-30 | plans/past/2026-12-31-16-55-37_onion-chat.md | Carry private text across paired isolated onion circuits | M03a, M03b, M04a, M04c, M09b and M13. INT-002, NET-001 through NET-003 and MSG-002. Carry one authenticated message through two joined client paths.
 2026-12-31-16-55-20 | plans/past/2026-12-31-16-52-44_paired-relay.md | Authenticate a fixed Tox TCP relay pair | M03b, M04a, M04c and M09b, NET-001 through NET-003, DSC-003, INT-002. Isolate the Tox TCP relay framing and two willing peers without sockets.

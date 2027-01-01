@@ -201,3 +201,12 @@ func TestRES001StreamBounds(t *testing.T) {
 		t.Fatal("bad request")
 	}
 }
+
+// The isolated onion fixtures already pin their period subcredential.
+func (c *Circuit) RequestBlock(ctx context.Context, peer BlockPeer, request []byte) ([]byte, error) {
+	route, err := plan(LocalPeer{Key: peer.Expected, Onion: c.onion, Pinned: true}, blockPort)
+	if err != nil {
+		return nil, err
+	}
+	return route.RequestBlock(ctx, c, peer, request)
+}

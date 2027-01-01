@@ -101,7 +101,8 @@ func TestMSG002OnionChat(t *testing.T) {
 					first, err := h.StartRelay(ctx, pin, []string{text, ""}[i])
 					if err == nil {
 						step := 0
-						err = clients[i].RelayText(ctx, first, func(raw []byte) ([]byte, error) {
+						route, _ := plan(LocalPeer{Key: pin, Onion: clients[i].onion, Pinned: true}, chatPort)
+						err = route.RelayText(ctx, clients[i], pin, first, func(raw []byte) ([]byte, error) {
 							step++
 							if mode == "tamper" && i == 0 && step == 4 {
 								raw[4] ^= 1
@@ -134,14 +135,14 @@ func TestMSG002OnionChat(t *testing.T) {
 func TestNET002ChatStream(t *testing.T) {
 	ctx := t.Context()
 	var c Circuit
-	if c.openPort(true, "example.org:33445\x00") != ErrLink || c.RelayText(ctx, nil, nil) != ErrLink || RelayPair(ctx, &c, &c, [32]byte{}, [2][32]byte{}) != ErrLink {
+	if c.openPort(true, "example.org:33445\x00") != ErrLink || new(Route).RelayText(ctx, &c, [32]byte{}, nil, nil) != ErrLink || RelayPair(ctx, &c, &c, [32]byte{}, [2][32]byte{}) != ErrLink {
 		t.Fatal("unsafe target")
 	}
-	if c.chatStream(ctx, false, nil) != ErrLink {
+	if c.chatStream(ctx, nil) != ErrLink {
 		t.Fatal("unjoined")
 	}
 	c.mu.Lock()
-	if c.chatStream(ctx, true, nil) != ErrLink {
+	if c.chatStream(ctx, nil) != ErrLink {
 		t.Fatal("busy")
 	}
 	c.mu.Unlock()
@@ -149,7 +150,7 @@ func TestNET002ChatStream(t *testing.T) {
 	go func() {
 		sendRelay(client.link.conn, client.id, client.layers, 1, 1, []byte("127.0.0.1:33445\x00"))
 	}()
-	if server.chatStream(ctx, true, nil) != ErrLink {
+	if server.chatStream(ctx, nil) != ErrLink {
 		t.Fatal("accepted address")
 	}
 }

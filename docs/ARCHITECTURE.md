@@ -255,8 +255,8 @@ no dialing authority.
 method (33–38). The [microdescriptor profile](https://spec.torproject.org/dir-spec/computing-microdescriptors.html)
 requires unpadded, nonzero 32-byte ntor and Ed25519 fields. Exclude
 `NoEdConsensus` entries. Verify optional RSA identity digests, retain
-sorted family identifiers and discard obsolete TAP material and port
-summaries after structural checks. Cap families at 512 entries of 256
+sorted family identifiers and derive two IPv4 client port hints. Discard
+obsolete TAP material and IPv6 port summaries after structural checks. Cap families at 512 entries of 256
 bytes each, identity types at 16 and lines at 16 KiB. This local subset
 can reject other valid descriptors. Identity possession still requires
 the link and circuit handshakes. `GuardFlags` checks the preliminary
@@ -473,6 +473,18 @@ including TCP 4001 for IPFS or 33445 for Tox. These conservative client
 restrictions are experimental. Port summaries estimate eligibility.
 They cannot guarantee that a third-party relay will accept a destination.
 No public destination is derived from an inbound operation.
+
+An isolated compatibility attempt uses a dedicated three-hop circuit.
+When a name is provisioned, request [remote resolution](https://spec.torproject.org/tor-spec/remote-hostname-lookup.html)
+on stream 3 and require exactly one answer matching the pinned IPv4
+address. Only then request the numeric address on stream 1 using
+[Tor stream setup](https://spec.torproject.org/tor-spec/opening-streams.html).
+Require the full eight-byte IPv4 CONNECTED reply with a matching address
+before sending protocol bytes. This rejects some legal Tor replies.
+Authenticate the pinned IPFS device or Tox relay independently of the
+address. No redirects or automatic retries. The initiating client can
+retry on a fresh circuit with the same plan. Service circuits cannot
+run the compatibility client.
 
 Using an exit can expose destinations and unprotected data to its operator.
 Public peers may correlate identifiers, lookups and timing. Keep peer

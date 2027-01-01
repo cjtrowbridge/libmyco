@@ -36,3 +36,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `chat_test.go`: Check the inner and outer Tox handshakes, receipt, tampering and wrong destination on isolated circuits.
 - `route.go`: Pin an initiating protocol client to one onion or eligible third-party TCP circuit across attempts.
 - `route_test.go`: Check policy, onion pinning, denied destinations, retry limits, expiry and operation roles.
+- `client.go`: Require a dedicated circuit and pinned destination before starting an authenticated client protocol.
+- `client_test.go`: Simulate third-party stream replies for IPFS and Tox under a signed directory with no sockets.

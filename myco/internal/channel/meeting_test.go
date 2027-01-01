@@ -90,7 +90,13 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 			t.Error("terminal", err)
 		}
 	})
-	circuit, err := build(ctx, local, hops)
+	var circuit *Circuit
+	var err error
+	if last.hop.IPFSClient || last.hop.ToxClient {
+		circuit, err = Build(ctx, local, signedPath(t, hops))
+	} else {
+		circuit, err = build(ctx, local, hops)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

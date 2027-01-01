@@ -18,4 +18,4 @@
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.
 - [?] M12b. Single encrypted packet and receipt verified offline. Secure provisioning and live trials pending.
 - [?] M13. Offline public operations checked across processes. Repeat after M08b and M09b have live transports.
-- [?] M03b. Socket-denied tests pass. Isolated route policy and retry bounds pass. Verify protocol transactions, outages and runtime isolation before any public traffic. Never enable local exit operation.
+- [?] M03b. Socket-denied tests pass. Isolated route policy and retry bounds pass. IPFS and Tox transactions pass through simulated third-party paths. Verify outages and runtime isolation before any public traffic. Never enable local exit operation.

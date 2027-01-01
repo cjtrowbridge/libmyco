@@ -347,6 +347,11 @@ redirects, incorrect stream, replay and cell bounds. Repeat under syscall denial
 flags, both protocol ports, address classification, circuit role, peer
 key, cancellation, failed onion pinning and retry exhaustion.
 
+[Third-party stream fixtures](../journal/client-streams.md) use signed
+synthetic paths. Observe the exact resolution and stream requests.
+Change the reply address, refuse a port, omit confirmation data and
+exercise both protocol clients independently with network access denied.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled
