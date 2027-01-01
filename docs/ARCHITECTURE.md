@@ -883,7 +883,7 @@ shutdown clear the active entry. No publishing credential, IPFS state or
 network is necessary. One file per identity stores the secret, four-byte
 nospam value and at most 256 decisions under authenticated encryption.
 The filename reveals the public key and length can reveal contact count.
-The maximum protected record is 8,512 bytes outside the public content
+The maximum protected record is 8,616 bytes including the optional delayed delivery grant outside the public content
 budget. There is no protection against whole-directory rollback.
 
 Use `Contact` and `SetContact` with the owner ID and an independently
@@ -989,6 +989,38 @@ must call `Leave` and form a new group with fresh sessions and invitation.
 An isolated participant may continue using the old roster until informed.
 Removal protects new group traffic only. It cannot erase old copies or
 prevent redistribution by current members.
+
+### Experimental delayed text
+
+For a single approved sender, `GrantMail` generates a random 32-byte
+secret for at most 24 hours. Pass it privately to that sender before
+disconnecting. The trial assumes secure provisioning. It does not use a
+public key as a password or implement a Tox mailbox standard. One grant
+per receiving identity, replaced on renewal. Revoke with zero time.
+Removing approval clears it. The local encrypted contact record grows by
+104 bytes for the peer, secret, accepted packet digest and deadline.
+
+`SealMail` uses the same standard random-nonce AES-GCM implementation as
+local protection with the independent grant key. Associated data binds
+the purpose and ordered endpoint keys. Keep the exact packet for retries.
+Never give the secret to the volunteer. The volunteer explicitly calls
+`HoldMail` for one opaque packet of at most 1,400 bytes per node, in memory
+for at most 24 hours. Repeated deposits do not extend the deadline.
+`HeldMail` copies or discards it. Expiry is enforced at access and the
+slot is released on the next operation on it or shutdown. The volunteer
+host authorizes deposit and pickup. It can observe length and timing,
+drop, delay or copy ciphertext. There is no forwarding or durability
+guarantee. Both deadlines assume trustworthy local clocks.
+
+`ReceiveMail` authenticates, checks approval and records one digest
+before returning text. Replays of the accepted packet return only a
+receipt. A crash after recording can lose display. Storage rollback
+can undo suppression. `MailAccepted` verifies an authenticated empty
+message bound to the receipt purpose and exact packet digest. This
+distinguishes endpoint acceptance from volunteer storage, assuming
+honest endpoints. Either secret holder could produce it. It proves
+neither human reading nor delivery to a third party. Expiry denies
+access through the API without guaranteeing physical erasure.
 
 ### Compatibility
 

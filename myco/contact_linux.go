@@ -79,6 +79,10 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 	defer clear(pending.secret[:])
 	defer clear(pending.local[:])
 	pending.contacts = next
+	pending.grant = c.grant
+	if pending.grant.peer == key {
+		pending.grant = grant{}
+	}
 	err = n.replaceLocal(ctx, chatFile(id), pending.seal(id))
 	if err != nil {
 		n.dropChat(id)
@@ -86,5 +90,6 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 	}
 	c.endSession(key)
 	c.contacts = next
+	c.grant = pending.grant
 	return nil
 }

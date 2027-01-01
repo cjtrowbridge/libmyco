@@ -51,3 +51,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `clip_test.go`: Check recording limits, format mutation, playback integrity and malformed transfer rejection.
 - `group_linux.go`: Bind a fixed private roster to confirmed Tox sessions and queue ordered text.
 - `group_test.go`: Verify group consent, backpressure, removal and stale packet rejection.
+- `mail_linux.go`: Enforce one-use delayed message grants, receipts and voluntary memory storage.
+- `mail_test.go`: Verify delayed receipt, revocation, interrupted acceptance and volunteer limits.

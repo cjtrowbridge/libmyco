@@ -584,6 +584,9 @@ to synthetic clips, format rejection and independent decoding.
 The [four-member trial](../journal/private-group.md) uses separate stores,
 removes a partitioned participant and requires fresh sessions for rejoin.
 
+The [mail trial](../journal/private-mail.md) tests one-use authorization,
+separate node lifetimes, withdrawal and receipt recovery after restart.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

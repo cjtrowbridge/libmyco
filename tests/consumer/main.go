@@ -11,6 +11,7 @@ import (
 func main() {
 	contacts()
 	groups()
+	delayed()
 	directoryCheckpoint()
 	publications()
 	replicas()

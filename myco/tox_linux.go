@@ -15,9 +15,10 @@ import (
 var ErrContact = errors.New("myco: invalid or unauthorized contact")
 
 const maxContacts = 256
-const chatSize = 36 + maxContacts*33
+const chatSize = 36 + maxContacts*33 + grantSize
 
 type chat struct {
+	grant         grant
 	dht           [32]byte
 	sessions      map[[32]byte]*session
 	secret, local [32]byte
@@ -60,13 +61,14 @@ func chatFile(key [32]byte) string {
 }
 
 func (c *chat) seal(id [32]byte) []byte {
-	plain := make([]byte, 0, 36+33*len(c.contacts))
+	plain := make([]byte, 0, 36+33*len(c.contacts)+grantSize)
 	plain = append(plain, c.secret[:]...)
 	plain = append(plain, c.nospam[:]...)
 	for key, decision := range c.contacts {
 		plain = append(plain, key[:]...)
 		plain = append(plain, byte(decision))
 	}
+	plain = c.grant.appendTo(plain)
 	defer clear(plain)
 	aead, _ := protection(c.local[:])
 	return aead.Seal(nil, nil, plain, []byte(chatFile(id)))
@@ -75,6 +77,7 @@ func (c *chat) seal(id [32]byte) []byte {
 func (n *Node) dropChat(id [32]byte) {
 	c := n.chats[id]
 	if c != nil {
+		c.grant = grant{}
 		clear(c.secret[:])
 		clear(c.local[:])
 		clear(c.dht[:])
@@ -159,7 +162,7 @@ func (n *Node) LoadToxIdentity(ctx context.Context, address string, local []byte
 		return ErrCredentials
 	}
 	defer clear(plain)
-	if len(plain) < 36 || (len(plain)-36)%33 != 0 {
+	if len(plain) < 36 {
 		return ErrCredentials
 	}
 	private, _ := ecdh.X25519().NewPrivateKey(plain[:32])
@@ -168,7 +171,11 @@ func (n *Node) LoadToxIdentity(ctx context.Context, address string, local []byte
 		return ErrCredentials
 	}
 	contacts := make(map[[32]byte]ContactState)
-	for tail := plain[36:]; len(tail) > 0; tail = tail[33:] {
+	g, entries, err := parseGrant(plain[36:])
+	if err != nil {
+		return err
+	}
+	for tail := entries; len(tail) > 0; tail = tail[33:] {
 		key := [32]byte(tail)
 		state := ContactState(tail[32])
 		if contacts[key] != Unknown || key == id || state != Approved && state != Blocked {
@@ -176,11 +183,14 @@ func (n *Node) LoadToxIdentity(ctx context.Context, address string, local []byte
 		}
 		contacts[key] = state
 	}
+	if g.until != 0 && contacts[g.peer] != Approved {
+		return ErrCredentials
+	}
 	err = ctx.Err()
 	if err != nil {
 		return err
 	}
-	n.activateChat(id, &chat{secret: [32]byte(plain), local: [32]byte(local), nospam: nospam, contacts: contacts})
+	n.activateChat(id, &chat{secret: [32]byte(plain), local: [32]byte(local), nospam: nospam, contacts: contacts, grant: g})
 	return nil
 }
 
