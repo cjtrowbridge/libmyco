@@ -21,6 +21,7 @@ func main() {
 	directoryCheckpoint()
 	publications()
 	replicas()
+	withdrawal()
 	blocks()
 	credentials()
 	node, err := myco.Open(context.Background(), myco.Config{})

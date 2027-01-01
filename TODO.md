@@ -7,9 +7,10 @@
 - [x] M05a. Store and verify offline raw CIDv1 blocks.
 - [x] M06a and M06c. Verify local signed feed generation and XSLT.
 - [?] M05b. Short verified block transfer passes in isolation. Limited multistream-select and Yamux negotiation pass. Independent and live verification pending.
-- [?] M06b. Import revisions and retain archives offline. Authenticated terminal queries pass in isolation. Iterative and live lookup pending.
+- [?] M06b. Import revisions and retain archives offline. Authenticated terminal queries pass in isolation. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota and consent tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08a, M08b and M08c. Four stores and two routing caches verified offline. Live lookup pending.
+- [?] M08d. Iterative lookup after starter withdrawal passes in isolation. Live joins, independent operators and churn evidence pending.
 - [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Transfers bound to signed replicas. Scheduling and independent verification pending.
 - [?] M04a. Isolated libp2p TLS proofs verified. Mutual device authentication required in the block trial. A private text crossed two synthetic onion paths. NAT pending.
 - [?] M04b and M04c. Offline RSS introductions verified. A fixed Tox pair can exchange bounded frames on existing pipes. Native discovery and integration pending.

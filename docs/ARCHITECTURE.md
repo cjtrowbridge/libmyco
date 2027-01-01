@@ -592,12 +592,35 @@ A successful connection authenticates a routing peer. Still verify
 the publisher signature and separately authenticate the advertised
 device when fetching a replica. No referral can trigger a dial.
 
-The consumer simulates known authenticated senders and exact delivery to
-device/address pairs. It starts with independent routing caches, never
-a provider supplied to the reader. No claim of a live DHT, iterative
-closest-peer traversal, quorum, automatic address propagation or proof
-of availability from a listing. Querying a routing server exposes interest
-in a name or object. Keep the terminal trial independent of Tox and HTTP.
+### Bounded native IPFS lookup
+
+`SetRoutingPeers` replaces the routing node's explicitly public native
+introductions. These are independent of HTTP hints, Tox, subscribers
+and providers. On a cache miss, respond only to the two supported key
+shapes. Return up to 20 unexpired IPFS onion peers on virtual port 4001
+as [Kademlia closer peers](https://specs.ipfs.tech/routing/kad-dht/).
+Order by XOR distance between SHA-256 of the binary Peer ID and SHA-256
+of the requested key. A referral can help locate another router but
+cannot authorize publication, contact, public TCP use or an address change.
+
+Call `StartLookup` with the trusted publisher name and up to 32 independent
+introductions. Call `Next` with a zero provider and nil reply, then match
+each pending onion and device identity through the authenticated transport.
+Pass the selected endpoint and reply, or nil bytes after failure. This is
+an isolated packet API. It never opens a socket. No private key is
+required to validate the result. Each request discloses the lookup key
+to the queried router. Never forward a request on someone else's behalf.
+
+Stop after a minute. Query at most 20 distinct peers serially per phase
+from a shared maximum of 64 candidates. Ignore malformed replies and
+repeated contacts. Keep the highest valid signed revision observed,
+stop on observed same-sequence conflicts and ask for providers of that
+root. Return up to 20 hints with the signed record. A nil request means
+the lookup finished. Verify fetched blocks and import through the normal
+rollback checks. Neither availability nor global freshness follows.
+The consumer simulates authenticated delivery and an updated publication
+after starter withdrawal. It does not prove independent operators,
+live joins, automatic routing-table growth, quorum or sustained operation.
 
 ## Active participation
 

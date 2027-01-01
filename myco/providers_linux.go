@@ -157,7 +157,7 @@ func (n *Node) RoutingReply(ctx context.Context, request []byte) ([]byte, error)
 		}
 	}
 	if len(answer) == 0 {
-		return nil, ErrUnavailable
+		return n.referrals(msg, key, time.Now().Unix())
 	}
 	return framed(append(bytes.Clone(msg), answer...)), nil
 }

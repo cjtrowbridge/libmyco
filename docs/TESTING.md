@@ -453,6 +453,12 @@ still work. Record exposure if both protocols share one published host.
 
 ## Critical mass trials
 
+The [IPFS withdrawal simulation](../journal/iterative-routing.md) removes
+a starter, creates a new signed revision and shuts down its publisher.
+The compiled consumer exercises a returning reader and a fresh one
+through an independently supplied replacement. The single-host
+simulation does not satisfy the independent trial below.
+
 Define critical mass operationally for **each** DHT. Before testing record
 the versions and transport profile, observation interval, repetitions, target
 join and lookup success rates, maximum tail latency and recovery time,

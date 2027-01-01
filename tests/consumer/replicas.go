@@ -142,6 +142,11 @@ func retrieve(ctx context.Context, receiver, router *myco.Node, name string, con
 	if source == nil {
 		panic("unknown peer")
 	}
+	return fetchPublication(ctx, receiver, source, record, signed)
+}
+
+func fetchPublication(ctx context.Context, receiver, source *myco.Node, record myco.Record, signed []byte) myco.Publication {
+	name := record.Name
 	fetch := func(id string) []byte {
 		request, err := myco.BlockRequest(id)
 		check(err)

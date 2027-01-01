@@ -12,3 +12,4 @@
 - `group.go`: Exercise four-party private text, departure and fresh rejoin.
 - `mail.go`: Check delayed text and duplicate handling across separate node lifetimes.
 - `process.go`: Check signed updates and encrypted text between independent processes, then reopen offline.
+- `withdrawal.go`: Resolve and retrieve a new publication through native referrals after starter and publisher departure.

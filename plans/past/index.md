@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-18-35 | plans/past/2026-12-31-17-14-22_iterative-routing.md | Follow bounded onion-only Kademlia referrals | M04b, M08a, M08d and M13. DSC-002, DSC-004, RES-001, PUB-002 and SEC-002. Test starting contact withdrawal without a public destination or automatic dial.
 2026-12-31-17-14-01 | plans/past/2026-12-31-17-12-11_onion-routing.md | Carry IPNS and provider requests on authenticated onion paths | M05b, M08a, M08b and M08c. DSC-002, SEC-002 and RES-001. Verify isolated terminal lookup after a publisher departs.
 2026-12-31-17-11-34 | plans/past/2026-12-31-17-09-23_stream-negotiation.md | Negotiate secured IPFS application streams | M04a, M05b and M08a, SEC-001, INT-001, STO-002 and RES-001. Replace assumed agreement with a bounded native multistream-select and Yamux profile.
 2026-12-31-17-08-37 | plans/past/2026-12-31-17-07-27_socket-gate.md | Run the offline acceptance suite with sockets denied | M03b and M13, NET-001 through NET-003 and TST-002. Make the previous Linux seccomp isolation reproducible in the host pipeline only.

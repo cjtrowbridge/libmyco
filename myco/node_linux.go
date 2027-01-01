@@ -28,6 +28,7 @@ type Node struct {
 	active        map[AccountID]*signer
 	introductions []Introduction
 	providers     []listing
+	routes        []candidate
 	chats         map[[32]byte]*chat
 	done          chan struct{}
 	once          sync.Once
@@ -81,6 +82,7 @@ func (n *Node) Close() error {
 		defer n.mu.Unlock()
 		n.introductions = nil
 		n.providers = nil
+		n.routes = nil
 		n.mail = heldMail{}
 		for id := range n.chats {
 			n.dropChat(id)

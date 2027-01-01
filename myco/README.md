@@ -55,3 +55,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `mail_test.go`: Verify delayed receipt, revocation, interrupted acceptance and volunteer limits.
 - `relay_linux.go`: Bind one private text and its acknowledgment to a pinned Tox TCP relay.
 - `relay_test.go`: Check pinning, revocation, relay failure and missing confirmation.
+- `search_linux.go`: Follow native onion referrals in bounded IPNS and provider lookup phases.
+- `search_test.go`: Exercise referral expiry, malicious answers, version conflicts, ordering and work limits.
