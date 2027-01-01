@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-55-38 | plans/past/2026-12-31-19-53-49_offline-symbols.md | Check the compiled offline consumer before execution | M03b and M13. Check the offline binary for known dialing, listening, DNS and proxy functions under NET-001, NET-002 and API-002.
 2026-12-31-19-53-35 | plans/past/2026-12-31-19-50-30_reader-footprint.md | Keep the XML service independent of HTTP clients | M03b, M07c and M13. Verify WEB-002, NET-002 and RES-001 by removing unused client machinery from the restricted service.
 2026-12-31-19-49-50 | plans/past/2026-12-31-19-44-17_relay-clips.md | Verify multi-chunk recordings inside the existing relay cell limits | M10b M11a M11b M13 MSG-004 AV-001 AV-002 RES-001. Keep every short route within 49 cells per direction. Select a fixed local packet budget up to fourteen chunks and require an authenticated receipt before each subsequent chunk.
 2026-12-31-19-43-12 | plans/past/2026-12-31-19-39-05_relay-decision.md | Expose one-chunk relay offers and decisions to the headless consumer | M10b M13 API-002 MSG-004 RES-001. Let a host explicitly accept or decline an authenticated relay offer. Exercise real packet methods and preserve direct and relay session separation.

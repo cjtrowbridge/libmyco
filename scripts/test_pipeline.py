@@ -111,7 +111,8 @@ class CoverageTests(unittest.TestCase):
             folder = Path(root)
             (folder / "pipeline.yaml").write_text("test: [go, test, ./myco/...]\ncompile: [build]\n")
             with patch.object(pipeline, "Path", side_effect=lambda name: folder / name):
-                with patch.object(pipeline, "check_coverage", return_value=True):
+                with (patch.object(pipeline, "check_coverage", return_value=True),
+                      patch.object(pipeline, "offline_symbols", return_value=True)):
                     with patch.object(pipeline.subprocess, "call", side_effect=[0] * 10 + [1]) as run:
                         with patch.dict(pipeline.os.environ), patch("builtins.print"):
                             self.assertEqual(pipeline.main(), 1)
@@ -122,6 +123,41 @@ class CoverageTests(unittest.TestCase):
                 self.assertTrue(arg.startswith("-exec="))
                 self.assertEqual(pipeline.shlex.split(arg[6:]), commands[1][:-1])
             self.assertEqual(commands[-1], commands[1][:-1] + ["artifacts/consumer"])
+
+
+class OfflineSymbolTests(unittest.TestCase):
+    def test_inventory(self):
+        base = f"  101 T main.main\n  102 T {pipeline.PUBLIC}.Open\n"
+        events = []
+
+        def scan(data):
+            with patch.object(pipeline.subprocess, "check_output", return_value=data):
+                return pipeline.offline_symbols("consumer", lambda *e: events.append(e))
+
+        self.assertTrue(scan(base + "  103 T net.Pipe\n"))
+        for bad in ("", "101 T main.main", base.replace(" T ", " D ")):
+            with self.assertRaises(ValueError):
+                scan(bad)
+        for name in ("net.(*Dialer).DialContext", "net.(*Resolver).lookupIP",
+                     "net/http.ProxyFromEnvironment", "net.ListenTCP", "syscall.socket",
+                     "net.(*ListenConfig).ListenPacket", "syscall.Connect"):
+            self.assertFalse(scan(base + "  103 t " + name))
+            self.assertEqual(events[-1], ("Unexpected network function", name))
+
+    def test_stop_before_consumer(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root)
+            (folder / "pipeline.yaml").write_text("test: [go, test]\ncompile: [build]\n")
+            with (patch.object(pipeline, "Path", side_effect=lambda name: folder / name),
+                  patch.object(pipeline, "check_coverage", return_value=True),
+                  patch.object(pipeline, "offline_symbols", return_value=False),
+                  patch.object(pipeline.subprocess, "call", return_value=0) as run,
+                  patch.dict(pipeline.os.environ), patch("builtins.print")):
+                self.assertEqual(pipeline.main(), 1)
+            self.assertEqual(run.call_args.args[0], ["build"])
+            report = next(folder.glob("reports/*/run.md")).read_text()
+            self.assertIn("Offline consumer symbols — failed", report)
+            self.assertNotIn("External consumer", report)
 
 
 class ConsumerCoverageTests(unittest.TestCase):

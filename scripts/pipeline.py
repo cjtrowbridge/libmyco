@@ -114,6 +114,26 @@ def probe_consumer(report, offline, record):
     return check_exports(reference, observed, record)
 
 
+def offline_symbols(binary, record):
+    """Check the unstripped offline profile. Keep syscall denial independent."""
+    listing = subprocess.check_output(["go", "tool", "nm", binary], text=True)
+    names = set()
+    for line in listing.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[1] in ("T", "t"):
+            names.add(parts[2])
+    if not {"main.main", PUBLIC + ".Open"} <= names:
+        raise ValueError("Missing consumer or library text symbols")
+    blocked = ("net/http.", "net.Dial", "net.Listen", "net.(*Dialer).Dial",
+               "net.(*ListenConfig).Listen", "net.(*Resolver).lookup", "net.Lookup",
+               "net.socket", "syscall.socket", "syscall.Socket", "syscall.Connect",
+               "syscall.Listen", "syscall.Bind", "syscall.Accept")
+    found = sorted(name for name in names if name.startswith(blocked))
+    for name in found:
+        record("Unexpected network function", name)
+    return not found
+
+
 def main():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     report = Path("reports") / stamp
@@ -172,6 +192,13 @@ def main():
             if stage == "Tests":
                 stage = "Statement coverage"
                 if not check_coverage(report / "coverage.out", record):
+                    record(stage, "failed")
+                    return 1
+                record(stage, "passed")
+            if stage == "Compile":
+                stage = "Offline consumer symbols"
+                record(stage, "running")
+                if not offline_symbols("artifacts/consumer", record):
                     record(stage, "failed")
                     return 1
                 record(stage, "passed")

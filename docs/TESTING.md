@@ -302,6 +302,14 @@ available, including pending packet cancellation and route revalidation.
 
 The [offline launcher](../scripts/offline.py) uses host libseccomp
 and [Linux seccomp](https://man7.org/linux/man-pages/man2/seccomp.2.html).
+Before the ordinary offline consumer runs, the [compiled inventory](../journal/offline-symbols.md)
+checks `go tool nm` output for Go HTTP, dialer, resolver, listener and
+socket function prefixes. Missing main or library entry points fail the
+check. Inspect unexpected functions before changing the offline profile.
+This check covers the unstripped consumer built by bootstrap. Dead code
+elimination, inlining, direct system calls and other builds limit its
+scope. Keep the independent runtime filter and destination audit.
+
 After source governance, the [socket gate](../journal/socket-gate.md)
 requires an ordinary pipe to succeed and socket and socketpair calls
 to terminate their subprocesses with SIGSYS. The filter is loaded before
