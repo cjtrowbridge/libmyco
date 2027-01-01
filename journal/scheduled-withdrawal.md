@@ -1,0 +1,7 @@
+# Scheduled relay withdrawal
+
+M04c M09b M09c MSG-001 MSG-002 DSC-004 NET-002. TestDSC004ScheduledWithdrawal used five isolated stores. After a maximum-length acknowledged text the starter closed. A second scheduled XML service returned a replacement Tox listing through /peers. The reader compared it with an independent onion and relay pin. The listing host also closed. The new relay then carried an acknowledged reverse text. Each attempt used a distinct random text prefix, two ordered clients with prearranged DHT keys, twenty host guard streams and six client streams. All transports used synthetic relays under socket denial.
+
+Lock and reload preserved authorization and changed the first contact's DHT key. An absent key failed before opening a session. A stale one failed through the replacement with no receipt or text. Supplying the fresh key independently restored delivery. Three authorized exchanges succeeded and the stale exchange failed as required. No IPFS identity was provisioned. This does not establish cold key discovery, live availability, independent operators or interoperability.
+
+Linux amd64 bootstrap 20270101T032119.610399Z passed including vet, race, eleven Python controls, 94/94 exports and filtered consumer. Extra race repetitions and the minimum Go suite passed. Library 5875/5954 (98.67%), combined 6257/6363 (98.33%). No production changes. Consumer 7,400,377 bytes.

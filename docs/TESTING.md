@@ -688,6 +688,16 @@ that loses the peer routing key. Provisioning a fresh key counts only
 as a positive control. Require discovery without that assistance for a
 successful fresh join.
 
+Run `TestDSC004ScheduledWithdrawal` with a new maximum-length text for
+each attempt. Require an acknowledged starter exchange, close its store,
+verify the published replacement listing against an independent pin and
+close the listing host. Reverse sender and receiver through the replacement.
+Lock and reload the original sender, reject a missing key before opening a
+session and a stale one during registration. Require both sides to report
+failure without delivery. Repeat with the independently supplied current
+key. Keep all four relay attempts and the listing on scheduled isolated
+services. No IPFS identities are needed.
+
 Define critical mass operationally for **each** DHT. Before testing record
 the versions and transport profile, observation interval, repetitions, target
 join and lookup success rates, maximum tail latency and recovery time,

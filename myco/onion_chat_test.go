@@ -3,6 +3,7 @@
 package myco
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -29,14 +30,37 @@ func publishedRelay(t *testing.T, mode string) {
 	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
 	defer cancel()
 	lab := torlab.New(t)
-	host := testNode(t, t.TempDir())
+	host := newTrialRelay(t, ctx, lab)
 	x, y, a, b := sessionPair(t)
-	hostDocs := trialDirectory(t, ctx, lab, host)
 	left := trialDirectory(t, ctx, lab, x.node)
 	right := trialDirectory(t, ctx, lab, y.node)
+	host.exchange(t, ctx, lab, mode, x, y, a, b, left, right)
+}
+
+type trialRelay struct {
+	node   *Node
+	docs   map[[32]byte][]byte
+	local  []byte
+	secret [32]byte
+	pin    Introduction
+}
+
+func newTrialRelay(t *testing.T, ctx context.Context, lab *torlab.Lab) trialRelay {
+	t.Helper()
+	host := testNode(t, t.TempDir())
+	docs := trialDirectory(t, ctx, lab, host)
 	local := randomKey()
 	address, err := host.CreateOnionIdentity(ctx, local)
 	requireOK(t, err)
+	secret := [32]byte(randomKey())
+	pin := Introduction{"tox", address, 33445, fmt.Sprintf("%X", public(secret)), time.Now().Unix() + 120}
+	return trialRelay{host, docs, local, secret, pin}
+}
+
+func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab, mode string, x, y *ToxSession, a, b string, left, right map[[32]byte][]byte) {
+	t.Helper()
+	host, relay := r.node, r.pin
+	local := bytes.Clone(r.local)
 	first, err := x.node.ToxDHTKey(ctx, a)
 	requireOK(t, err)
 	second, err := y.node.ToxDHTKey(ctx, b)
@@ -45,8 +69,6 @@ func publishedRelay(t *testing.T, mode string) {
 	if mode == "wrong-peer" {
 		peers[0] = public([32]byte(randomKey()))
 	}
-	secret := [32]byte(randomKey())
-	relay := Introduction{"tox", address, 33445, fmt.Sprintf("%X", public(secret)), time.Now().Unix() + 120}
 	if mode == "wrong-relay" {
 		relay.Identity = fmt.Sprintf("%X", public([32]byte(randomKey())))
 	}
@@ -54,7 +76,7 @@ func publishedRelay(t *testing.T, mode string) {
 		return local, nil
 	}
 	run := func(open torlink.GuardStream) error {
-		err := host.runRelay(ctx, unlock, hostDocs, open, secret, peers)
+		err := host.runRelay(ctx, unlock, r.docs, open, r.secret, peers)
 		if mode != "text" {
 			if err == nil {
 				return ErrSession
@@ -67,7 +89,8 @@ func publishedRelay(t *testing.T, mode string) {
 		if [32]byte(local) != [32]byte{} {
 			t.Fatal("service key retained")
 		}
-		text := strings.Repeat("z", MaxText)
+		prefix := fmt.Sprintf("%x", randomKey())
+		text := prefix + strings.Repeat("z", MaxText-len(prefix))
 		type outcome struct {
 			event RelayEvent
 			err   error
@@ -104,7 +127,7 @@ func publishedRelay(t *testing.T, mode string) {
 			t.Fatal("unauthorized receipt", err, sent.err)
 		}
 	}
-	scheduledTrial(t, ctx, lab, nil, address, 2, run, use)
+	scheduledTrial(t, ctx, lab, nil, relay.Onion, 2, run, use)
 	for _, n := range []*Node{host, x.node, y.node} {
 		_, err = n.IPFSPeerID(ctx, randomKey())
 		if !errors.Is(err, os.ErrNotExist) {

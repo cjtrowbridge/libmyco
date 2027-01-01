@@ -1362,6 +1362,11 @@ the contact. Both parties still need current peer DHT keys for mutual
 registration. Locking and reloading rotates the local routing key. Keep
 a stale route unavailable until a fresh key is authenticated independently.
 Never substitute the long-term key or disclose a contact list via /peers.
+The [scheduled withdrawal trial](../journal/scheduled-withdrawal.md)
+checks a replacement listing against a local pin before another relay
+attempt. Losing both the initial relay and the listing host leaves two
+separate questions. Can the participants authenticate a replacement
+relay, and do they still know one another's current routing keys?
 
 ### Isolated delivery
 

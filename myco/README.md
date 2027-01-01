@@ -83,6 +83,7 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `relay_linux.go`: Bind one private text and its acknowledgment to a pinned Tox TCP relay.
 - `onion_chat_linux.go`: Publish a bounded paired relay and consume approved sessions on pinned onion paths.
 - `onion_chat_test.go`: Test ordered Tox delivery over a published relay with no IPFS identity.
+- `withdrawal_test.go`: Replace a scheduled relay, reject stale routing credentials and verify recovery with a fresh peer key.
 - `relay_test.go`: Check pinning, revocation, relay failure and missing confirmation.
 - `search_linux.go`: Follow native onion referrals in bounded IPNS and provider lookup phases.
 - `search_test.go`: Exercise referral expiry, malicious answers, version conflicts, ordering and work limits.
