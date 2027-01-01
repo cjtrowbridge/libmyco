@@ -50,7 +50,17 @@ func replicas() {
 		}
 		sent, err := source.SharedPublication(ctx, name)
 		check(err)
-		_, err = receiver.ImportPublication(ctx, name, sent.Signed, sent.RSS)
+		request, err := myco.BlockRequest(sent.FeedCID)
+		check(err)
+		frame, err := source.BlockReply(ctx, name, request)
+		check(err)
+		if receiver.ImportBlockReply(ctx, sent.FeedCID, frame[:len(frame)-1]) != myco.ErrBlock {
+			panic("accepted short response")
+		}
+		check(receiver.ImportBlockReply(ctx, sent.FeedCID, frame))
+		rss, err := receiver.Block(ctx, sent.FeedCID)
+		check(err)
+		_, err = receiver.ImportPublication(ctx, name, sent.Signed, rss)
 		check(err)
 		check(source.Close())
 		_, err = source.SharedPublication(ctx, name)

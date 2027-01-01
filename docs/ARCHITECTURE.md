@@ -660,6 +660,24 @@ Never put unencrypted private messages or secrets there. A successful
 write confers no serving permission. No network fetch, provider record,
 chunking or automatic deletion is implied. The local storage allowance applies.
 
+### Single block exchange
+
+`BlockRequest(cid)` emits one 45-byte [Bitswap](https://specs.ipfs.tech/bitswap-protocol/)
+wantlist frame for the supported CID profile, priority one and default Block
+request. `BlockReply(ctx, name, request)` scopes it to a locally chosen
+approved revision. Only the root, feed and style qualify. Return one
+length-prefixed payload with CID prefix and bytes. `ImportBlockReply` takes
+the independently expected CID, requires an exact frame and delegates digest
+verification and atomic storage to `ImportBlock`.
+
+An isolated trial uses a separate joined circuit with an empty address
+and virtual port 4001. One request cell, at most 20 KiB of framed response,
+49 data cells and 15 seconds. Drop partial state and retry from the beginning
+with a fresh circuit. No local socket or Internet destination. This tests a
+subset of the 1.2 message encoding over a Myco trial stream. Native libp2p
+identity verification, stream negotiation, full Bitswap behavior, larger
+transfers and public compatibility remain open.
+
 ## Publication flow
 
 ### Implemented offline profile

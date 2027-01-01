@@ -29,3 +29,5 @@ peers and disposable identities. There is no dialer or relay mode.
 - `transfer.go`: Publish and fetch a bounded verified v3 descriptor over a dedicated directory stream.
 - `transfer_test.go`: Exercise the two directory roles and deny malformed, incomplete and redirected transfers.
 - `placement.go`: Bind descriptor operations to authenticated replica keys, endpoints, periods and time limits.
+- `block.go`: Exchange a single short block frame on the fixed virtual onion block port.
+- `block_test.go`: Verify isolated multi-cell transfer, failure, retry, interruption and grant enforcement.

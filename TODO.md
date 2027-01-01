@@ -6,6 +6,7 @@
 - [x] M02. Exercise offline publishing credentials and encrypted recovery.
 - [x] M05a. Store and verify offline raw CIDv1 blocks.
 - [x] M06a and M06c. Verify local signed feed generation and XSLT.
+- [?] M05b. Short verified block transfer passes in isolation. Native negotiation and live verification pending.
 - [?] M06b. Import revisions and retain archives offline. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota and consent tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08b and M08c. Offline XML matches across four stores. Verify independent discovery and onion access later.

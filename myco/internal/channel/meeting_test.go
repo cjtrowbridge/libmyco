@@ -157,7 +157,7 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 				data[83] ^= 1
 			}
 			err = p.send(37, data[20:])
-			if (mode == "stream" || mode == "reject") && err == nil {
+			if (mode == "stream" || mode == "reject" || mode == "block" || mode == "cut") && err == nil {
 				joined <- p
 			}
 			return err
@@ -204,11 +204,15 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 			return err
 		}
 		meeting <- data
-		if mode == "stream" || mode == "reject" {
+		if mode == "stream" || mode == "reject" || mode == "block" || mode == "cut" {
 			select {
 			case other := <-joined:
 				if mode == "reject" {
+					defer p.conn.NetConn().Close()
 					return moveCell(other, p)
+				}
+				if mode == "block" || mode == "cut" {
+					return blockBridge(other, p, mode == "cut")
 				}
 				return bridge(other, p)
 			case <-ctx.Done():

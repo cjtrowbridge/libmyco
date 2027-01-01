@@ -6,9 +6,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"strings"
-
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
@@ -49,7 +48,7 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 		if doc != nil {
 			req = "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		}
-		data, err := c.directoryStream(append([]byte(req), doc...))
+		data, err := c.requestStream(append([]byte(req), doc...), true)
 		if err != nil {
 			return err
 		}
@@ -65,9 +64,20 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 	return body, nil
 }
 
-func (c *Circuit) directoryStream(request []byte) ([]byte, error) {
+func (c *Circuit) requestStream(request []byte, dir bool) ([]byte, error) {
+	if !dir && len(c.layers) != 4 {
+		return nil, ErrLink
+	}
 	conn := c.link.conn
-	err := sendRelay(conn, c.id, c.layers, 1, 13, nil)
+	cmd := byte(1)
+	target := []byte(blockPort)
+	limit := maxReply
+	if dir {
+		cmd = 13
+		target = nil
+		limit += 2048
+	}
+	err := sendRelay(conn, c.id, c.layers, 1, cmd, target)
 	if err != nil {
 		return nil, ErrLink
 	}
@@ -89,7 +99,7 @@ func (c *Circuit) directoryStream(request []byte) ([]byte, error) {
 		if cmd == 3 && len(data) == 1 && data[0] == 6 {
 			return response, nil
 		}
-		if cmd != 2 || len(data) == 0 || len(response)+len(data) > maxReply+2048 {
+		if cmd != 2 || len(data) == 0 || len(response)+len(data) > limit {
 			return nil, ErrLink
 		}
 		response = append(response, data...)

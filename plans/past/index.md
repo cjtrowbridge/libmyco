@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-19-02 | plans/past/2026-12-31-16-16-15_block-stream.md | Verify a single approved block across a dedicated onion stream | M05b and M07b partial for STO-002, SEC-002, RES-001, NET-002 and PRV-002.
 2026-12-31-16-15-51 | plans/past/2026-12-31-16-13-53_peer-feed.md | Offer bounded protocol introductions on the XML service | M04b, M04c and M07c partial for DSC-001, DSC-003, PRV-002, WEB-002, NET-002 and RES-001.
 2026-12-31-16-13-36 | plans/past/2026-12-31-16-11-49_replica-binding.md | Bind each descriptor exchange to its selected directory | M03a and M03b partial, NET-001, NET-003, RES-001 and SEC-001.
 2026-12-31-16-11-34 | plans/past/2026-12-31-16-09-10_descriptor-transfer.md | Transfer signed onion descriptors on dedicated isolated circuits | M03a, NET-001, NET-002, NET-003 and SEC-001. Connect placement and descriptor work to a bounded Tor directory stream.

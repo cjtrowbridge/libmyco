@@ -25,7 +25,7 @@ a study can establish a limit without delivering a feature.
 | M04b | `[?]` Find reachable peers without a mandatory central directory | High | Open design | libp2p, Briar | M04a | [Hint parsing](journal/peer-feed.md) · reachability pending |
 | M04c | `[?]` Automatic introductions and bounded forwarding, including read-only `/peers` | Medium | Controlled trial needed | Independent native bootstrap paths | M04b | [RSS introductions](journal/peer-feed.md) · forwarding pending |
 | M05a | `[x]` Store and verify immutable content locally | Low | Verified for raw CIDv1 | Boxo | M01 | [Offline blocks](journal/local-blocks.md) |
-| M05b | `[ ]` Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | Planned |
+| M05b | `[?]` Exchange verified objects over onion services | Medium | Plausible | Boxo, OpenBazaar, OnionShare | M04a, M05a | [Isolated block transfer](journal/block-stream.md) · peer authentication pending |
 | M06a | `[x]` Publish RSS with a stable signed IPNS pointer | Medium | Favorable for a defined profile | RSS, Boxo | M02, M05a | [Local v2 profile](journal/signed-feeds.md) |
 | M06b | `[?]` Resolve revisions and retain verifiable archives | Medium | Plausible | IPNS record rules | M05b, M06a | [Offline import and archives](journal/signed-feeds.md) · network pending |
 | M06c | `[x]` Generate a public profile, browser invitation and RSS from one root | Medium | Favorable | RSS and XSLT | M06a | [Generated RSS and local transform](journal/signed-feeds.md) |

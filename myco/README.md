@@ -29,3 +29,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `guards_test.go`: Reject altered guard state, substitutions, canceled writes and missing files.
 - `peers_linux.go`: List explicitly public onion introductions and validate bounded RSS without dialing.
 - `peers_test.go`: Check introduction scope, withdrawal, expiry, canonical formatting and resource bounds.
+- `exchange_linux.go`: Encode one-CID Bitswap messages and limit replies to approved publication blocks.
+- `exchange_test.go`: Check wire bytes, grant scope, partial frames, mismatches, retry and quotas.

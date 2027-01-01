@@ -25,8 +25,8 @@ The isolated service handshake matches
 The [public introduction feed](docs/ARCHITECTURE.md#active-participation) supports short-lived onion hints offline.
 No public Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
-tracks subscriptions, pins and separate session sharing grants. The consumer
-checks identical XML across four isolated stores with manually chosen sources. Live IPNS lookup and
+tracks subscriptions, pins and separate session sharing grants. A [one-block exchange](docs/ARCHITECTURE.md#local-blocks) traverses a separate simulated onion stream.
+The consumer checks identical XML across four isolated stores with manually chosen sources. Live IPNS lookup and
 messaging remain planned. Use synthetic accounts
 while the format and recovery policy are experimental.
 See the [capability table](ROADMAP.md#capabilities) for the next milestone.

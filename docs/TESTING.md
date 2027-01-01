@@ -465,6 +465,12 @@ with independently discovered onion sources when available.
 
 ## Objects and feeds
 
+Run `TestSTO002Frames`, `TestSEC002BlockGrants`, `TestSTO002IsolatedBlock`
+and `TestNET002BlockBoundary`. Check [one-block framing](../journal/block-stream.md),
+denied independent storage, truncated cells, incorrect digests, replay,
+role and destination rejection, shutdown and a clean retry. A successful
+block import cannot authorize serving the feed.
+
 For `PutBlock`, `ImportBlock` and `Block` run the `TestSTO001` cases and
 `tests/consumer/blocks.go`. Compare independent empty and nonempty CID
 vectors. Verify no implicit identity, duplicate record, write on mismatch,
