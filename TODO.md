@@ -12,7 +12,7 @@
 - [?] M07c, M08a, M08b and M08c. Four stores and two routing caches verified offline. Live lookup pending.
 - [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Transfers bound to signed replicas. Scheduling and independent verification pending.
 - [?] M04a. Isolated libp2p TLS proofs verified. Mutual device authentication required in the block trial. NAT and Tox pending.
-- [?] M04b and M04c. Offline RSS introductions verified. Native discovery, peer verification and forwarding pending.
+- [?] M04b and M04c. Offline RSS introductions verified. A fixed Tox pair can exchange bounded frames on existing pipes. Native discovery and integration pending.
 - [?] M09a, M09b, M10a and M10b. Independent Tox identities and durable blocking tested. Isolated session handshake passes. Encrypted text and opt-in indicators pass between isolated nodes. File acceptance, cancellation and verification pass.
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.

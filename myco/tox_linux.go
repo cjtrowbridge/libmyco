@@ -10,6 +10,8 @@ import (
 	"errors"
 	"io"
 	"strings"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/tox"
 )
 
 var ErrContact = errors.New("myco: invalid or unauthorized contact")
@@ -43,14 +45,7 @@ func toxKey(address string) ([32]byte, error) {
 	raw, _ := hex.DecodeString(address[:64])
 	key := [32]byte(raw)
 	// Accept canonical field encodings only, so aliases cannot evade a block.
-	if key[31] >= 128 {
-		return [32]byte{}, ErrContact
-	}
-	high := key[31] == 127 && key[0] >= 237
-	for _, v := range key[1:31] {
-		high = high && v == 255
-	}
-	if high {
+	if !tox.Canonical(key) {
 		return [32]byte{}, ErrContact
 	}
 	return key, nil

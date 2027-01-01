@@ -1,3 +1,5 @@
 # Internal protocol code
 
-The directory package checks Tor consensus envelopes offline.
+Directory authenticates Tor snapshots. Channel exercises isolated Tor links
+and circuits. IPFS authenticates devices. Tox handles paired TCP relay frames.
+None of these packages opens a network connection.

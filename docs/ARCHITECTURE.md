@@ -908,6 +908,25 @@ minutes and recheck consent on every call. Close, lock or block retires
 key material. Expiry is checked lazily. No concurrent initiation recovery,
 live DHT, public relay or stock-client interoperability claim.
 
+### Paired relay trial
+
+The internal [Tox TCP relay](https://toktok.ltd/spec) profile requires
+two existing, deadline-limited streams and two authorized DHT keys.
+Authenticate the relay key separately. Exchange the 128-byte client
+and 96-byte server handshakes with fresh temporary keys and nonces.
+Each client's first encrypted frame requests the other pinned key.
+Issue a route assignment and wait for both reciprocal requests before
+notifying either client of a connection. Only one route per stream.
+Refuse any third key, address, out-of-band request or unsolicited route.
+
+The server accepts only eight alternating frames, covering the cookie
+exchange, authenticated session, confirmation, one encrypted data packet
+and its acknowledgment. It checks visible packet types and size up to
+1,419 framed bytes. Only the endpoints can check inner encrypted content.
+The caller closes both streams on any error. No address selection,
+outbound connection, public relay registration or general tunnel exists.
+No keepalives, reconnection or Tox onion routing in this short trial.
+
 ### Isolated delivery
 
 Both endpoints call `Confirm` and pass the result to `Receive` on the

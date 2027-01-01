@@ -611,6 +611,10 @@ removes a partitioned participant and requires fresh sessions for rejoin.
 The [mail trial](../journal/private-mail.md) tests one-use authorization,
 separate node lifetimes, withdrawal and receipt recovery after restart.
 
+The [paired relay trial](../journal/paired-relay.md) checks the client
+handshake against independent bytes and injects interruptions during
+registration, notification and forwarding.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.
