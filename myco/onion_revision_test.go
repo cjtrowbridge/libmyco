@@ -95,6 +95,45 @@ func TestNET001OnionRevisions(t *testing.T) {
 	reserve(ctx, 101, os.ErrNotExist)
 }
 
+func TestSEC001InvalidRevisionState(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	n := testNode(t, dir)
+	local := randomKey()
+	_, err := n.CreateOnionIdentity(ctx, local)
+	requireOK(t, err)
+	key, _, err := n.reserveOnion(ctx, local, 100)
+	requireOK(t, err)
+	defer clear(key)
+	path := filepath.Join(dir, onionRecord)
+	aead, err := protection(local)
+	requireOK(t, err)
+	for _, mode := range []string{"unknown", "wrong key", "zero first", "zero second"} {
+		header := append([]byte(onionVersion2), key[32:]...)
+		var plain [32 + revisionSize]byte
+		copy(plain[:32], key[:32])
+		plain[39] = 100
+		plain[47] = 1
+		plain[55] = 2
+		switch mode {
+		case "unknown":
+			header[0] ^= 1
+		case "wrong key":
+			header[len(onionVersion2)] ^= 1
+		case "zero first":
+			plain[47] = 0
+		case "zero second":
+			plain[55] = 0
+		}
+		sealed := aead.Seal(nil, nil, plain[:], header)
+		requireOK(t, os.WriteFile(path, append(header, sealed...), 0600))
+		addr, err := n.OnionAddress(ctx, local)
+		if err != ErrCredentials || addr != "" {
+			t.Fatal(mode)
+		}
+	}
+}
+
 func TestSEC001ConcurrentReservations(t *testing.T) {
 	n := testNode(t, t.TempDir())
 	ctx := t.Context()

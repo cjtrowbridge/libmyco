@@ -11,8 +11,8 @@ import (
 func blockBridge(client, service *terminal, cut bool) error {
 	done := make(chan struct{})
 	pump := func(a, b *terminal, limit int) {
-		defer a.conn.NetConn().Close()
-		defer b.conn.NetConn().Close()
+		defer a.Conn.NetConn().Close()
+		defer b.Conn.NetConn().Close()
 		for range limit {
 			if moveCell(a, b) != nil {
 				return

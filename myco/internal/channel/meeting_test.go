@@ -6,65 +6,20 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"crypto/sha1"
 	"crypto/tls"
-	"encoding/binary"
-	"hash"
-	"io"
 	"net"
 	"testing"
 	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
-
-type terminal struct {
-	conn    *tls.Conn
-	id      [4]byte
-	hops    [3]synthetic
-	in, out hash.Hash
-	stream  uint16
-}
-
-func (p *terminal) read(cmd byte) ([]byte, error) {
-	var cell [514]byte
-	_, err := io.ReadFull(p.conn, cell[:])
-	if err != nil || [4]byte(cell[:]) != p.id || cell[4] != 3 {
-		return nil, ErrLink
-	}
-	data := cell[5:]
-	for _, hop := range p.hops {
-		hop.read.XORKeyStream(data, data)
-	}
-	tag := [4]byte(data[5:9])
-	clear(data[5:9])
-	p.in.Write(data)
-	size := binary.BigEndian.Uint16(data[9:])
-	if tag != [4]byte(p.in.Sum(nil)) || size > 498 || data[0] != cmd || binary.BigEndian.Uint16(data[3:]) != p.stream {
-		return nil, ErrLink
-	}
-	return data[11 : 11+size], nil
-}
-
-func (p *terminal) send(cmd byte, raw []byte) error {
-	cell := [514]byte{4: 3, 5: cmd}
-	copy(cell[:4], p.id[:])
-	binary.BigEndian.PutUint16(cell[8:], p.stream)
-	binary.BigEndian.PutUint16(cell[14:], uint16(len(raw)))
-	copy(cell[16:], raw)
-	p.out.Write(cell[5:])
-	copy(cell[10:14], p.out.Sum(nil))
-	for i := 2; i >= 0; i-- {
-		p.hops[i].write.XORKeyStream(cell[5:], cell[5:])
-	}
-	_, err := p.conn.Write(cell[:])
-	return err
-}
 
 func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*terminal) error) *Circuit {
 	t.Helper()
 	master := makeKey(t)
 	peers, hops := endpoints(t, master)
 	peers[2] = last
-	hops[2] = last.hop
+	hops[2] = last.Hop
 	leaf := makeLeaf(t)
 	hello := greeting(proof(t, master, leaf.Certificate[0]))
 	local, remote := net.Pipe()
@@ -72,10 +27,7 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 	go func() {
 		err := server(remote, leaf, hello, func(conn *tls.Conn) error {
 			return simulate(conn, peers, "success", nil, func(c *tls.Conn, id [4]byte, s [3]synthetic) error {
-				p := terminal{c, id, s, sha1.New(), sha1.New(), 0}
-				p.in.Write(s[2].keys[:20])
-				p.out.Write(s[2].keys[20:40])
-				return act(&p)
+				return act(torlab.NewTerminal(c, id, s))
 			})
 		})
 		if err != nil {
@@ -93,7 +45,7 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 	})
 	var circuit *Circuit
 	var err error
-	if last.hop.IPFSClient || last.hop.ToxClient {
+	if last.Hop.IPFSClient || last.Hop.ToxClient {
 		circuit, err = Build(ctx, local, signedPath(t, hops))
 	} else {
 		circuit, err = build(ctx, local, hops)
@@ -119,23 +71,23 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 	a, _ := endpoints(t, makeKey(t))
 	b, _ := endpoints(t, makeKey(t))
 	intro, rend := a[2], b[2]
-	intro.hop.Introduction = true
-	rend.hop.Rendezvous = true
+	intro.Hop.Introduction = true
+	rend.Hop.Rendezvous = true
 	introductions := make(chan []byte, 1)
 	meeting := make(chan []byte, 1)
 	joined := make(chan *terminal, 1)
 	serviceIntro := fixture(t, ctx, intro, func(p *terminal) error {
-		_, err := p.read(32)
+		_, err := p.Read(32)
 		if err != nil {
 			return err
 		}
-		err = p.send(38, []byte{0})
+		err = p.Send(38, []byte{0})
 		if err != nil {
 			return err
 		}
 		select {
 		case data := <-introductions:
-			return p.send(35, data)
+			return p.Send(35, data)
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -151,11 +103,11 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 		t.Fatal(err)
 	}
 	client := fixture(t, ctx, rend, func(p *terminal) error {
-		cookie, err := p.read(33)
+		cookie, err := p.Read(33)
 		if err != nil {
 			return err
 		}
-		err = p.send(39, nil)
+		err = p.Send(39, nil)
 		if err != nil {
 			return err
 		}
@@ -167,7 +119,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 			if mode == "tamper" {
 				data[83] ^= 1
 			}
-			err = p.send(37, data[20:])
+			err = p.Send(37, data[20:])
 			if (mode == "stream" || mode == "reject" || mode == "block" || mode == "cut") && err == nil {
 				joined <- p
 			}
@@ -181,7 +133,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 		t.Fatal(err)
 	}
 	now := time.Now()
-	descriptor, err := s.Descriptor(identity, store.number, 3, intro.hop, now)
+	descriptor, err := s.Descriptor(identity, store.number, 3, intro.Hop, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,12 +146,12 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 		t.Fatal("exposed cookie", err)
 	}
 	clientIntro := fixture(t, ctx, intro, func(p *terminal) error {
-		data, err := p.read(34)
+		data, err := p.Read(34)
 		if err != nil {
 			return err
 		}
 		introductions <- data
-		return p.send(40, []byte{0, 0, 0})
+		return p.Send(40, []byte{0, 0, 0})
 	})
 	err = clientIntro.Deliver(ctx, raw)
 	if err != nil {
@@ -210,7 +162,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 		t.Fatal("introduction changed")
 	}
 	host := fixture(t, ctx, rend, func(p *terminal) error {
-		data, err := p.read(36)
+		data, err := p.Read(36)
 		if err != nil {
 			return err
 		}
@@ -219,7 +171,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 			select {
 			case other := <-joined:
 				if mode == "reject" {
-					defer p.conn.NetConn().Close()
+					defer p.Conn.NetConn().Close()
 					return moveCell(other, p)
 				}
 				if mode == "block" || mode == "cut" {
@@ -302,14 +254,14 @@ func TestNET003MeetingInterruptions(t *testing.T) {
 	c.role = 0
 	peers, _ := endpoints(t, makeKey(t))
 	target := peers[2]
-	target.hop.Rendezvous = true
-	target.hop.Introduction = true
-	c.endpoint = target.hop
+	target.Hop.Rendezvous = true
+	target.Hop.Introduction = true
+	c.endpoint = target.Hop
 	s, err := NewService(pub(makeKey(t)), [32]byte{1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, raw, err := Introduce(s.Offer(), target.hop, [20]byte{1})
+	_, raw, err := Introduce(s.Offer(), target.Hop, [20]byte{1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,25 +269,25 @@ func TestNET003MeetingInterruptions(t *testing.T) {
 		t.Fatal("closed rendezvous")
 	}
 	client := fixture(t, t.Context(), target, func(p *terminal) error {
-		_, err := p.read(34)
+		_, err := p.Read(34)
 		if err != nil {
 			return err
 		}
-		return p.send(40, []byte{0, 3, 0})
+		return p.Send(40, []byte{0, 3, 0})
 	})
 	if client.Deliver(t.Context(), raw) != ErrLink {
 		t.Fatal("negative acknowledgement")
 	}
 	host := fixture(t, t.Context(), target, func(p *terminal) error {
-		_, err := p.read(32)
+		_, err := p.Read(32)
 		if err != nil {
 			return err
 		}
-		err = p.send(38, nil)
+		err = p.Send(38, nil)
 		if err != nil {
 			return err
 		}
-		return p.send(35, []byte{0})
+		return p.Send(35, []byte{0})
 	})
 	_, err = host.Register(t.Context())
 	if err != nil {

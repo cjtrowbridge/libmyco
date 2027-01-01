@@ -1,0 +1,128 @@
+// Run a signed twelve-relay publication experiment with a fixed guard and middle.
+// Disposable identities and in-memory links only. Never imported by shipping code.
+package torlab
+
+import (
+	"crypto/sha1"
+	"crypto/tls"
+	"encoding/binary"
+	"hash"
+	"io"
+	"net"
+	"testing"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
+)
+
+type Terminal struct {
+	Conn    *tls.Conn
+	ID      [4]byte
+	Hops    [3]Synthetic
+	In, Out hash.Hash
+	Stream  uint16
+}
+
+func (p *Terminal) Read(cmd byte) ([]byte, error) {
+	var cell [514]byte
+	_, err := io.ReadFull(p.Conn, cell[:])
+	if err != nil || [4]byte(cell[:]) != p.ID || cell[4] != 3 {
+		return nil, ErrLink
+	}
+	data := cell[5:]
+	for _, hop := range p.Hops {
+		hop.Read.XORKeyStream(data, data)
+	}
+	tag := [4]byte(data[5:9])
+	clear(data[5:9])
+	p.In.Write(data)
+	size := binary.BigEndian.Uint16(data[9:])
+	if tag != [4]byte(p.In.Sum(nil)) || size > 498 || data[0] != cmd || binary.BigEndian.Uint16(data[3:]) != p.Stream {
+		return nil, ErrLink
+	}
+	return data[11 : 11+size], nil
+}
+
+func (p *Terminal) Send(cmd byte, raw []byte) error {
+	cell := [514]byte{4: 3, 5: cmd}
+	copy(cell[:4], p.ID[:])
+	binary.BigEndian.PutUint16(cell[8:], p.Stream)
+	binary.BigEndian.PutUint16(cell[14:], uint16(len(raw)))
+	copy(cell[16:], raw)
+	p.Out.Write(cell[5:])
+	copy(cell[10:14], p.Out.Sum(nil))
+	for i := 2; i >= 0; i-- {
+		p.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
+	}
+	_, err := p.Conn.Write(cell[:])
+	return err
+}
+
+func NewTerminal(c *tls.Conn, id [4]byte, s [3]Synthetic) *Terminal {
+	p := &Terminal{c, id, s, sha1.New(), sha1.New(), 0}
+	p.In.Write(s[2].Keys[:20])
+	p.Out.Write(s[2].Keys[20:40])
+	return p
+}
+
+type Lab struct {
+	Snapshot             directory.Snapshot
+	Docs                 map[[32]byte][]byte
+	Pin, Cert, Consensus string
+	peers                [12]Synthetic
+	leaf                 tls.Certificate
+	Hello                []byte
+}
+
+func New(t *testing.T) *Lab {
+	t.Helper()
+	master := MakeKey(t)
+	f := &Lab{leaf: MakeLeaf(t)}
+	f.Hello = Greeting(Proof(t, master, f.leaf.Certificate[0]))
+	primary, _ := Endpoints(t, master)
+	f.peers[0], f.peers[1] = primary[0], primary[1]
+	var hops [12]directory.Hop
+	for i := range hops {
+		if i >= 2 {
+			peers, _ := Endpoints(t, MakeKey(t))
+			f.peers[i] = peers[2]
+			h := &f.peers[i].Hop
+			h.Identity[0] = byte(i + 1)
+			h.HSDir = i >= 4
+			// Give every endpoint zero middle weight in the signed fixture.
+			h.IPFSClient = true
+		}
+		hops[i] = f.peers[i].Hop
+	}
+	f.Snapshot, f.Docs = SnapshotFixture(t, hops[:], func(_ *testing.T, pin, cert, consensus, _, _ string) {
+		f.Pin = pin
+		f.Cert = cert
+		f.Consensus = consensus
+	})
+	return f
+}
+
+func (f *Lab) Stream(t *testing.T, index int, act func(*Terminal) error) net.Conn {
+	a, b := net.Pipe()
+	peers := [3]Synthetic{f.peers[0], f.peers[1], f.peers[index]}
+	done := make(chan error, 1)
+	go func() {
+		err := Server(b, f.leaf, f.Hello, func(conn *tls.Conn) error {
+			return Simulate(conn, peers, "success", nil, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
+				return act(NewTerminal(c, id, s))
+			})
+		})
+		if err != nil {
+			b.Close()
+		}
+		done <- err
+	}()
+	t.Cleanup(func() {
+		b.Close()
+		a.Close()
+		err := <-done
+		if err != nil {
+			t.Error("publication terminal", err)
+		}
+	})
+	return a
+}

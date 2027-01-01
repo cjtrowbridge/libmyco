@@ -459,6 +459,12 @@ can redirect a retry. After 16 successes, return a renewal time 60 to
 Descriptor publication can already have occurred on a subset of hosts.
 Keep the corresponding introductions available for those clients.
 
+The node's [restart trial](../journal/service-restart.md) uses its
+protected identity, saved guard, refreshed signed directory and actual
+circuit owner to post both periods. Simulated directories see the same
+bytes at each replica in a period. A failed preparation consumes its
+counters before the next successful batch.
+
 This serial internal scheduler has no automatic worker. Retaining old introductions across snapshot changes, timer
 dispatch, independent compatibility and live operation remain open.
 

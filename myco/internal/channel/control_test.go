@@ -24,9 +24,9 @@ func observe(conn *tls.Conn, id [4]byte, peers [3]synthetic, mode string, cancel
 	}
 	body := cell[5:]
 	for _, peer := range peers {
-		peer.read.XORKeyStream(body, body)
+		peer.Read.XORKeyStream(body, body)
 	}
-	keys := peers[2].keys
+	keys := peers[2].Keys
 	received := [4]byte(body[5:9])
 	clear(body[5:9])
 	sum := sha1.Sum(append(bytes.Clone(keys[:20]), body...))
@@ -76,7 +76,7 @@ func observe(conn *tls.Conn, id [4]byte, peers [3]synthetic, mode string, cancel
 	sum = sha1.Sum(append(bytes.Clone(keys[20:40]), reply[5:]...))
 	copy(reply[10:14], sum[:])
 	for i := 2; i >= 0; i-- {
-		peers[i].write.XORKeyStream(reply[5:], reply[5:])
+		peers[i].Write.XORKeyStream(reply[5:], reply[5:])
 	}
 	_, err = conn.Write(reply[:])
 	return value, err

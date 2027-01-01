@@ -5,89 +5,38 @@ package channel
 import (
 	"bytes"
 	"context"
-	"crypto/sha1"
-	"crypto/tls"
 	"net"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
+	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
 type publishFixture struct {
 	owner Owner
 	epoch *directory.Consensus
 	docs  map[[32]byte][]byte
-	peers [12]synthetic
-	leaf  tls.Certificate
-	hello []byte
+	*torlab.Lab
 }
 
 func publicationLab(t *testing.T) *publishFixture {
-	t.Helper()
-	master := makeKey(t)
-	f := &publishFixture{leaf: makeLeaf(t)}
-	f.hello = greeting(proof(t, master, f.leaf.Certificate[0]))
-	primary, _ := endpoints(t, master)
-	f.peers[0], f.peers[1] = primary[0], primary[1]
-	var hops [12]directory.Hop
-	for i := range hops {
-		if i >= 2 {
-			peers, _ := endpoints(t, makeKey(t))
-			f.peers[i] = peers[2]
-			h := &f.peers[i].hop
-			h.Identity[0] = byte(i + 1)
-			h.HSDir = i >= 4
-			// Give every endpoint zero middle weight in the signed fixture.
-			h.IPFSClient = true
-		}
-		hops[i] = f.peers[i].hop
-	}
-	s, docs := signedSnapshot(t, hops[:])
-	f.docs = docs
-	f.epoch = f.owner.Install(s, directory.GuardSample{hops[0].Identity})
+	l := torlab.New(t)
+	f := &publishFixture{Lab: l, docs: l.Docs}
+	f.epoch = f.owner.Install(l.Snapshot, directory.GuardSample{l.Snapshot.Relays[0].Identity})
 	t.Cleanup(f.owner.Retire)
 	return f
 }
 
-func (f *publishFixture) stream(t *testing.T, index int, act func(*terminal) error) net.Conn {
-	a, b := net.Pipe()
-	peers := [3]synthetic{f.peers[0], f.peers[1], f.peers[index]}
-	done := make(chan error, 1)
-	go func() {
-		err := server(b, f.leaf, f.hello, func(conn *tls.Conn) error {
-			return simulate(conn, peers, "success", nil, func(c *tls.Conn, id [4]byte, s [3]synthetic) error {
-				p := terminal{c, id, s, sha1.New(), sha1.New(), 0}
-				p.in.Write(s[2].keys[:20])
-				p.out.Write(s[2].keys[20:40])
-				return act(&p)
-			})
-		})
-		if err != nil {
-			b.Close()
-		}
-		done <- err
-	}()
-	t.Cleanup(func() {
-		b.Close()
-		a.Close()
-		err := <-done
-		if err != nil {
-			t.Error("publication terminal", err)
-		}
-	})
-	return a
-}
-
 func (f *publishFixture) register(t *testing.T, ctx context.Context, index int) *Circuit {
 	t.Helper()
-	a := f.stream(t, index, func(p *terminal) error {
-		_, err := p.read(32)
+	a := f.Stream(t, index, func(p *terminal) error {
+		_, err := p.Read(32)
 		if err != nil {
 			return err
 		}
-		return p.send(38, []byte{0})
+		return p.Send(38, []byte{0})
 	})
 	c, err := f.owner.Build(ctx, a, f.epoch, 0, index, f.docs)
 	if err != nil {
@@ -112,18 +61,18 @@ func verifyPost(doc []byte, reject bool) func(*terminal) error {
 		header := "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		want := append([]byte(header), doc...)
 		for len(want) > 0 {
-			part, err := p.read(2)
+			part, err := p.Read(2)
 			if err != nil || len(part) == 0 || !bytes.HasPrefix(want, part) {
 				return ErrLink
 			}
 			want = want[len(part):]
 		}
 		if reject {
-			err = p.send(2, []byte("HTTP/1.0 503 Busy\r\nContent-Length: 0\r\n\r\n"))
+			err = p.Send(2, []byte("HTTP/1.0 503 Busy\r\nContent-Length: 0\r\n\r\n"))
 			if err != nil {
 				return err
 			}
-			return p.send(3, []byte{6})
+			return p.Send(3, []byte{6})
 		}
 		return respond(p, nil)
 	}
@@ -169,7 +118,7 @@ func TestNET001BothPeriods(t *testing.T) {
 			t.Fatal("wrong retry")
 		}
 		slot := batch.periods[i%16/8]
-		conn := f.stream(t, index, verifyPost(slot.doc, i == 0))
+		conn := f.Stream(t, index, verifyPost(slot.doc, i == 0))
 		err = batch.Post(ctx, conn, 0, f.docs)
 		if (err == nil) != (i != 0) {
 			t.Fatal(i, err)

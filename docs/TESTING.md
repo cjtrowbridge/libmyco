@@ -57,7 +57,9 @@ Bootstrap measures instrumented Go statements in `./myco/...` with
 `-coverpkg=./myco/...` and `-coverprofile`. Merge repeated set-mode blocks by
 file and source range across suites. Require matching statement counts and
 count each block once, covered if any suite hit it.
-Compare the exact total with 95% before rounding. Missing, empty or
+Compare the exact total with 95% before rounding. When Go includes shared
+`testdata` helpers, require the same threshold independently for library
+statements outside `testdata`. A fixture-only profile must fail. Missing, empty or
 malformed profiles fail the run. The race tests, lifecycle benchmark,
 Python tooling and external consumer are separate checks. They do not
 inflate this number or add instrumentation to the shipped library.
@@ -313,10 +315,20 @@ snapshot, eligible endpoint, current descriptor and increasing revision.
 
 Run `TestNET001OnionRevisions`, `TestSEC001ConcurrentReservations`
 and `TestNET003PreparationBoundary` for [durable counters](../journal/onion-revisions.md).
+Run `TestSEC001InvalidRevisionState` for authenticated but inconsistent
+version 2 records, including mismatched public keys and zero revisions.
 Verify a canceled upgrade and canceled later write, address continuity,
 revision advance after restart, day rollover, damaged state, invalid key,
 overflow, missing state and concurrent writers. Confirm a missing signed
 rotation or a suspended node cannot upgrade the identity.
+
+Run `TestNET001ServiceRestart` in the parent package to check
+[publication across restart](../journal/service-restart.md). Inspect the
+actual bytes delivered to the synthetic directories and verify signatures,
+unchanged identity, strictly increasing revisions and replica consistency.
+Check the consumer dependency list for absence of `testdata/torlab`.
+These in-memory responders are project test fixtures. Obtain independent
+Tor interoperability evidence separately.
 
 Run `TestNET001BothPeriods` and `TestNET003PublicationBounds` to check
 [two-period publication](../journal/descriptor-publication.md). Compare

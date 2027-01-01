@@ -39,7 +39,16 @@ def check_coverage(path, record):
     if total == 0:
         raise ValueError("No instrumented statements")
     record("Statements", f"{covered}/{total} ({covered / total:.2%}), minimum 95%")
-    return covered * 100 >= total * 95
+    passed = covered * 100 >= total * 95
+    library = {key: count for key, count in counts.items() if "/testdata/" not in key}
+    if len(library) != len(counts):
+        size = sum(library.values())
+        if not size:
+            raise ValueError("No library statements")
+        reached = sum(count for key, count in library.items() if key in hits)
+        record("Library statements", f"{reached}/{size} ({reached / size:.2%}), minimum 95%")
+        passed = passed and reached * 100 >= size * 95
+    return passed
 
 
 def main():

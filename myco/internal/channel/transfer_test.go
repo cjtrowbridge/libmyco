@@ -15,25 +15,25 @@ import (
 )
 
 func beginDir(p *terminal) error {
-	p.stream = 1
-	body, err := p.read(13)
+	p.Stream = 1
+	body, err := p.Read(13)
 	if err != nil || len(body) != 0 {
 		return ErrLink
 	}
-	return p.send(4, nil)
+	return p.Send(4, nil)
 }
 
 func respond(p *terminal, body []byte) error {
 	data := append([]byte("HTTP/1.0 200 OK\r\nContent-Length: "+strconv.Itoa(len(body))+"\r\n\r\n"), body...)
 	for len(data) > 0 {
 		n := min(498, len(data))
-		err := p.send(2, data[:n])
+		err := p.Send(2, data[:n])
 		if err != nil {
 			return err
 		}
 		data = data[n:]
 	}
-	return p.send(3, []byte{6})
+	return p.Send(3, []byte{6})
 }
 
 func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target, dir, intro synthetic, s directory.Snapshot, docs map[[32]byte][]byte) (Offer, error) {
@@ -48,7 +48,7 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 		header := "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		var request []byte
 		for len(request) < len(header)+len(doc) {
-			data, err := p.read(2)
+			data, err := p.Read(2)
 			if err != nil || len(data) == 0 {
 				return ErrLink
 			}
@@ -61,7 +61,7 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 		stored <- body
 		return respond(p, nil)
 	})
-	err := up.Upload(ctx, store, doc, intro.hop)
+	err := up.Upload(ctx, store, doc, intro.Hop)
 	if err != nil {
 		return Offer{}, err
 	}
@@ -70,14 +70,14 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 		if err != nil {
 			return err
 		}
-		req, err := p.read(2)
+		req, err := p.Read(2)
 		if err != nil || string(req) != "GET /tor/hs/3/"+base64.RawStdEncoding.EncodeToString(period.Blinded[:])+" HTTP/1.0\r\n\r\n" {
 			return ErrLink
 		}
 		return respond(p, <-stored)
 	})
 	found, err := down.Fetch(ctx, fetch, nil, s, docs)
-	if found.Revision != 3 || err != nil || found.Index != 2 || s.Relays[found.Index].Identity != intro.hop.Identity {
+	if found.Revision != 3 || err != nil || found.Index != 2 || s.Relays[found.Index].Identity != intro.Hop.Identity {
 		return Offer{}, ErrLink
 	}
 	return found.Offer, nil
@@ -105,11 +105,11 @@ func TestNET002DirectoryLimits(t *testing.T) {
 	ctx := t.Context()
 	peers, _ := endpoints(t, makeKey(t))
 	dir := peers[2]
-	dir.hop.HSDir = true
-	period := Target{hop: dir.hop, end: time.Now().Add(time.Hour), period: Period{Blinded: [32]byte{2}}}
+	dir.Hop.HSDir = true
+	period := Target{hop: dir.Hop, end: time.Now().Add(time.Hour), period: Period{Blinded: [32]byte{2}}}
 	c := new(Circuit)
 	for _, doc := range [][]byte{nil, make([]byte, maxReply+1)} {
-		if c.Upload(ctx, period, doc, dir.hop) != ErrLink {
+		if c.Upload(ctx, period, doc, dir.Hop) != ErrLink {
 			t.Fatal("bad post")
 		}
 	}
@@ -117,7 +117,7 @@ func TestNET002DirectoryLimits(t *testing.T) {
 	if err != ErrLink {
 		t.Fatal("wrong role")
 	}
-	dir.hop.HSDir = true
+	dir.Hop.HSDir = true
 	closed := fixture(t, ctx, dir, func(p *terminal) error {
 		return nil
 	})
@@ -129,8 +129,8 @@ func TestNET002DirectoryLimits(t *testing.T) {
 	for _, mode := range []string{"cancel", "write", "deny", "stream", "empty", "invalid", "limit"} {
 		child, cancel := context.WithCancel(ctx)
 		c = fixture(t, ctx, dir, func(p *terminal) error {
-			p.stream = 1
-			_, err := p.read(13)
+			p.Stream = 1
+			_, err := p.Read(13)
 			if err != nil {
 				return err
 			}
@@ -139,32 +139,32 @@ func TestNET002DirectoryLimits(t *testing.T) {
 				return nil
 			}
 			if mode == "deny" {
-				return p.send(3, []byte{1})
+				return p.Send(3, []byte{1})
 			}
 			if mode == "write" {
-				err = p.send(4, nil)
-				p.conn.NetConn().Close()
+				err = p.Send(4, nil)
+				p.Conn.NetConn().Close()
 				return err
 			}
-			err = p.send(4, nil)
+			err = p.Send(4, nil)
 			if err != nil {
 				return err
 			}
-			_, err = p.read(2)
+			_, err = p.Read(2)
 			if err != nil {
 				return err
 			}
 			switch mode {
 			case "stream":
-				p.stream++
-				return p.send(2, []byte("wrong"))
+				p.Stream++
+				return p.Send(2, []byte("wrong"))
 			case "empty":
-				return p.send(2, nil)
+				return p.Send(2, nil)
 			case "invalid":
 				return respond(p, []byte("unsigned"))
 			default:
 				for range 50 {
-					err = p.send(2, []byte("a"))
+					err = p.Send(2, []byte("a"))
 					if err != nil {
 						return err
 					}
@@ -194,9 +194,9 @@ func replicas(t *testing.T, identity [32]byte, intro synthetic) (Target, Target,
 		if i == 2 {
 			dirs[i] = intro
 		}
-		dirs[i].hop.Identity[0] = byte(i + 1)
-		dirs[i].hop.HSDir = true
-		hops[i] = dirs[i].hop
+		dirs[i].Hop.Identity[0] = byte(i + 1)
+		dirs[i].Hop.HSDir = true
+		hops[i] = dirs[i].Hop
 	}
 	s, docs := signedSnapshot(t, hops[:])
 	now := time.Now()
@@ -222,7 +222,7 @@ func TestSEC001Target(t *testing.T) {
 	a, _ := endpoints(t, makeKey(t))
 	store, fetch, dir, _, _ := replicas(t, identity, a[2])
 	now := time.Now()
-	if fetch.allows(dir.hop, true, now) || store.allows(dir.hop, false, now) || store.allows(dir.hop, true, store.end) || fetch.allows(dir.hop, false, fetch.start.Add(-1)) {
+	if fetch.allows(dir.Hop, true, now) || store.allows(dir.Hop, false, now) || store.allows(dir.Hop, true, store.end) || fetch.allows(dir.Hop, false, fetch.start.Add(-1)) {
 		t.Fatal("scope")
 	}
 	for _, change := range []func(*directory.Hop){
@@ -242,7 +242,7 @@ func TestSEC001Target(t *testing.T) {
 			h.Endpoint = directory.Hop{}.Endpoint
 		},
 	} {
-		h := dir.hop
+		h := dir.Hop
 		change(&h)
 		if fetch.allows(h, false, now) {
 			t.Fatal("swapped terminal")

@@ -17,7 +17,7 @@ type fixtureTCP struct {
 
 func (s *fixtureTCP) Read(dst []byte) (int, error) {
 	if len(s.tail) == 0 {
-		raw, err := s.p.read(2)
+		raw, err := s.p.Read(2)
 		if err != nil {
 			return 0, err
 		}
@@ -32,7 +32,7 @@ func (s *fixtureTCP) Write(raw []byte) (int, error) {
 	size := len(raw)
 	for len(raw) > 0 {
 		n := min(len(raw), 498)
-		err := s.p.send(2, raw[:n])
+		err := s.p.Send(2, raw[:n])
 		if err != nil {
 			return 0, err
 		}
@@ -44,13 +44,13 @@ func (s *fixtureTCP) Write(raw []byte) (int, error) {
 func remoteCircuit(t *testing.T, ctx context.Context, want, mode string, work func(net.Conn) error) *Circuit {
 	peers, _ := endpoints(t, makeKey(t))
 	last := peers[2]
-	last.hop.IPFSClient = true
-	last.hop.ToxClient = true
+	last.Hop.IPFSClient = true
+	last.Hop.ToxClient = true
 	return fixture(t, ctx, last, func(p *terminal) error {
-		defer p.conn.NetConn().Close()
+		defer p.Conn.NetConn().Close()
 		if want == "8.8.8.8:4001\x00" {
-			p.stream = 3
-			name, err := p.read(11)
+			p.Stream = 3
+			name, err := p.Read(11)
 			if err != nil || string(name) != "peer.example.org\x00" {
 				return ErrLink
 			}
@@ -58,21 +58,21 @@ func remoteCircuit(t *testing.T, ctx context.Context, want, mode string, work fu
 			if mode == "dns" {
 				answer[2] = 127
 			}
-			err = p.send(12, answer)
+			err = p.Send(12, answer)
 			if err != nil {
 				return err
 			}
 			if mode == "dns" {
-				p.stream = 1
-				_, err = p.read(1)
+				p.Stream = 1
+				_, err = p.Read(1)
 				if err == nil {
 					return ErrLink
 				}
 				return nil
 			}
 		}
-		p.stream = 1
-		raw, err := p.read(1)
+		p.Stream = 1
+		raw, err := p.Read(1)
 		if err != nil || string(raw) != want {
 			return ErrLink
 		}
@@ -81,17 +81,17 @@ func remoteCircuit(t *testing.T, ctx context.Context, want, mode string, work fu
 		case "drop":
 			return nil
 		case "denied":
-			return p.send(3, []byte{4})
+			return p.Send(3, []byte{4})
 		case "substitution":
 			reply[0] = 9
 		case "empty":
 			reply = nil
 		}
-		err = p.send(4, reply)
+		err = p.Send(4, reply)
 		if err != nil || mode != "valid" {
 			return err
 		}
-		return work(&fixtureTCP{Conn: p.conn.NetConn(), p: p})
+		return work(&fixtureTCP{Conn: p.Conn.NetConn(), p: p})
 	})
 }
 

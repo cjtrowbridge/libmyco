@@ -35,6 +35,22 @@ class CoverageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pipeline.check_coverage(path, lambda *_: None)
 
+    def test_shared_fixtures_cannot_mask_missing_coverage(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "test.out"
+            fixture = "mode: set\nmyco/internal/testdata/torlab/lab.go:1.1,1.2 99 1\n"
+            path.write_text(fixture)
+            with self.assertRaises(ValueError):
+                pipeline.check_coverage(path, lambda *_: None)
+            for hit, passed in [(0, False), (1, True)]:
+                path.write_text(fixture + f"myco/node.go:1.1,1.2 1 {hit}\n")
+                events = []
+                self.assertEqual(pipeline.check_coverage(path, lambda *e: events.append(e)), passed)
+                self.assertEqual(events[-1][0], "Library statements")
+                self.assertIn(f"{hit}/1 ", events[-1][1])
+            path.write_text(fixture.replace("99 1", "99 0") + "myco/node.go:1.1,1.2 1 1\n")
+            self.assertFalse(pipeline.check_coverage(path, lambda *_: None))
+
     def test_invalid(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "test.out"

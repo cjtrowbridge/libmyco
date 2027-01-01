@@ -13,18 +13,18 @@ import (
 
 func moveCell(src, dst *terminal) error {
 	var cell [514]byte
-	_, err := io.ReadFull(src.conn, cell[:])
-	if err != nil || cell[4] != 3 || [4]byte(cell[:]) != src.id {
+	_, err := io.ReadFull(src.Conn, cell[:])
+	if err != nil || cell[4] != 3 || [4]byte(cell[:]) != src.ID {
 		return ErrLink
 	}
-	for _, hop := range src.hops {
-		hop.read.XORKeyStream(cell[5:], cell[5:])
+	for _, hop := range src.Hops {
+		hop.Read.XORKeyStream(cell[5:], cell[5:])
 	}
-	copy(cell[:4], dst.id[:])
+	copy(cell[:4], dst.ID[:])
 	for i := 2; i >= 0; i-- {
-		dst.hops[i].write.XORKeyStream(cell[5:], cell[5:])
+		dst.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
 	}
-	_, err = dst.conn.Write(cell[:])
+	_, err = dst.Conn.Write(cell[:])
 	return err
 }
 

@@ -13,6 +13,7 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `onion_linux.go`: Create and authenticate a separate offline v3 onion identity.
 - `onion_revision_linux.go`: Reserve encrypted overlapping service revisions before descriptor generation.
 - `onion_revision_test.go`: Verify rollover, cancellation, restart, overflow and corruption rejection.
+- `service_restart_test.go`: Inspect both descriptor periods received on owned links before and after node restart.
 - `onion_test.go`: Check published address vectors, role separation and cancellation.
 - `block_linux.go`: Store immutable raw CIDv1 objects with bounded, verified reads and imports.
 - `block_test.go`: Verify CID fixtures, limits, restart, contention and corruption rejection.

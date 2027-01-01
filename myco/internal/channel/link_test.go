@@ -6,12 +6,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"crypto/rand"
 	"crypto/tls"
-	"crypto/x509"
-	"encoding/binary"
 	"io"
-	"math/big"
 	"net"
 	"net/netip"
 	"testing"
@@ -19,52 +15,6 @@ import (
 )
 
 var peer = netip.MustParseAddr("192.0.2.8")
-var hello = []byte{0, 0, 7, 0, 4, 0, 4, 0, 5}
-
-func variable(cmd byte, data []byte) []byte {
-	return append(binary.BigEndian.AppendUint16([]byte{0, 0, 0, 0, cmd}, uint16(len(data))), data...)
-}
-
-func greeting(proof []byte) []byte {
-	info := make([]byte, 514)
-	info[4] = netinfo
-	info[9] = 4
-	info[10] = 4
-	return bytes.Join([][]byte{hello, variable(padding, nil), variable(versions, []byte{0, 3}), variable(certs, proof), variable(challenge, make([]byte, 34)), info}, nil)
-}
-
-func makeLeaf(t *testing.T) tls.Certificate {
-	secret := makeKey(t)
-	template := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
-	raw, err := x509.CreateCertificate(rand.Reader, template, template, secret.Public(), secret)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return tls.Certificate{Certificate: [][]byte{raw}, PrivateKey: secret}
-}
-
-func server(conn net.Conn, leaf tls.Certificate, data []byte, next func(*tls.Conn) error) error {
-	server := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{leaf}, MinVersion: tls.VersionTLS13, SessionTicketsDisabled: true})
-	var intro [7]byte
-	_, err := io.ReadFull(server, intro[:])
-	if err != nil || intro != [7]byte{0, 0, 7, 0, 2, 0, 4} {
-		return ErrLink
-	}
-	_, err = server.Write(data)
-	if err != nil {
-		return err
-	}
-	var reply [514]byte
-	_, err = io.ReadFull(server, reply[:])
-	expected := [514]byte{4: 8, 9: 4, 10: 4, 11: 192, 12: 0, 13: 2, 14: 8}
-	if err != nil || reply != expected {
-		return ErrLink
-	}
-	if next != nil {
-		return next(server)
-	}
-	return nil
-}
 
 func TestNET001InMemoryTLS(t *testing.T) {
 	identity := makeKey(t)
