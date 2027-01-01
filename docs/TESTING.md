@@ -313,7 +313,9 @@ Use `TestNET001Descriptor` and `TestSEC001Layer` to compare independently
 encrypted bytes, change each fixture byte and check wrong periods, signing
 credentials, relay substitution, maximum revision, unsupported formatting,
 stale revisions and expired records. Require the verified offer in the
-four-circuit and XML tests. Repeat under syscall denial.
+meeting and XML tests after a [two-circuit directory transfer](../journal/descriptor-transfer.md).
+Run `TestNET002DirectoryLimits` for denial, truncation, interruption,
+redirects, incorrect stream, replay and cell bounds. Repeat under syscall denial.
 
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an

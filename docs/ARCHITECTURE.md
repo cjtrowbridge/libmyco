@@ -365,9 +365,16 @@ period and matching relay chosen separately from the descriptor.
 `ReadDescriptor` checks the 50,000-byte ceiling, exact supported layout,
 certificate signatures and expiry, increasing revision, both tags and the
 certified equivalents of the advertised introduction keys. A stale or
-unsupported format yields no offer. Tests hand the descriptor directly
-to a client. Directory storage, retrieval, persistent revision management
-and publication across overlapping periods are pending.
+unsupported format yields no offer. Tests upload and fetch the descriptor through a simulated
+directory using two dedicated three-hop circuits. Use empty
+[BEGIN_DIR](https://spec.torproject.org/tor-spec/opening-streams.html)
+and fixed [v3 requests](https://spec.torproject.org/rend-spec/deriving-keys.html).
+Require HSDir and version 2 support at path construction. Allow 15 seconds,
+20 KiB per object, 2 KiB of response headers and up to 49 data cells followed
+by normal stream closure. Reject redirects and transfer or content codings.
+Only a verified introduction leaves the reader. Binding the transport to
+automatic replica selection, persistent revision management, live directory
+compatibility and publication across overlapping periods are pending.
 
 ### Isolated onion service setup
 
@@ -381,7 +388,7 @@ Release the public introduction key only after checking the acknowledgement.
 succeeds on a client circuit. Both reject role reuse. Neither publishes a
 descriptor nor completes a meeting.
 
-The four-circuit trial uses the verified descriptor offer and an
+The rendezvous trial uses the verified descriptor offer and an
 independently supplied rendezvous hop. `Introduce` creates a 490-byte request using a fresh
 client ephemeral. `Service.Accept` authenticates before parsing the
 encrypted fields and requires exact agreement with the approved IPv4
@@ -395,7 +402,7 @@ matching [rendezvous proof](https://spec.torproject.org/rend-spec/rendezvous-pro
 releases 128 bytes for the virtual circuit hop. No stream is established
 by this transcript alone.
 
-An internal trial connects four separate three-hop circuits. A registered
+Beyond the two directory circuits, four separate three-hop circuits establish the meeting. A registered
 service receives the client's opaque introduction. A client reservation
 binds one request to its own circuit and cookie. Delivery consumes a fresh
 introduction circuit, including on rejection. The service uses an independently

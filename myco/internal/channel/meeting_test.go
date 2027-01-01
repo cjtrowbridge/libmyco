@@ -20,6 +20,7 @@ type terminal struct {
 	id      [4]byte
 	hops    [3]synthetic
 	in, out hash.Hash
+	stream  uint16
 }
 
 func (p *terminal) read(cmd byte) ([]byte, error) {
@@ -36,7 +37,7 @@ func (p *terminal) read(cmd byte) ([]byte, error) {
 	clear(data[5:9])
 	p.in.Write(data)
 	size := binary.BigEndian.Uint16(data[9:])
-	if tag != [4]byte(p.in.Sum(nil)) || size > 498 || data[0] != cmd {
+	if tag != [4]byte(p.in.Sum(nil)) || size > 498 || data[0] != cmd || binary.BigEndian.Uint16(data[3:]) != p.stream {
 		return nil, ErrLink
 	}
 	return data[11 : 11+size], nil
@@ -45,6 +46,7 @@ func (p *terminal) read(cmd byte) ([]byte, error) {
 func (p *terminal) send(cmd byte, raw []byte) error {
 	cell := [514]byte{4: 3, 5: cmd}
 	copy(cell[:4], p.id[:])
+	binary.BigEndian.PutUint16(cell[8:], p.stream)
 	binary.BigEndian.PutUint16(cell[14:], uint16(len(raw)))
 	copy(cell[16:], raw)
 	p.out.Write(cell[5:])
@@ -69,7 +71,7 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 	go func() {
 		err := server(remote, leaf, hello, func(conn *tls.Conn) error {
 			return simulate(conn, peers, "success", nil, func(c *tls.Conn, id [4]byte, s [3]synthetic) error {
-				p := terminal{c, id, s, sha1.New(), sha1.New()}
+				p := terminal{c, id, s, sha1.New(), sha1.New(), 0}
 				p.in.Write(s[2].keys[:20])
 				p.out.Write(s[2].keys[20:40])
 				return act(&p)
@@ -174,7 +176,7 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	offer, _, err := period.ReadDescriptor(descriptor, nil, intro.hop, now)
+	offer, err := transfer(t, ctx, descriptor, period, intro)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -50,6 +50,12 @@ func (c *Circuit) ServeFeed(ctx context.Context, lookup Lookup) error {
 		return ErrLink
 	}
 	c.role = 0
+	return c.once(ctx, func() error {
+		return c.serve(ctx, lookup)
+	})
+}
+
+func (c *Circuit) once(ctx context.Context, work func() error) error {
 	defer c.link.Close()
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -63,7 +69,7 @@ func (c *Circuit) ServeFeed(ctx context.Context, lookup Lookup) error {
 		c.link.Close()
 	})
 	defer stop()
-	err = c.serve(ctx, lookup)
+	err = work()
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -91,15 +97,23 @@ func (c *Circuit) serve(ctx context.Context, lookup Lookup) error {
 			continue
 		}
 		result := response(ctx, request, lookup)
-		for len(result) > 0 {
-			size := min(498, len(result))
-			err = sendRelay(conn, c.id, c.layers, id, 2, result[:size])
-			if err != nil {
-				return ErrLink
-			}
-			result = result[size:]
+		err = c.writeData(id, result)
+		if err != nil {
+			return err
 		}
 		return sendRelay(conn, c.id, c.layers, id, 3, []byte{6})
 	}
 	return ErrLink
+}
+
+func (c *Circuit) writeData(id uint16, data []byte) error {
+	for len(data) > 0 {
+		size := min(498, len(data))
+		err := sendRelay(c.link.conn, c.id, c.layers, id, 2, data[:size])
+		if err != nil {
+			return ErrLink
+		}
+		data = data[size:]
+	}
+	return nil
 }
