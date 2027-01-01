@@ -533,6 +533,36 @@ query disclosure, bytes, churn and concentration of trust before choosing.
 Check whether all providers can disappear without leaving an endless search.
 An honest client may have only a last-known valid version under partition.
 
+### Terminal routing simulation
+
+Use a narrow [IPFS Kademlia](https://specs.ipfs.tech/routing/kad-dht/)
+message subset on isolated data. `Advertise` explicitly links the
+currently approved unexpired record to this installation’s Peer ID and
+onion service. Only use it with separate consent to disclose that link.
+`RememberProvider` requires the independently authenticated sender ID.
+Accept only that device's ADD_PROVIDER for the signed root multihash,
+with one [onion3 multiaddress](https://github.com/multiformats/multiaddr/blob/master/protocols.csv)
+and virtual port 4001. Use a 20 KiB frame ceiling, 20 listings per
+name, 64 total in memory and at most 30 minutes or the signed expiry.
+Reject conflicting active sequences, stale offers and device address
+changes. A terminal cache can forget prior epochs on withdrawal, expiry
+or shutdown. Always apply durable reader rollback checks on import.
+
+`ValueRequest` asks for the [IPNS binary key](https://specs.ipfs.tech/ipns/ipns-record/).
+`RoutingReply` answers GET_VALUE and GET_PROVIDERS only from these listings.
+`ReadValue` verifies the original signed bytes. `ProviderRequest` and
+`ReadProviders` operate on the root multihash. Treat answers as untrusted
+until verifying the device, root block, `FeedBlock` leaf and full publication.
+`ForgetProvider` clears a local listing. Revocation at a source stops serving
+immediately while other nodes may retain prior responses.
+
+The consumer simulates known authenticated senders and exact delivery to
+device/address pairs. It starts with independent routing caches, never
+a provider supplied to the reader. No claim of a live DHT, iterative
+closest-peer traversal, quorum, automatic address propagation or proof
+of availability from a listing. Querying a routing server exposes interest
+in a name or object. Keep the terminal trial independent of Tox and HTTP.
+
 ## Active participation
 
 While a networked app is open and connected, every node automatically helps

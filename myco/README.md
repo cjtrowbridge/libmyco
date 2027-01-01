@@ -34,3 +34,6 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `device_linux.go`: Protect and reopen independent installation keys for onion and IPFS identity.
 - `peer_linux.go`: Load a protected installation key for a mutually pinned IPFS handshake.
 - `peer_test.go`: Check mutual device proofs, substitution, expiration, role separation and cancellation.
+- `routing_linux.go`: Frame and validate bounded IPNS and onion provider lookups and recover the verified feed leaf.
+- `providers_linux.go`: Maintain temporary terminal routing answers for authenticated, approved provider announcements.
+- `routing_test.go`: Exercise tampering, expiry, stale responses, withdrawal and terminal cache limits.

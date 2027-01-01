@@ -72,11 +72,7 @@ func (n *Node) ImportBlockReply(ctx context.Context, cid string, reply []byte) e
 	if err != nil {
 		return err
 	}
-	size, width := binary.Uvarint(reply)
-	if width <= 0 || width > 1 && reply[width-1] == 0 || size != uint64(len(reply)-width) {
-		return ErrBlock
-	}
-	payload, tail := protoTake(reply[width:], 26)
+	payload, tail := protoTake(unframe(reply), 26)
 	if len(tail) != 0 {
 		return ErrBlock
 	}

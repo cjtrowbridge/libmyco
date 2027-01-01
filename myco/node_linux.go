@@ -25,6 +25,7 @@ type Node struct {
 	limit         int64
 	active        map[AccountID]*signer
 	introductions []Introduction
+	providers     []listing
 	done          chan struct{}
 	once          sync.Once
 	dir           *os.File
@@ -76,6 +77,7 @@ func (n *Node) Close() error {
 		n.mu.Lock()
 		defer n.mu.Unlock()
 		n.introductions = nil
+		n.providers = nil
 		for id := range n.active {
 			n.forget(id)
 		}

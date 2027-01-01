@@ -433,7 +433,7 @@ scales before claiming resilience. Keep stress and fault tests off public peers.
 ## Browser and feed tests
 
 Run `TestWEB002` and the compiled `replicas.go` scenario first. Transfer
-approved signed bytes manually through four installations and close each
+approved signed bytes via [terminal routing](../journal/provider-routing.md) through four installations and close each
 source before reading the new copy. Compare identical RSS and style bytes,
 assert loss of access on withdrawal and reject noncanonical paths. Repeat
 with independently discovered onion sources when available.
@@ -511,6 +511,11 @@ bounded parsers and generated event sequences. Keep seeds for any panic,
 unbounded work, unintended fetch or invalid state transition.
 
 ## Replication and discovery
+
+Run `TestDSC002ProviderLookup` and `TestRES001TerminalLimits`. Exercise
+sender mismatch, byte mutation, address changes, expiration, conflicts,
+withdrawal and overload. Verify the consumer still obtains the root and
+feed after removing the initial routing cache.
 
 Run `TestREP001`, `TestREP002`, `TestPRV002` and the external publication
 scenario. Compare one byte short with exact capacity, then reopen below

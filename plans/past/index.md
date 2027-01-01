@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-28-55 | plans/past/2026-12-31-16-25-33_provider-routing.md | Locate an approved replica from an independent onion introduction | M06b, M08a, M08b and M08c partial for DSC-002, PUB-002, PRV-002, REP-003 and RES-001.
 2026-12-31-16-24-52 | plans/past/2026-12-31-16-22-42_authenticated-block.md | Require mutual IPFS peer proof on the isolated block circuit | M04a and M05b partial for NET-002, NET-003, SEC-001, SEC-002 and STO-002.
 2026-12-31-16-22-07 | plans/past/2026-12-31-16-19-27_peer-authentication.md | Authenticate an independent installation Peer ID | M04a partial for DSC-001, ID-002, SEC-001, NET-001 and NET-003.
 2026-12-31-16-19-02 | plans/past/2026-12-31-16-16-15_block-stream.md | Verify a single approved block across a dedicated onion stream | M05b and M07b partial for STO-002, SEC-002, RES-001, NET-002 and PRV-002.

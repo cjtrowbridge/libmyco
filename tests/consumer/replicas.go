@@ -1,5 +1,5 @@
 // Transfer only approved snapshots after successive provider shutdowns.
-// Source selection here is manual. No routing or live discovery is implied.
+// Select a provider through separate terminal caches on an isolated fixture.
 package main
 
 import (
@@ -16,6 +16,19 @@ func replicas() {
 	ctx := context.Background()
 	var nodes []*myco.Node
 	var owners []myco.AccountID
+	var keys [][]byte
+	var peers []myco.Provider
+	endpoints := map[myco.Provider]*myco.Node{}
+	var routers []*myco.Node
+	for range 2 {
+		root, err := os.MkdirTemp("", "libmyco-routing-")
+		check(err)
+		defer os.RemoveAll(root)
+		router, err := myco.Open(ctx, myco.Config{DataDir: root})
+		check(err)
+		defer router.Close()
+		routers = append(routers, router)
+	}
 	for range 4 {
 		dir, err := os.MkdirTemp("", "libmyco-copy-")
 		check(err)
@@ -27,6 +40,14 @@ func replicas() {
 		rand.Read(key)
 		id, err := n.GenerateCredentials(ctx, key)
 		check(err)
+		peer, err := n.CreateIPFSIdentity(ctx, key)
+		check(err)
+		address, err := n.CreateOnionIdentity(ctx, key)
+		check(err)
+		route := myco.Provider{PeerID: peer, Onion: address}
+		peers = append(peers, route)
+		endpoints[route] = n
+		keys = append(keys, key)
 		nodes = append(nodes, n)
 		owners = append(owners, id)
 	}
@@ -48,20 +69,28 @@ func replicas() {
 		if !os.IsNotExist(err) {
 			panic("unexpected initial replica")
 		}
-		sent, err := source.SharedPublication(ctx, name)
+		ad, err := source.Advertise(ctx, name, keys[i-1], keys[i-1])
 		check(err)
-		request, err := myco.BlockRequest(sent.FeedCID)
-		check(err)
-		frame, err := source.BlockReply(ctx, name, request)
-		check(err)
-		if receiver.ImportBlockReply(ctx, sent.FeedCID, frame[:len(frame)-1]) != myco.ErrBlock {
-			panic("accepted short response")
+		for _, router := range routers {
+			check(router.RememberProvider(ctx, name, peers[i-1].PeerID, ad))
 		}
-		check(receiver.ImportBlockReply(ctx, sent.FeedCID, frame))
-		rss, err := receiver.Block(ctx, sent.FeedCID)
-		check(err)
-		_, err = receiver.ImportPublication(ctx, name, sent.Signed, rss)
-		check(err)
+		if i == 2 {
+			check(routers[0].Close())
+			routers = routers[1:]
+		}
+		sent := retrieve(ctx, receiver, routers[0], name, func(p myco.Provider) *myco.Node {
+			return endpoints[p]
+		})
+		for _, router := range routers {
+			check(router.ForgetProvider(ctx, name, peers[i-1].PeerID))
+			ask, err := myco.ValueRequest(name)
+			check(err)
+			_, err = router.RoutingReply(ctx, ask)
+			if err != myco.ErrUnavailable {
+				panic("missing source claimed")
+			}
+		}
+		delete(endpoints, peers[i-1])
 		check(source.Close())
 		_, err = source.SharedPublication(ctx, name)
 		if err != myco.ErrClosed {
@@ -89,4 +118,46 @@ func replicas() {
 	if err != myco.ErrPrivate {
 		panic("withdrawn publication still served")
 	}
+}
+
+// Reader input is the trusted name, an independent routing peer and a
+// simulated transport that can deliver only to an exact device and address.
+func retrieve(ctx context.Context, receiver, router *myco.Node, name string, connect func(myco.Provider) *myco.Node) myco.Publication {
+	query, err := myco.ValueRequest(name)
+	check(err)
+	value, err := router.RoutingReply(ctx, query)
+	check(err)
+	record, signed, err := myco.ReadValue(name, value)
+	check(err)
+	ask, err := myco.ProviderRequest(record.Root)
+	check(err)
+	routes, err := router.RoutingReply(ctx, ask)
+	check(err)
+	providers, err := myco.ReadProviders(record.Root, routes)
+	check(err)
+	if len(providers) != 1 {
+		panic("unexpected provider count")
+	}
+	source := connect(providers[0])
+	if source == nil {
+		panic("unknown peer")
+	}
+	fetch := func(id string) []byte {
+		request, err := myco.BlockRequest(id)
+		check(err)
+		frame, err := source.BlockReply(ctx, name, request)
+		check(err)
+		if receiver.ImportBlockReply(ctx, id, frame[:len(frame)-1]) != myco.ErrBlock {
+			panic("accepted short response")
+		}
+		check(receiver.ImportBlockReply(ctx, id, frame))
+		block, err := receiver.Block(ctx, id)
+		check(err)
+		return block
+	}
+	cid, err := myco.FeedBlock(record.Root, fetch(record.Root))
+	check(err)
+	result, err := receiver.ImportPublication(ctx, name, signed, fetch(cid))
+	check(err)
+	return result
 }
