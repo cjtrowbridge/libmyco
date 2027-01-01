@@ -14,6 +14,7 @@
 - [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Transfers bound to signed replicas. Scheduling and independent verification pending.
 - [?] M04a. Isolated libp2p TLS proofs verified. Mutual device authentication required in the block trial. A private text crossed two synthetic onion paths. NAT pending.
 - [?] M04b and M04c. Offline RSS introductions verified. A fixed Tox pair can exchange bounded frames on existing pipes. Native discovery and integration pending.
+- [?] M09c. Isolated relay replacement passes with known peers. Cold routing key discovery remains open.
 - [?] M09a, M09b, M10a and M10b. Independent Tox identities and durable blocking tested. Isolated handshake, paired relay and authenticated receipt pass. Encrypted text and opt-in indicators pass between isolated nodes. File acceptance, cancellation and verification pass.
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.

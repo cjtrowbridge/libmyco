@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-21-46 | plans/past/2026-12-31-17-18-58_tox-withdrawal.md | Separate Tox relay replacement from cold discovery | M09c, M04c and M09b, DSC-004, INT-002 and NET-002. Test a replacement relay with the same contacts, then check the missing routing-key case.
 2026-12-31-17-18-35 | plans/past/2026-12-31-17-14-22_iterative-routing.md | Follow bounded onion-only Kademlia referrals | M04b, M08a, M08d and M13. DSC-002, DSC-004, RES-001, PUB-002 and SEC-002. Test starting contact withdrawal without a public destination or automatic dial.
 2026-12-31-17-14-01 | plans/past/2026-12-31-17-12-11_onion-routing.md | Carry IPNS and provider requests on authenticated onion paths | M05b, M08a, M08b and M08c. DSC-002, SEC-002 and RES-001. Verify isolated terminal lookup after a publisher departs.
 2026-12-31-17-11-34 | plans/past/2026-12-31-17-09-23_stream-negotiation.md | Negotiate secured IPFS application streams | M04a, M05b and M08a, SEC-001, INT-001, STO-002 and RES-001. Replace assumed agreement with a bounded native multistream-select and Yamux profile.

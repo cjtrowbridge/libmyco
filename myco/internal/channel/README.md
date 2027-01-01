@@ -39,3 +39,4 @@ peers and disposable identities. There is no dialer or relay mode.
 - `client.go`: Require a dedicated circuit and pinned destination before starting an authenticated client protocol.
 - `client_test.go`: Simulate third-party stream replies for IPFS and Tox under a signed directory with no sockets.
 - `routing_test.go`: Resolve a signed name and locate its willing replica over authenticated Kademlia streams.
+- `withdrawal_test.go`: Separate relay replacement and rekeyed contact delivery from cold Tox discovery.

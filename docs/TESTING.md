@@ -459,6 +459,12 @@ The compiled consumer exercises a returning reader and a fresh one
 through an independently supplied replacement. The single-host
 simulation does not satisfy the independent trial below.
 
+Run TestDSC004ToxWithdrawal as an offline control. Compare the
+[replacement relay trial](../journal/tox-withdrawal.md) with a restart
+that loses the peer routing key. Provisioning a fresh key counts only
+as a positive control. Require discovery without that assistance for a
+successful fresh join.
+
 Define critical mass operationally for **each** DHT. Before testing record
 the versions and transport profile, observation interval, repetitions, target
 join and lookup success rates, maximum tail latency and recovery time,

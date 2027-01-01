@@ -5,6 +5,7 @@ package channel
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha1"
 	"crypto/tls"
 	"encoding/binary"
@@ -108,6 +109,11 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 
 func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	t.Helper()
+	return meetingAt(t, mode, makeKey(t))
+}
+
+func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit, *Circuit) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	t.Cleanup(cancel)
 	a, _ := endpoints(t, makeKey(t))
@@ -138,7 +144,6 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := makeKey(t)
 	store, fetch, dir := replicas(t, pub(identity))
 	period := store.period
 	s, err := NewService(auth, period.Subcredential)

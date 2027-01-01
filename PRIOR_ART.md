@@ -105,6 +105,14 @@ fetch alone cannot test publication, provider discovery or re-serving.
 
 ### Tox
 
+The [Tox specification](https://toktok.ltd/spec) describes TCP routing
+requests by DHT public key, UDP node lists for native DHT discovery and
+Tox's own onion packets. A TCP relay address alone supplies no mapping
+from a friend's permanent ID to a current DHT key. The isolated
+[relay replacement experiment](journal/tox-withdrawal.md) reproduces
+this gap in our implementation. Compatibility with a separate TCP
+discovery implementation remains an open question.
+
 The [public node list](https://nodes.tox.chat/json) snapshot with
 `last_scan=1798480844` (2026-12-28 UTC) listed 28 nodes. Fourteen listed
 TCP ports. None listed an onion address. A listed port is no guarantee of

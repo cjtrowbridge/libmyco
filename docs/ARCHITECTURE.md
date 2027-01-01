@@ -1012,6 +1012,12 @@ the two service paths and routing keys independently. Relay identity
 binding is separate from onion service identity and contact approval.
 No persistent relay, route discovery or public Tox trial is implied.
 
+A relay introduction identifies the relay. An approved Tox ID identifies
+the contact. Both parties still need current peer DHT keys for mutual
+registration. Locking and reloading rotates the local routing key. Keep
+a stale route unavailable until a fresh key is authenticated independently.
+Never substitute the long-term key or disclose a contact list via /peers.
+
 ### Isolated delivery
 
 Both endpoints call `Confirm` and pass the result to `Receive` on the
