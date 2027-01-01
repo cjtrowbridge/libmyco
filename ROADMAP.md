@@ -96,8 +96,12 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** Verify onion service operations and persistent guard behavior with
-isolated inputs against the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust).
+**Next handoff.** Integrate the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust)
+with a maintained service and the node lifecycle. The
+[trial readiness audit](journal/trial-readiness.md) separates unfinished
+implementation from evidence requiring independent operators. Follow the
+[first controlled trial](docs/TESTING.md#first-controlled-trial) for M04a,
+M08d and M09c after the boundary checks.
 No public traffic before M03b. Preserve the
 [headless consumer](docs/TESTING.md#consumer-and-build) offline.
 Never implement local exit operation. Use signed snapshots and explicit grants for offline reader trials.

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-34-19 | plans/past/2026-12-31-17-33-46_trial-readiness.md | Define a reproducible independent trial and audit the remaining gates | M03b, M04a, M08d, M09c and M13. Map NET-001 through NET-003, DSC-001, DSC-004 and API-002 to repeatable evidence.
 2026-12-31-17-33-22 | plans/past/2026-12-31-17-31-22_introduction-binding.md | Resolve signed service introductions against the live snapshot | M03a, NET-001 and SEC-001. Require signed directory agreement before accepting a descriptor-selected relay in memory.
 2026-12-31-17-31-07 | plans/past/2026-12-31-17-29-26_middle-selection.md | Select a weighted middle on a checked Tor path | M03a and NET-001, RES-001. Connect a saved primary to a predetermined endpoint using signed middle weights in isolation.
 2026-12-31-17-28-56 | plans/past/2026-12-31-17-26-38_participation.md | Suspend node participation and invalidate transient routes | M03b, M04c and M13. Cover NET-003, DSC-003, PRV-002 and API-002 while keeping offline storage available.

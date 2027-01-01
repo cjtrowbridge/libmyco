@@ -529,6 +529,55 @@ Separate simulation, controlled deployments and verified public interoperation.
 Three hosts are an experiment size, never a guarantee. Repeat at different
 scales before claiming resilience. Keep stress and fault tests off public peers.
 
+### First controlled trial
+
+This proposed baseline makes the first DSC-004 experiment repeatable.
+It sets no universal threshold for network viability. Record changes
+before collecting observations. Never run a live trial before M03b.
+
+| Phase | Setup | Evidence required |
+| --- | --- | --- |
+| Isolation | On a private test network, exercise the shipping build with a separately implemented test peer. Run the destination audit above. | One approved service works. Interrupt Tor and retry. Local data remains available. No direct application connections, local DNS requests, local exits, proxying or remote-triggered Internet attempts. |
+| Reachability | After M03b, put fresh clients D and E behind different NATs with no inbound mappings. Use disposable identities. | Each can authenticate the other, reject a substituted identity, reconnect after interruption and shut down cleanly. |
+| Baseline | Start three independent onion nodes A, B and C. Join D and E with only one introduction each. Add independent replacements F and G through native discovery. | Record which node actually supplied each route. Publish new content and exchange private text both ways. Verify signatures, bytes and receipts. |
+| Withdrawal | Remove A. After 10 minutes remove B and C. Eliminate their hints and allow stale records to expire. Keep F and G available. | D restarts without starter contacts. Reinitialize E in a separate clean directory with a fresh introduction to F or G. Require new lookups after a new revision and a changed contact routing key. |
+| Recovery | Take F offline for five minutes, restore it, then repeat with G. Isolate a client for five minutes and restore connectivity. | Classify expected outages separately. Record time from restoration to the first successful new transaction. Repeat with both providers removed as a negative control. |
+
+Use independent operators for A, B and C. Record shared dependencies
+among replacements. Roles can reuse hardware between repetitions after
+clearing disposable state. Obtain consent and private lab configuration
+outside Git. No operator credentials, addresses, contact graphs, packet
+bodies or private keys belong in the result. The trials use onion-only
+routes. A third-party exit also invalidates a withdrawal result.
+
+Run IPFS alone, Tox alone and both together. Repeat each profile three
+times from clean state. In each repetition attempt ten fresh and ten
+returning transactions per active protocol after starter withdrawal.
+Spread attempts over at least 30 minutes. Supply a fresh app data root
+for every fresh join. Require evidence of a native query and a useful
+response from a surviving peer. A known content hash alone, a cached
+answer or manually supplied peer routing key cannot pass.
+
+For each protocol and profile, report successes out of 30 for each join
+class. The provisional target is at least 29/30 in each, nearest-rank
+p95 at most 60 seconds including failures charged 120 seconds, a hard
+120 second transaction limit and recovery within five minutes of each
+restoration. Shorter library timeouts still apply. Measure from local
+request to verified content or authenticated receipt. Report every
+failed attempt, including timeouts and wrong results. Any privacy,
+integrity or authorization violation fails the run immediately. Record
+unattempted cases as such. Do not convert a missing trial into zero
+observed failures.
+
+For each build record commit, toolchain, OS, architecture, transport
+versions, configured storage and peer limits, peak and idle resident
+memory, CPU, bytes, retries and shutdown time. Use the 20 MB executable
+and 64 MB settled memory targets, the default store allocation and the
+implemented per-operation limits. Report misses separately from violated
+caps. Preserve only aggregate timings, counts and failure categories in
+the public journal. Keep the per-role result separate from any claim
+about the public network.
+
 ## Browser and feed tests
 
 Run `TestWEB002` and the compiled `replicas.go` scenario first. Transfer
