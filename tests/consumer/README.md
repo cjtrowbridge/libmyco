@@ -5,3 +5,4 @@
 - `blocks.go`: Check raw CID addressing, mismatch rejection and persistent block access.
 - `publication.go`: Verify signed revision handoff, grants, pinning, quota and historical reads across isolated directories.
 - `replicas.go`: Check public XML and signed provenance after successive offline transfers.
+- `directory.go`: Exercise synthetic directory initialization, restart, corruption and verified refresh.

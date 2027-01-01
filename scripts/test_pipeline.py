@@ -21,6 +21,20 @@ class CoverageTests(unittest.TestCase):
                 self.assertEqual(result, expected)
                 self.assertIn(f"{hit}/{total}", events[-1][1])
 
+    def test_multiple_packages(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "test.out"
+            data = ("mode: set\na.go:1.1,1.2 19 0\na.go:1.1,1.2 19 1\n"
+                    "a.go:1.1,1.2 19 0\nb.go:1.1,1.2 1 0\nb.go:1.1,1.2 1 0\n")
+            path.write_text(data)
+            events = []
+            self.assertTrue(pipeline.check_coverage(path, lambda *event: events.append(event)))
+            self.assertEqual(len(events), 2)
+            self.assertIn("19/20", events[-1][1])
+            path.write_text(data + "a.go:1.1,1.2 20 1\n")
+            with self.assertRaises(ValueError):
+                pipeline.check_coverage(path, lambda *_: None)
+
     def test_invalid(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "test.out"

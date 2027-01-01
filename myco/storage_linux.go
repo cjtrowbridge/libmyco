@@ -101,8 +101,8 @@ func (n *Node) save(ctx context.Context, name string, data []byte) error {
 	return n.commit(ctx, tmp, name, data)
 }
 
-// commit takes ownership of the staging descriptor. The link is the commit point.
-func (n *Node) commit(ctx context.Context, tmp *os.File, name string, data []byte) error {
+// stage writes, syncs and closes a disposable record before publication.
+func stage(ctx context.Context, tmp *os.File, data []byte) error {
 	_, err := tmp.Write(data)
 	if err == nil {
 		err = tmp.Sync()
@@ -111,7 +111,12 @@ func (n *Node) commit(ctx context.Context, tmp *os.File, name string, data []byt
 	if err != nil || closeErr != nil {
 		return ErrStorage
 	}
-	err = ctx.Err()
+	return ctx.Err()
+}
+
+// commit links immutable records without replacement.
+func (n *Node) commit(ctx context.Context, tmp *os.File, name string, data []byte) error {
+	err := stage(ctx, tmp, data)
 	if err != nil {
 		return err
 	}

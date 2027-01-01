@@ -54,7 +54,9 @@ ordinary regression suite. Add this machinery only as the behaviors appear.
 ### Statement coverage
 
 Bootstrap measures instrumented Go statements in `./myco/...` with
-`-coverprofile`. Each block contributes its statement count once if hit.
+`-coverpkg=./myco/...` and `-coverprofile`. Merge repeated set-mode blocks by
+file and source range across suites. Require matching statement counts and
+count each block once, covered if any suite hit it.
 Compare the exact total with 95% before rounding. Missing, empty or
 malformed profiles fail the run. The race tests, lifecycle benchmark,
 Python tooling and external consumer are separate checks. They do not
@@ -245,6 +247,8 @@ Verify method-specific framing, signed key binding, expired state,
 families and oversized lines. Passing synthetic descriptors alone does
 not qualify a relay or demonstrate a completed circuit.
 
+Exercise signed updates, restart, interruption and rollback in the channel chain
+fixture and [checkpoint tests](../journal/guard-checkpoint.md).
 Use `TestNET001GuardWeights` and `TestRES001SampleLimits` for the first
 draw. Check every ticket in a small unequal-weight fixture, missing
 randomness, duplicate fields, zero capacity, expiry and loss of eligibility

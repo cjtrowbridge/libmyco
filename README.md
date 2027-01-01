@@ -17,8 +17,8 @@ an encrypted export into a separate installation. It can store and verify
 [raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
 v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures, relay references and advertised keys
-and samples initial guards with synthetic trust inputs. It runs
-only in tests. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
+and samples initial guards. The node can initialize and refresh an encrypted
+directory checkpoint offline using independently supplied pins and signed documents. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
 and rendezvous tests use four in-memory three-hop circuits. The client verifies a signed service descriptor supplied by the test.
 The isolated service handshake matches
 [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html). One restricted XML request can traverse those simulated circuits.

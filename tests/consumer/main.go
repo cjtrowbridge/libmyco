@@ -9,6 +9,7 @@ import (
 )
 
 func main() {
+	directoryCheckpoint()
 	publications()
 	replicas()
 	blocks()

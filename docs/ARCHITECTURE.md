@@ -259,7 +259,17 @@ use. Never redraw because of an outage. This subset uses the default
 [minimum sample](https://spec.torproject.org/guard-spec/appendices.html)
 and has no reachability, confirmation or replacement policy yet.
 
-Full document semantics, durable trust state, guard maintenance and
+`InitializeTorDirectory` takes the installation's dedicated random 32-byte
+key and a `TorDirectory` with independently provisioned authority pins.
+`RefreshTorDirectory` requires the same key and roster even after restart.
+The private checkpoint binds the sorted roster as authenticated data and
+encrypts the signed digest, valid-after time and ordered sample. Refresh checks
+the new consensus against that checkpoint before atomic replacement. Only
+authenticated times are returned. A missing file requires explicit initialization.
+Replacing the entire directory with an old copy can still roll back local state.
+No network operation uses these credentials yet.
+
+Full document semantics, guard maintenance and
 network retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 

@@ -19,17 +19,21 @@ def check_coverage(path, record):
     lines = path.read_text(encoding="utf-8").splitlines()
     if not lines or lines[0] != "mode: set":
         raise ValueError("Missing set-mode profile")
-    covered = 0
-    total = 0
+    counts = {}
+    hits = set()
     for line in lines[1:]:
         block = re.fullmatch(r"(.+\.go:\d+\.\d+,\d+\.\d+) (\d+) ([01])", line)
         if block is None:
             raise ValueError("Malformed coverage block")
         location, count, hit = block.groups()
-        total += int(count)
+        if counts.setdefault(location, int(count)) != int(count):
+            raise ValueError("Inconsistent statement count")
         if hit == "1":
-            covered += int(count)
-        elif int(count):
+            hits.add(location)
+    total = sum(counts.values())
+    covered = sum(counts[location] for location in hits)
+    for location, count in counts.items():
+        if count and location not in hits:
             record("Uncovered", f"{location} ({count} statements)")
     if total == 0:
         raise ValueError("No instrumented statements")

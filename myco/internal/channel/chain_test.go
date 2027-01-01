@@ -3,6 +3,7 @@
 package channel
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha1"
@@ -11,9 +12,12 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/cjtrowbridge/libmyco/myco"
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
@@ -60,8 +64,14 @@ func signedPath(t *testing.T, hops [3]directory.Hop) directory.Path {
 		doc += "s Fast Guard Running Stable V2Dir Valid\npr HSIntro=4-5 HSRend=2 Link=4-5 LinkAuth=3 Relay=4\nw Bandwidth=1000\n"
 	}
 	doc += "directory-footer\nbandwidth-weights Wgg=10000 Wgd=0\ndirectory-signature "
-	digest := sha256.Sum256([]byte(doc))
-	doc += fmt.Sprintf("sha256 %s %X\n", fp, sha1.Sum(signingDER)) + sign(signer, digest[:])
+	signDoc := func(text string) string {
+		digest := sha256.Sum256([]byte(text))
+		return text + fmt.Sprintf("sha256 %s %X\n", fp, sha1.Sum(signingDER)) + sign(signer, digest[:])
+	}
+	refresh := signDoc(strings.Replace(doc, "valid-after "+stamp(-time.Minute), "valid-after "+stamp(-30*time.Second), 1))
+	absent := signDoc(strings.ReplaceAll(doc, "Fast Guard", "Fast"))
+	doc = signDoc(doc)
+	checkpoint(t, fp, cert, doc, refresh, absent)
 	s, err := directory.Authenticate([]byte(doc), []string{fp}, map[string][]byte{fp: []byte(cert)}, now, directory.Consensus{})
 	if err != nil {
 		t.Fatal(err)
@@ -75,4 +85,85 @@ func signedPath(t *testing.T, hops [3]directory.Hop) directory.Path {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// Exercise the same signed inputs through the package's durable API.
+func checkpoint(t *testing.T, pin, cert, first, second, absent string) {
+	ctx := t.Context()
+	cfg := myco.Config{DataDir: t.TempDir()}
+	n, err := myco.Open(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer n.Close()
+	local := make([]byte, 32)
+	rand.Read(local)
+	input := myco.TorDirectory{Authorities: []string{pin}, Certificates: map[string][]byte{pin: []byte(cert)}, Consensus: []byte(absent)}
+	_, err = n.InitializeTorDirectory(ctx, local, input)
+	if err != myco.ErrDirectory {
+		t.Fatal("no eligible guard")
+	}
+	input.Consensus = []byte(first)
+	old, err := n.InitializeTorDirectory(ctx, local, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = n.InitializeTorDirectory(ctx, local, input)
+	if err != os.ErrExist {
+		t.Fatal("replaced sample")
+	}
+	n.Close()
+	n, err = myco.Open(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer n.Close()
+	status, err := n.RefreshTorDirectory(ctx, local, input)
+	if err != nil || status != old {
+		t.Fatal("reopen failed", err)
+	}
+	input.Consensus = []byte(second)
+	for _, at := range []int{2, 3} {
+		child, cancel := context.WithCancel(ctx)
+		interrupt := &interruptRefresh{child, cancel, at}
+		_, err = n.RefreshTorDirectory(interrupt, local, input)
+		cancel()
+		if err != context.Canceled {
+			t.Fatal("refresh continued after cancellation", err)
+		}
+		input.Consensus = []byte(first)
+		status, err = n.RefreshTorDirectory(ctx, local, input)
+		if err != nil || status != old {
+			t.Fatal("interruption replaced checkpoint", err)
+		}
+		input.Consensus = []byte(second)
+	}
+	updated, err := n.RefreshTorDirectory(ctx, local, input)
+	if err != nil || !updated.ValidAfter.After(old.ValidAfter) {
+		t.Fatal("update failed", err)
+	}
+	input.Consensus = []byte(first)
+	_, err = n.RefreshTorDirectory(ctx, local, input)
+	if err != myco.ErrDirectory {
+		t.Fatal("rollback")
+	}
+	input.Consensus = []byte(second)
+	status, err = n.RefreshTorDirectory(ctx, local, input)
+	if err != nil || status != updated {
+		t.Fatal("lost checkpoint", err)
+	}
+}
+
+type interruptRefresh struct {
+	context.Context
+	cancel context.CancelFunc
+	left   int
+}
+
+func (c *interruptRefresh) Err() error {
+	c.left--
+	if c.left == 0 {
+		c.cancel()
+	}
+	return c.Context.Err()
 }
