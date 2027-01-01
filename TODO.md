@@ -13,5 +13,5 @@
 - [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Transfers bound to signed replicas. Scheduling and independent verification pending.
 - [?] M04a. Isolated libp2p TLS proofs verified. Mutual device authentication required in the block trial. NAT and Tox pending.
 - [?] M04b and M04c. Offline RSS introductions verified. Native discovery, peer verification and forwarding pending.
-- [?] M09a. Independent Tox identities and durable blocking tested. Next exercise Tox sessions and delivery.
+- [?] M09a. Independent Tox identities and durable blocking tested. Isolated session handshake passes. Next confirm encrypted delivery.
 - [?] M03b. Socket-denied tests pass. Verify route policy, outage and retry behavior before any public traffic. Never enable local exit operation.

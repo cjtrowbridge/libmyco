@@ -556,6 +556,11 @@ while one peer stalls. State the assumptions under which convergence is expected
 
 ## Communication
 
+Use `TestINT002CookieVector`, `TestMSG001Handshake`, `TestMSG001BoundCookie`
+and `TestSEC001SessionLimits` for [isolated peer authentication](../journal/tox-session.md).
+Require independent packet bytes, matching ephemeral material and rejection
+of altered, reflected, expired, replayed and revoked inputs.
+
 Run `TestINT002ToxAddress`, `TestMSG001Consent` and `TestSEC001ChatState`
 for [offline Tox policy](../journal/tox-contacts.md). Test a changed nospam
 value, different public key, rejected self-contact, encrypted storage,

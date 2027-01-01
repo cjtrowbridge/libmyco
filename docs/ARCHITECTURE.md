@@ -894,6 +894,20 @@ A failed policy write locks the identity until the host reopens it.
 Neither a checksum nor a local decision proves peer possession. Live
 friend requests and protocol proof remain separate requirements.
 
+### Isolated Tox handshake
+
+`ToxDHTKey` creates an ephemeral routing key per unlocked identity.
+`OpenToxSession` requires a separately supplied peer routing key and
+local approval. Permit one session per peer and 16 per identity.
+`Handshake` exchanges [Tox net_crypto](https://toktok.ltd/spec) cookie
+request, response and two crypto handshakes. Use 15 seconds for the
+whole exchange and a fresh cookie key per attempt. The caller delivers
+the 145, 161, 385 and 385 byte packets in order. A session is still
+unconfirmed until encrypted data succeeds. Limit this trial to five
+minutes and recheck consent on every call. Close, lock or block retires
+key material. Expiry is checked lazily. No concurrent initiation recovery,
+live DHT, public relay or stock-client interoperability claim.
+
 Evaluate Tox on three levels.
 
 | Level | Question | Evidence needed |

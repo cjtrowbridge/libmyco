@@ -18,6 +18,8 @@ const maxContacts = 256
 const chatSize = 36 + maxContacts*33
 
 type chat struct {
+	dht           [32]byte
+	sessions      map[[32]byte]*session
 	secret, local [32]byte
 	nospam        [4]byte
 	contacts      map[[32]byte]ContactState
@@ -75,6 +77,10 @@ func (n *Node) dropChat(id [32]byte) {
 	if c != nil {
 		clear(c.secret[:])
 		clear(c.local[:])
+		clear(c.dht[:])
+		for key := range c.sessions {
+			c.endSession(key)
+		}
 		clear(c.contacts)
 		delete(n.chats, id)
 	}

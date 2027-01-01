@@ -56,8 +56,9 @@ the first bootstrap. With
 automatic toolchain selection enabled, Go can download and verify the
 suggested version if needed. For offline setup, install Go 1.26.12 or
 newer on PATH and prepopulate the module cache with the pinned
-[Edwards25519 module](https://pkg.go.dev/filippo.io/edwards25519@v1.2.0).
-The internal Tor tests use it for period credentials. Preserve its
+[Edwards25519 module](https://pkg.go.dev/filippo.io/edwards25519@v1.2.0)
+and [Go cryptography dependencies](docs/ENGINEERING.md#tox-packet-dependencies).
+The internal Tor tests use Edwards25519 for period credentials. Preserve its
 [BSD notice](licenses/edwards25519.txt) in distributions that include it. Bootstrap selects the available toolchain with
 module downloads disabled and uses its Go binaries throughout the run.
 

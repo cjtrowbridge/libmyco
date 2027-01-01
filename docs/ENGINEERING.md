@@ -48,6 +48,19 @@ Pin both module checksums and verify after updates. The protocol logic
 remains project code and requires review. Cross-check public derivation
 and signature verification independently.
 
+### Tox packet dependencies
+
+The standard library lacks the NaCl box operations in the Tox wire
+format. Use [x/crypto v0.48.0](https://pkg.go.dev/golang.org/x/crypto@v0.48.0/nacl/box)
+and its [x/sys v0.41.0](https://pkg.go.dev/golang.org/x/sys@v0.41.0/cpu)
+CPU support. Preserve the [shared BSD notice](../licenses/go-x.txt).
+The next x/crypto release [requires Go 1.25](https://github.com/golang/crypto/blob/v0.49.0/go.mod).
+Review linked packages and security updates at each release. Revisit the
+minimum Go version if a required fix depends on it. Verify both modules
+and the CGO-free consumer. Do dependency maintenance on the module files
+and source roots alone. Root-wide recursive scans can include unrelated
+local reference trees.
+
 ## Default design choices
 
 | Concern | First choice | Evidence needed to add more |

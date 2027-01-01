@@ -4,7 +4,7 @@ package myco
 
 import (
 	"context"
-	"crypto/ecdh"
+
 	"maps"
 	"strings"
 )
@@ -63,14 +63,8 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 	if state == c.contacts[key] {
 		return nil
 	}
-	if state == Approved {
-		private, _ := ecdh.X25519().NewPrivateKey(c.secret[:])
-		public, _ := ecdh.X25519().NewPublicKey(key[:])
-		shared, err := private.ECDH(public)
-		clear(shared)
-		if err != nil {
-			return ErrContact
-		}
+	if state == Approved && !validExchange(c.secret, key) {
+		return ErrContact
 	}
 	next := maps.Clone(c.contacts)
 	if state == Unknown {
@@ -81,7 +75,7 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 	if len(next) > maxContacts {
 		return ErrBudget
 	}
-	pending := *c
+	pending := chat{secret: c.secret, local: c.local, nospam: c.nospam}
 	defer clear(pending.secret[:])
 	defer clear(pending.local[:])
 	pending.contacts = next
@@ -90,6 +84,7 @@ func (n *Node) SetContact(ctx context.Context, owner, peer string, state Contact
 		n.dropChat(id)
 		return err
 	}
+	c.endSession(key)
 	c.contacts = next
 	return nil
 }

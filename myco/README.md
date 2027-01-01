@@ -40,3 +40,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `tox_linux.go`: Create, load and lock separate protected Tox identities and contact records.
 - `contact_linux.go`: Persist explicit key-bound contact decisions and reject implicit unblock.
 - `tox_test.go`: Check Tox address vectors, separation, blocking, capacity and interrupted policy changes.
+- `handshake_linux.go`: Exchange bounded Tox cookies and authenticate ephemeral keys for approved contacts.
+- `handshake_test.go`: Check an independent NaCl packet, wrong keys, mutation, replay and session teardown.
