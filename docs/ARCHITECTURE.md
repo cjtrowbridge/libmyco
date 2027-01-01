@@ -538,8 +538,19 @@ upload destination. A failed start closes both registrations. After
 preparation the owner must retain the batch across interrupted dispatch
 and explicitly close it on retirement.
 
-Retaining old introductions across snapshot changes, timer
-dispatch, independent compatibility and live operation remain open.
+The [renewal worker](../journal/renewal.md) holds one slot per node
+for the active directory. Its private local source transfers a fresh,
+disposable credential buffer at startup and on scheduled renewal. Clear
+that buffer after preparation, including on error, before any upload.
+Cancellation reaches a pending credential request. An unchanged signed
+snapshot preserves the worker. A replacement cancels it, as do suspension,
+shutdown and expiry. A host must honor cancellation while obtaining keys.
+
+After any dispatch attempt, keep both introductions for uncertain readers
+while service is healthy. A dispatch failure cannot schedule a new unlock.
+Only an acknowledged batch reaching its local deadline permits another
+generation. Close the old slots before signing again. Overlap across
+rotations, independent compatibility and live operation remain open.
 
 ### Isolated onion service setup
 
@@ -595,8 +606,8 @@ vacant slot. No periodic traffic is needed while both are occupied.
 The worker keeps no long-term signing key. Stop at the earlier of the
 renewal deadline and directory expiry, on lost registrations, caller
 cancellation, suspension or shutdown. Cancel and join outstanding work.
-The owner closes the batch and decides when to replace it. Automatic
-renewal and continuous availability across rotations remain open.
+The renewal worker closes the batch and checks its local deadline.
+No incoming request authorizes a new generation.
 
 ### Restricted service stream
 

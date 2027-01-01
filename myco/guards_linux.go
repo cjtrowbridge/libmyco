@@ -149,7 +149,11 @@ func (n *Node) acceptEpoch(next directory.Snapshot, sample directory.GuardSample
 		n.bootstrapCancel()
 	}
 	if !n.suspended {
+		previous := n.directory
 		n.directory = n.transport.Install(next, sample)
+		if n.serviceCancel != nil && previous != n.directory {
+			n.serviceCancel()
+		}
 	}
 }
 

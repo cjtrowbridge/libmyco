@@ -381,6 +381,14 @@ revision advance after restart, day rollover, damaged state, invalid key,
 overflow, missing state and concurrent writers. Confirm a missing signed
 rotation or a suspended node cannot upgrade the identity.
 
+Run `TestNET003ServiceKey` and `TestNET003ServiceEpoch` to check the
+[renewal worker](../journal/renewal.md). Pause credential access, refuse
+a duplicate start and cancel on suspension or directory replacement.
+On the pinned toolchain run `TestNET001ScheduledRenewal` with virtual time.
+Inspect two complete dispatches, refusal to unlock again and a source
+failure both before the first attempt and after the first upload.
+A partial batch must keep both slots available until cancellation.
+
 Run `TestNET001ServiceWorker`, `TestNET003WorkerCleanup` and
 `TestNET003IntroductionSeparation` for [automatic publication](../journal/service-worker.md).
 Let the fixture identify each terminal from the actual extension.
