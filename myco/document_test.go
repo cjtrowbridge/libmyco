@@ -22,12 +22,36 @@ func TestWEB002ApprovedOnly(t *testing.T) {
 	base := "/ipns/" + p.Name + "/"
 	deny := func(method, path string, want error) {
 		t.Helper()
+		if method == "GET" {
+			body, style := n.lookupDocument(ctx, path)
+			if body != nil || style {
+				t.Fatal("private content reached service")
+			}
+		}
 		doc, err := n.PublicDocument(ctx, method, path)
 		if err != want || doc.MediaType != "" || doc.Body != nil {
 			t.Fatal("nonempty or successful rejection", err)
 		}
 	}
+	grants := func(want int) {
+		t.Helper()
+		status, err := n.Participation(ctx)
+		if err != nil || status.SharingGrants != want {
+			t.Fatal("wrong grant count", status.SharingGrants, err)
+		}
+	}
+	grants(0)
 	deny("GET", base, ErrPrivate)
+	requireOK(t, n.AllowSharing(ctx, id, p.Name, 1))
+	grants(1)
+	body, style := n.lookupDocument(ctx, base+p.StyleName)
+	if !style || string(body) != stylesheet {
+		t.Fatal("wrong service stylesheet")
+	}
+	requireOK(t, n.StopSharing(ctx, id, p.Name))
+	grants(0)
+	deny("GET", base, ErrPrivate)
+	deny("GET", base+p.StyleName, ErrPrivate)
 	requireOK(t, n.AllowSharing(ctx, id, p.Name, 1))
 	before, err := n.Usage(ctx)
 	requireOK(t, err)

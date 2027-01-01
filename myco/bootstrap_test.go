@@ -220,3 +220,31 @@ func TestNET003PendingColdSource(t *testing.T) {
 		t.Fatal("suspension left a pending source")
 	}
 }
+
+func TestNET003InactivePreflight(t *testing.T) {
+	ctx := t.Context()
+	lab := torlab.New(t)
+	n := testNode(t, t.TempDir())
+	key := randomKey()
+	pins := []string{lab.Pin}
+	_, err := n.bootstrapDirectory(ctx, key, pins, true, directorySeed(t, lab, lab.Consensus, lab.Cert))
+	requireOK(t, err)
+	_, err = n.refreshEpoch(ctx, key, nil)
+	if err != ErrDirectory {
+		t.Fatal("empty roster")
+	}
+	_, err = lab.Snapshot.GuardHop(time.Now(), len(lab.Snapshot.Relays), lab.Docs)
+	if err == nil {
+		t.Fatal("unlisted guard")
+	}
+	requireOK(t, n.SetSuspended(ctx, true))
+	_, err = n.bootstrapDirectory(ctx, key, pins, false, torlink.DirectorySeed{})
+	if err != ErrSuspended {
+		t.Fatal("suspended cold start")
+	}
+	requireOK(t, n.SetSuspended(ctx, false))
+	_, err = n.refreshEpoch(ctx, key, pins)
+	if err != ErrDirectory {
+		t.Fatal("resumed without directory")
+	}
+}

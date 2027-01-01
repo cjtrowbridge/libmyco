@@ -90,7 +90,8 @@ Do not delete defensive checks or change cryptographic inputs to improve a
 score. Keep any untested reachable critical path open.
 
 For the offline milestones, check the following evidence alongside the profile and
-[review of uncovered statements](../journal/coverage.md).
+[initial coverage review](../journal/coverage.md) and the
+[expanded profile review](../journal/reader-failures.md).
 
 | Scope | Behavioral evidence |
 | --- | --- |
@@ -544,6 +545,14 @@ Use `TestID002PeerRestart`, `TestSEC001PeerProof` and `TestDSC001PeerTLS`
 for [device authentication](../journal/peer-authentication.md). Check the
 wrong installation, altered extension, invalid self-signature, missing
 client certificate, expiration and interruption on a socket-free stream.
+
+Run `TestNET002MalformedRequestCells` and `TestNET003PeerReplyInterrupted`
+for the [reader failure cases](../journal/reader-failures.md). Malformed
+stream IDs, empty DATA, oversize and excess fragments must not reach
+the lookup. A truncated reply must never release partial bytes. Check
+`TestWEB002ApprovedOnly` for independent service selection before and
+after grant withdrawal and `TestNET003InactivePreflight` for loss of
+directory state on suspension.
 
 Run `TestNET003IdleDeadline`, `TestNET003DocumentWorker` and
 `TestDSC003PublishedPeers` for the [document worker](../journal/document-worker.md).

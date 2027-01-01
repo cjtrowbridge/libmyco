@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/asn1"
 	"testing"
 	"time"
@@ -39,6 +40,10 @@ func TestSEC001PeerProof(t *testing.T) {
 		}
 	}
 	check(nil, nil)
+	check(func(s *tls.ConnectionState) {
+		cert := s.PeerCertificates[0]
+		cert.Extensions = append([]pkix.Extension{{Id: asn1.ObjectIdentifier{1, 2, 3}}}, cert.Extensions...)
+	}, nil)
 	for _, change := range []func(*tls.ConnectionState){
 		func(s *tls.ConnectionState) {
 			s.NegotiatedProtocol = "http"

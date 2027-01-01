@@ -72,13 +72,15 @@ func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte
 // serveDocuments resolves sharing grants at request time. No signing
 // credential is needed to serve either period after publication.
 func (n *Node) serveDocuments(ctx context.Context, batch *torlink.Publication, docs map[[32]byte][]byte, open torlink.GuardStream) error {
-	return n.transport.ServeDocuments(ctx, batch, docs, open, func(ctx context.Context, target string) ([]byte, bool) {
-		doc, err := n.PublicDocument(ctx, "GET", target)
-		if err != nil {
-			return nil, false
-		}
-		return doc.Body, doc.MediaType == "text/xsl; charset=utf-8"
-	})
+	return n.transport.ServeDocuments(ctx, batch, docs, open, n.lookupDocument)
+}
+
+func (n *Node) lookupDocument(ctx context.Context, target string) ([]byte, bool) {
+	doc, err := n.PublicDocument(ctx, "GET", target)
+	if err != nil {
+		return nil, false
+	}
+	return doc.Body, doc.MediaType == "text/xsl; charset=utf-8"
 }
 
 // readHints authenticates the expected subcredential independently of the

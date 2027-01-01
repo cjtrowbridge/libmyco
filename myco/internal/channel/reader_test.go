@@ -195,3 +195,95 @@ func TestNET002PeerFeedBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestNET002MalformedRequestCells(t *testing.T) {
+	for _, mode := range []string{"empty", "switch", "fragments", "oversize", "truncated", "write"} {
+		client, host := meetingPair(t, "block")
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		done := make(chan error, 1)
+		go func() {
+			done <- host.ServeFeed(ctx, func(context.Context, string) ([]byte, bool) {
+				if mode != "write" {
+					t.Error("malformed request reached document lookup")
+				}
+				host.link.Close()
+				return []byte("unavailable"), false
+			})
+		}()
+		conn := client.link.conn
+		err := sendRelay(conn, client.id, client.layers, 1, 1, []byte(":80\x00"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd, id, _, err := receiveRelay(conn, client.id, client.layers)
+		if err != nil || cmd != 4 || id != 1 {
+			t.Fatal("not connected", err)
+		}
+		part := []byte("x")
+		count := 1
+		switch mode {
+		case "empty":
+			part = nil
+		case "switch":
+			id = 2
+		case "fragments":
+			count = 20
+		case "oversize":
+			part = bytes.Repeat([]byte{'x'}, 498)
+			count = 17
+		case "truncated":
+			client.Close()
+			count = 0
+		case "write":
+			part = []byte("GET /peers HTTP/1.0\r\n\r\n")
+		}
+		for range count {
+			err = sendRelay(conn, client.id, client.layers, id, 2, part)
+			if err != nil {
+				t.Fatal(mode, err)
+			}
+		}
+		result := <-done
+		cancel()
+		if result != ErrLink {
+			t.Fatal(mode, result)
+		}
+	}
+}
+
+func TestNET003PeerReplyInterrupted(t *testing.T) {
+	for _, mode := range []string{"stream", "partial"} {
+		client, host := meetingPair(t, "block")
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		done := make(chan error, 1)
+		go func() {
+			defer host.Close()
+			conn := host.link.conn
+			cmd, id, _, err := receiveRelay(conn, host.id, host.layers)
+			if err != nil || cmd != 1 || id != 1 {
+				done <- ErrLink
+				return
+			}
+			if mode == "stream" {
+				done <- sendRelay(conn, host.id, host.layers, 2, 4, nil)
+				return
+			}
+			err = sendRelay(conn, host.id, host.layers, 1, 4, nil)
+			if err != nil {
+				done <- err
+				return
+			}
+			cmd, id, _, err = receiveRelay(conn, host.id, host.layers)
+			if err != nil || cmd != 2 || id != 1 {
+				done <- ErrLink
+				return
+			}
+			done <- sendRelay(conn, host.id, host.layers, 1, 2, []byte(xmlHeader(20, false)+"<rss>"))
+		}()
+		raw, err := client.PeerFeed(ctx, client.onion)
+		cancel()
+		if err != ErrLink || raw != nil || <-done != nil {
+			t.Fatal(mode, err)
+		}
+	}
+}
