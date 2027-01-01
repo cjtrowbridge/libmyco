@@ -642,10 +642,19 @@ The offline test uses [onion stream framing](https://spec.torproject.org/rend-sp
 stream ID and exactly an empty destination with virtual port 80 and no
 flags. Only an approved local XML lookup may run. Never create an outbound
 connection. Restrict requests to a single HTTP/1 GET, at most 8 KiB and
-20 request cells, and responses to 20 KiB of XML. Retire the circuit
+20 request cells, and responses to 20 KiB of XML. The parser uses a
+restricted [HTTP/1 grammar](https://www.rfc-editor.org/rfc/rfc9112.html).
+Accept an exact local path and HTTP/1.0 or HTTP/1.1 with CRLF lines.
+Require one Host field for 1.1, optional for 1.0. Accept ASCII names
+with an optional port 80 and discard them without resolution. Reject
+folded fields, upgrades, trailers, expectations, transfer coding and
+any content length except a single zero. Only the path reaches lookup.
+These limits apply to the first request and the service never processes
+a second request on that circuit. Retire the circuit
 after the response or on any failure, with a 15-second deadline.
 Invalid HTTP and unavailable or oversized publications receive an empty
-404. Invalid stream setup or framing closes the circuit. This test profile
+404, including malformed Host fields for which general HTTP servers use 400.
+Invalid stream setup or framing closes the circuit. This test profile
 stays below stream flow-control thresholds. It does not cover larger feeds,
 real Tor routing or concurrent requests.
 

@@ -809,6 +809,11 @@ source before reading the new copy. Compare identical RSS and style bytes,
 assert loss of access on withdrawal and reject noncanonical paths. Repeat
 with independently discovered onion sources when available.
 
+* Run `TestWEB002DocumentRequests` and `TestNET002NoProxy`. Check the
+  8 KiB edge, a split request, mixed-case headers, repeated framing
+  fields, invalid targets and extra bytes. Reject before local lookup.
+  Compare `go -C tests list -deps ./consumer` with CGO disabled across
+  builds and check that serving XML does not pull in `net/http`.
 * Request both profile URLs, the stylesheet and `/peers` with multiple
   user agents and Accept headers. Compare RSS bytes at both profile paths.
   Verify XML types, relative stylesheet resolution and no HTML responses,

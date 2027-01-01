@@ -87,12 +87,12 @@ func TestNET002NoProxy(t *testing.T) {
 		return make([]byte, maxReply+1), false
 	}
 	for _, request := range []string{
-		"POST /ipns/name/ HTTP/1.1", "CONNECT example.org:80 HTTP/1.1",
-		"GET http://example.org/ipns/name/ HTTP/1.1", "GET /ipfs/file HTTP/1.0",
-		"GET /ipns/name/ HTTP/1.1\r\nContent-Length: 3",
-		"GET /ipns/name/ HTTP/1.1\r\nUpgrade: websocket",
-		"GET /ipns/name/ HTTP/1.1\r\nTransfer-Encoding: chunked",
-		"GET /ipns/name/ HTTP/1.1\r\n\r\nGET /ipns/name/ HTTP/1.1",
+		"POST /ipns/k1/ HTTP/1.1", "CONNECT example.org:80 HTTP/1.1",
+		"GET http://example.org/ipns/k1/ HTTP/1.1", "GET /ipfs/file HTTP/1.0",
+		"GET /ipns/k1/ HTTP/1.1\r\nContent-Length: 3",
+		"GET /ipns/k1/ HTTP/1.1\r\nUpgrade: websocket",
+		"GET /ipns/k1/ HTTP/1.1\r\nTransfer-Encoding: chunked",
+		"GET /ipns/k1/ HTTP/1.1\r\n\r\nGET /ipns/k1/ HTTP/1.1",
 		"invalid", strings.Repeat("a", maxHeader),
 	} {
 		result := response(ctx, []byte(request+"\r\nHost: example.org\r\n\r\n"), lookup)
@@ -100,7 +100,7 @@ func TestNET002NoProxy(t *testing.T) {
 			t.Fatal("unsupported request reached lookup")
 		}
 	}
-	raw := response(ctx, []byte("GET /ipns/name/ HTTP/1.1\r\nHost: synthetic.onion\r\n\r\n"), lookup)
+	raw := response(ctx, []byte("GET /ipns/k1/ HTTP/1.1\r\nHost: synthetic.onion\r\n\r\n"), lookup)
 	if calls != 1 || !bytes.HasSuffix(raw, []byte("Content-Length: 0\r\n\r\n")) {
 		t.Fatal("oversized reply")
 	}
@@ -312,5 +312,45 @@ func TestNET002ProfilePath(t *testing.T) {
 	body, err := c.Profile(t.Context(), c.onion, "k1", "")
 	if err != nil || string(body) != "<rss/>" || <-done != nil {
 		t.Fatal("valid request after path refusals")
+	}
+}
+
+func TestWEB002DocumentRequests(t *testing.T) {
+	const start = "GET /peers HTTP/1.1\r\n"
+	const host = "Host: synthetic.onion\r\n"
+	const end = "\r\n\r\n"
+	browser := "hOsT:\tSYNTHETIC.onion:80 \r\nUser-Agent: Example/1.0\r\nAccept: application/xml, */*\r\nConnection: keep-alive\r\nContent-Length: 0"
+	for _, path := range []string{"/peers", "/ipns/k1/", "/ipns/k1/feed.xml", "/ipns/k1/feed-b" + strings.Repeat("2", 58) + ".xsl"} {
+		for _, tail := range []string{" HTTP/1.0", " HTTP/1.1\r\n" + browser} {
+			if documentTarget([]byte("GET "+path+tail+end)) != path {
+				t.Fatal("lost approved target", path)
+			}
+		}
+	}
+	prefix := start + host + "X-Pad: "
+	limit := prefix + strings.Repeat("a", maxHeader-len(prefix)-len(end))
+	if documentTarget([]byte(limit+end)) != "/peers" || documentTarget([]byte(limit+"a"+end)) != "" {
+		t.Fatal("header limit")
+	}
+	for _, bad := range []string{
+		"", start + "\r\n", start + host, start + host + "\r\nbody", "GET /peers HTTP/2.0" + end,
+		"GET /peers?url=example.org HTTP/1.0" + end, "GET /ipns/k1/../ HTTP/1.0" + end,
+		"GET /ipns/k1/feed-b0.xsl HTTP/1.0" + end, "GET /ipns/k1/%2f HTTP/1.0" + end,
+		"GET /ipns/k1 HTTP/1.0" + end, "GET /ipns/k1/feed.xml#x HTTP/1.0" + end,
+		"GET /peers HTTP/1.0\r\nHost: " + end, start + "Host: x:81" + end,
+	} {
+		if documentTarget([]byte(bad)) != "" {
+			t.Fatalf("accepted %q", bad)
+		}
+	}
+	for _, field := range []string{
+		"HOST: duplicate", "Host : x", " malformed", ": empty", "X: a\nb", "X: a\rb",
+		"X: a\x7f", "X: a\x00", "X: a\r\n more", "X", "ExpeCt: 100-continue",
+		"Content-Length: 0\r\ncontent-length: 0", "Trailer: X", "Transfer-Encoding: identity",
+		"Upgrade:", "Content-Length: +0", "X: ok\r\n\r\nGET /peers HTTP/1.0",
+	} {
+		if documentTarget([]byte(start+host+field+end)) != "" {
+			t.Fatalf("accepted field %q", field)
+		}
 	}
 }

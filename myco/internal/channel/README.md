@@ -37,7 +37,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `meeting.go`: Exchange introductions and install the authenticated end-to-end virtual layer.
 - `meeting_test.go`: Join four in-memory circuits and compare virtual keys in both directions.
 - `reader.go`: Dispatch approved virtual ports and serve one short XML response without forwarding. Read fixed peer, profile and style paths.
-- `reader_test.go`: Compare actual public feeds through isolated circuits and reject proxy requests.
+- `reader_test.go`: Compare public feeds on isolated circuits and check request grammar, size limits and proxy rejection.
 - `write_test.go`: Interrupt specific encrypted writes on isolated joined and directory circuits.
 - `period.go`: Derive blinded descriptor periods and sign only type 8 certificates.
 - `period_test.go`: Check independent period data, signature verification, expiry and invalid key rejection.
