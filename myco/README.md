@@ -15,6 +15,7 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `onion_block_linux.go`: Bind installed IPFS device credentials and block grants to scheduled service and client operations.
 - `replica_linux.go`: Verify and retain a followed signed revision from one approved replica.
 - `replica_test.go`: Verify scheduled handoff, cancellation, duplicate suppression and stale response rejection.
+- `handoff_clock_test.go`: Resolve and transfer a signed publication through successive provider departures under virtual time.
 - `onion_routing_linux.go`: Carry one explicitly authorized pending query over its original directory epoch.
 - `onion_routing_test.go`: Check pinned directory steps, expiration and both lookup phases while the publisher is offline.
 - `onion_block_test.go`: Exercise published blocks, device substitution, authorization and outages.

@@ -60,24 +60,91 @@ func publishedPair(t *testing.T, mode string) {
 	defer cancel()
 	lab := torlab.New(t)
 	host, reader := testNode(t, t.TempDir()), testNode(t, t.TempDir())
-	initialize := func(n *Node) map[[32]byte][]byte {
-		seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
-		_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
-		requireOK(t, err)
-		cache, err := n.transport.ColdDescriptors(n.directory, seed)
-		requireOK(t, err)
-		first, err := cache.Step(ctx, nil)
-		if err != nil || first != nil {
-			t.Fatal("incomplete cache", err)
-		}
-		docs, err := cache.Step(ctx, nil)
-		requireOK(t, err)
-		return docs
-	}
-	hostDocs, docs := initialize(host), initialize(reader)
+	hostDocs, docs := trialDirectory(t, ctx, lab, host), trialDirectory(t, ctx, lab, reader)
 	local := randomKey()
 	address, err := host.CreateOnionIdentity(ctx, local)
 	requireOK(t, err)
+	unlock := func(context.Context) ([]byte, error) {
+		return local, nil
+	}
+	var blocks blockTrial
+	if mode != "peers" {
+		blocks = prepareBlocks(t, host, reader, address)
+		if retaining {
+			blocks.replicate(t, host)
+		}
+		if mode == "routing" {
+			blocks.seedRouting(t, host)
+		}
+		if mode == "wrong-reader" {
+			blocks.readerID = AccountID{7}.Name()
+		}
+	}
+	run := func(publish torlink.GuardStream) error {
+		if mode == "peers" {
+			return host.runService(ctx, unlock, hostDocs, publish)
+		}
+		if mode == "routing" || mode == "router-block" {
+			return host.runRouting(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID)
+		}
+		return host.runBlocks(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID, blocks.feed.Name)
+	}
+	use := func(open torlink.GuardStream, rearmed <-chan struct{}) {
+		if [32]byte(local) != [32]byte{} {
+			t.Fatal("credential lifetime")
+		}
+		// The service must resolve the latest grant after publication.
+		want := []Introduction{
+			{"ipfs", address, 4001, AccountID{3}.Name(), time.Now().Unix() + 600},
+			{"tox", address, 33445, strings.Repeat("AB", 32), time.Now().Unix() + 600},
+		}
+		requireOK(t, host.SetPublicIntroductions(ctx, want))
+		if retaining {
+			blocks.sync(t, ctx, mode, host, reader, docs, open)
+		} else if mode == "routing" {
+			blocks.routes(t, ctx, reader, docs, open, rearmed)
+		} else if mode != "peers" {
+			blocks.check(t, ctx, mode, host, reader, docs, open)
+		} else {
+			var contact torlink.Contact
+			got, err := reader.discoverPeers(ctx, address, &contact, docs, open)
+			requireOK(t, err)
+
+			_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, docs, open)
+			if err != torlink.ErrLink {
+				t.Fatal("switched contact")
+			}
+			if !slices.Equal(got, want) {
+				t.Fatal("peer feed changed")
+			}
+			doc, err := reader.PublicDocument(ctx, "GET", "/peers")
+			requireOK(t, err)
+			if !bytes.Equal(doc.Body, peerRSS(nil, 0)) {
+				t.Fatal("hints automatically republished")
+			}
+		}
+	}
+	serviceTrial(t, ctx, lab, host, address, rounds, run, use)
+}
+
+func trialDirectory(t *testing.T, ctx context.Context, lab *torlab.Lab, n *Node) map[[32]byte][]byte {
+	t.Helper()
+	seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
+	_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
+	requireOK(t, err)
+	cache, err := n.transport.ColdDescriptors(n.directory, seed)
+	requireOK(t, err)
+	first, err := cache.Step(ctx, nil)
+	if err != nil || first != nil {
+		t.Fatal("incomplete cache", err)
+	}
+	docs, err := cache.Step(ctx, nil)
+	requireOK(t, err)
+	return docs
+}
+
+func serviceTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, host *Node, address string, rounds int, run func(torlink.GuardStream) error, use func(torlink.GuardStream, <-chan struct{})) {
+	t.Helper()
 	key, ok := onionKey(address)
 	if !ok {
 		t.Fatal("onion address")
@@ -202,33 +269,9 @@ func publishedPair(t *testing.T, mode string) {
 		offers <- raw
 		return p.Send(40, []byte{0, 0, 0})
 	}
-	unlock := func(context.Context) ([]byte, error) {
-		return local, nil
-	}
-	var blocks blockTrial
-	if mode != "peers" {
-		blocks = prepareBlocks(t, host, reader, address)
-		if retaining {
-			blocks.replicate(t, host)
-		}
-		if mode == "routing" {
-			blocks.seedRouting(t, host)
-		}
-		if mode == "wrong-reader" {
-			blocks.readerID = AccountID{7}.Name()
-		}
-	}
 	done := make(chan error, 1)
 	go func() {
-		if mode == "peers" {
-			done <- host.runService(ctx, unlock, hostDocs, publish)
-			return
-		}
-		if mode == "routing" || mode == "router-block" {
-			done <- host.runRouting(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID)
-			return
-		}
-		done <- host.runBlocks(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID, blocks.feed.Name)
+		done <- run(publish)
 	}()
 	select {
 	case <-ready:
@@ -245,15 +288,9 @@ func publishedPair(t *testing.T, mode string) {
 			t.Fatal("missing replica")
 		}
 	}
-	if len(saved) != 8 || [32]byte(local) != [32]byte{} {
+	if len(saved) != 8 {
 		t.Fatal("dispatch or credential lifetime")
 	}
-	// The service must resolve the latest grant after publication.
-	want := []Introduction{
-		{"ipfs", address, 4001, AccountID{3}.Name(), time.Now().Unix() + 600},
-		{"tox", address, 33445, strings.Repeat("AB", 32), time.Now().Unix() + 600},
-	}
-	requireOK(t, host.SetPublicIntroductions(ctx, want))
 	calls := 0
 	open := func(ctx context.Context, guard int) (net.Conn, error) {
 		calls++
@@ -275,30 +312,7 @@ func publishedPair(t *testing.T, mode string) {
 			return nil, torlink.ErrLink
 		}
 	}
-	if retaining {
-		blocks.sync(t, ctx, mode, host, reader, docs, open)
-	} else if mode == "routing" {
-		blocks.routes(t, ctx, reader, docs, open, rearmed)
-	} else if mode != "peers" {
-		blocks.check(t, ctx, mode, host, reader, docs, open)
-	} else {
-		var contact torlink.Contact
-		got, err := reader.discoverPeers(ctx, address, &contact, docs, open)
-		requireOK(t, err)
-
-		_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, docs, open)
-		if err != torlink.ErrLink {
-			t.Fatal("switched contact")
-		}
-		if !slices.Equal(got, want) {
-			t.Fatal("peer feed changed")
-		}
-		doc, err := reader.PublicDocument(ctx, "GET", "/peers")
-		requireOK(t, err)
-		if !bytes.Equal(doc.Body, peerRSS(nil, 0)) {
-			t.Fatal("hints automatically republished")
-		}
-	}
+	use(open, rearmed)
 	if calls != 3*rounds {
 		t.Fatal("unexpected client budget")
 	}

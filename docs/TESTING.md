@@ -843,6 +843,15 @@ compete for the same slot, unfollow, lock, suspend, replace the directory
 or revoke the replica grant. Check that interrupted transfers leave neither
 block behind. This trial supplies the lookup result separately.
 
+Use `TestREP003ScheduledHandoff` for the [scheduled handoff](../journal/scheduled-handoff.md).
+Give each of three new subscribers a trusted name and a different routing
+cache holding one locally installed advertisement. Let the subscriber
+discover the device and onion, then approve them independently. Check the
+complete publication over two more meetings. Stop each source before
+creating the next reader. Prove the final holder can grant and withdraw
+document access and keep reading offline. Explicitly fail the next
+transport with an empty store. No external network is involved.
+
 Run `TestDSC002ProviderLookup` and `TestRES001TerminalLimits`. Exercise
 sender mismatch, byte mutation, address changes, expiration, conflicts,
 withdrawal and overload. Verify the consumer still obtains the root and
