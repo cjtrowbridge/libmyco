@@ -745,6 +745,15 @@ about the public network.
 
 ## Browser and feed tests
 
+Run `TestREP003ScheduledHandoff`, `TestWEB004ProfileInputs`,
+`TestWEB004WithdrawnProfile` and `TestNET002ProfilePath` for
+[scheduled XML](../journal/scheduled-profile.md). Use an empty viewer
+and an independently supplied signed record. Require exact XML types,
+RSS and style from the last replica on distinct meetings. Reject control
+characters, substituted payloads, HTML, invalid trust inputs and a grant
+withdrawn after posting. Check the local viewer store remains empty.
+These checks exercise a native reader. Run browser trials separately.
+
 Run `TestWEB002` and the compiled `replicas.go` scenario first. Transfer
 approved signed bytes via [terminal routing](../journal/provider-routing.md) through four installations and close each
 source before reading the new copy. Compare identical RSS and style bytes,

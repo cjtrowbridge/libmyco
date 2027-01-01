@@ -1,0 +1,7 @@
+# Replica profile over scheduled circuits
+
+M07c M08c WEB-002 WEB-004 NET-002 PRV-002. After the [three departures](scheduled-handoff.md), a new viewer used the last holder's separately selected onion, the original signed pointer and a new contact. The holder enabled its XML service. The viewer retrieved RSS and the exact local style filename over separate authenticated meetings. The pair needed another 21 host guard streams and six client streams after directory setup. The RSS reconstructed the expected signed directory and passed canonical parsing. The stylesheet matched the built-in bytes. Media types matched. No feed block was stored at the viewer. The holder still resolved locally after withdrawal and suspension.
+
+After posting but before access, withdrawal denied the viewer. A live joined circuit rejected malformed path components and still accepted the control request. HTML in place of RSS or XSLT, unexpected roots, malformed input and empty trust data yielded no document. This trial compared bytes and verified XML using a native client. Actual browser rendering, external reachability and live Tor remain unverified.
+
+Linux amd64 Go 1.26.12 bootstrap 20270101T030020.073516Z passed including socket controls, race and 93/93 external exports. Consumer 7,394,668 bytes, empty control 1,821,735. Combined coverage 6051/6151 (98.37%) and library 5671/5744 (98.73%). All profile and channel reader statements were reached. [Previous limits](scheduled-handoff.md) persist. Two extra focused race repetitions passed. Go 1.24 passed its compatible cases.

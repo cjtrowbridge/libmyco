@@ -14,6 +14,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `service_linux.go`: Register service introductions, prepare publication and read isolated peer RSS.
 - `onion_block_linux.go`: Bind installed IPFS device credentials and block grants to scheduled service and client operations.
 - `replica_linux.go`: Verify and retain a followed signed revision from one approved replica.
+- `profile_linux.go`: Read a locally selected replica on authenticated XML circuits and validate its bytes.
+- `profile_test.go`: Reject altered replica documents, malformed identities and stale trust inputs.
 - `replica_test.go`: Verify scheduled handoff, cancellation, duplicate suppression and stale response rejection.
 - `handoff_clock_test.go`: Resolve and transfer a signed publication through successive provider departures under virtual time.
 - `onion_routing_linux.go`: Carry one explicitly authorized pending query over its original directory epoch.

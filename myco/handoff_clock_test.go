@@ -18,33 +18,6 @@ import (
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
-type handoffNode struct {
-	n             *Node
-	id            AccountID
-	docs          map[[32]byte][]byte
-	device, onion []byte
-	contact       Introduction
-}
-
-func handoffStore(t *testing.T, lab *torlab.Lab) handoffNode {
-	t.Helper()
-	ctx := t.Context()
-	n := testNode(t, t.TempDir())
-	docs := trialDirectory(t, ctx, lab, n)
-	id, err := n.GenerateCredentials(ctx, randomKey())
-	requireOK(t, err)
-	device, onion := randomKey(), randomKey()
-	peer, err := n.CreateIPFSIdentity(ctx, device)
-	requireOK(t, err)
-	address, err := n.CreateOnionIdentity(ctx, onion)
-	requireOK(t, err)
-	return handoffNode{n, id, docs, device, onion, Introduction{"ipfs", address, providerPort, peer, time.Now().Unix() + 600}}
-}
-
-func (h handoffNode) unlock(context.Context) ([]byte, error) {
-	return bytes.Clone(h.onion), nil
-}
-
 func (r handoffNode) discover(t *testing.T, ctx context.Context, lab *torlab.Lab, router handoffNode, name string) LookupStep {
 	t.Helper()
 	var result LookupStep
@@ -173,6 +146,7 @@ func noProvider(t *testing.T, ctx context.Context, lab *torlab.Lab, holder hando
 	if !bytes.Equal(rss.Body, original.RSS) || !bytes.Equal(style.Body, []byte(stylesheet)) {
 		t.Fatal("replicated documents changed")
 	}
+	viewReplica(t, ctx, lab, holder, fresh, original)
 	requireOK(t, holder.n.StopSharing(ctx, holder.id, original.Name))
 	requireOK(t, holder.n.SetSuspended(ctx, true))
 	p, err := holder.n.Resolve(ctx, original.Name)
@@ -180,4 +154,34 @@ func noProvider(t *testing.T, ctx context.Context, lab *torlab.Lab, holder hando
 	if !bytes.Equal(p.RSS, original.RSS) || !bytes.Equal(p.Signed, original.Signed) {
 		t.Fatal("lost offline publication")
 	}
+}
+
+func viewReplica(t *testing.T, ctx context.Context, lab *torlab.Lab, host, viewer handoffNode, original Publication) {
+	t.Helper()
+	run := func(open torlink.GuardStream) error {
+		return host.n.runService(ctx, host.unlock, host.docs, open)
+	}
+	use := func(open torlink.GuardStream, ready <-chan struct{}) {
+		var contact torlink.Contact
+		read := func(style bool) (Document, error) {
+			return viewer.n.readProfile(ctx, host.contact.Onion, original.Name, original.Signed, style, &contact, viewer.docs, open)
+		}
+		rss, err := read(false)
+		requireOK(t, err)
+		select {
+		case <-ready:
+		case <-ctx.Done():
+			t.Fatal("missing style circuit")
+		}
+		style, err := read(true)
+		requireOK(t, err)
+		if !bytes.Equal(rss.Body, original.RSS) || !bytes.Equal(style.Body, []byte(stylesheet)) || rss.MediaType != "application/xml; charset=utf-8" || style.MediaType != "text/xsl; charset=utf-8" {
+			t.Fatal("wrong served document")
+		}
+		_, err = viewer.n.Block(ctx, original.FeedCID)
+		if !errors.Is(err, os.ErrNotExist) {
+			t.Fatal("implicit retention")
+		}
+	}
+	serviceTrial(t, ctx, lab, host.n, host.contact.Onion, 2, run, use)
 }

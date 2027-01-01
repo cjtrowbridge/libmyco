@@ -133,6 +133,26 @@ func (c *Circuit) writeData(id uint16, data []byte) error {
 // PeerFeed consumes one authenticated service circuit for one fixed request.
 // Accept only our canonical XML envelope, with no redirects or compression.
 func (c *Circuit) PeerFeed(ctx context.Context, expected [32]byte) ([]byte, error) {
+	return c.readXML(ctx, expected, "/peers", false, 16<<10)
+}
+
+// Profile permits only single base36 and base32 components. The owner
+// checks the complete name, signed root and installed stylesheet.
+func (c *Circuit) Profile(ctx context.Context, expected [32]byte, name, style string) ([]byte, error) {
+	if len(name) < 2 || len(name) > 65 || name[0] != 'k' || strings.Trim(name, "abcdefghijklmnopqrstuvwxyz0123456789") != "" {
+		return nil, ErrLink
+	}
+	target := "/ipns/" + name + "/"
+	if style != "" {
+		if len(style) != 59 || style[0] != 'b' || strings.Trim(style, "abcdefghijklmnopqrstuvwxyz234567") != "" {
+			return nil, ErrLink
+		}
+		target += "feed-" + style + ".xsl"
+	}
+	return c.readXML(ctx, expected, target, style != "", maxReply)
+}
+
+func (c *Circuit) readXML(ctx context.Context, expected [32]byte, target string, style bool, limit int) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.role != 37 || len(c.layers) != 4 || expected == [32]byte{} || c.onion != expected {
@@ -150,7 +170,7 @@ func (c *Circuit) PeerFeed(ctx context.Context, expected [32]byte) ([]byte, erro
 		if err != nil || cmd != 4 || id != 1 || len(data) != 0 {
 			return ErrLink
 		}
-		err = c.writeData(1, []byte("GET /peers HTTP/1.0\r\n\r\n"))
+		err = c.writeData(1, []byte("GET "+target+" HTTP/1.0\r\n\r\n"))
 		if err != nil {
 			return err
 		}
@@ -159,7 +179,7 @@ func (c *Circuit) PeerFeed(ctx context.Context, expected [32]byte) ([]byte, erro
 			return err
 		}
 		_, payload, ok := bytes.Cut(raw, []byte("\r\n\r\n"))
-		if !ok || len(payload) == 0 || len(payload) > 16<<10 || !bytes.HasPrefix(raw, []byte(xmlHeader(len(payload), false))) {
+		if !ok || len(payload) == 0 || len(payload) > limit || !bytes.HasPrefix(raw, []byte(xmlHeader(len(payload), style))) {
 			return ErrLink
 		}
 		body = payload

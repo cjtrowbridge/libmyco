@@ -939,6 +939,16 @@ the tested readers. Restrict methods, sizes, paths and concurrency. Return
 empty error bodies, including for unknown or private names. No HTML pages,
 directory listings, raw CID gateway, attachments, remote fetches or writes.
 
+A [native replica reader](../journal/scheduled-profile.md) uses a
+locally selected service, independent publisher name and signed record.
+On separate authenticated meetings request only the IPNS directory
+root or the exact locally known stylesheet filename. Accept only the
+canonical Myco XML response within 20 KiB. Reconstruct the signed root
+from the returned RSS and local style, require a canonical feed and
+compare any returned stylesheet byte for byte to the controlled copy.
+Never run downloaded code. This read creates no subscription or block.
+It verifies the selected revision without establishing global freshness.
+
 ### One publication, several readers
 
 Point IPNS at an immutable directory containing `feed.xml` and its stylesheet.

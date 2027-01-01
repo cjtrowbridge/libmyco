@@ -287,3 +287,30 @@ func TestNET003PeerReplyInterrupted(t *testing.T) {
 		}
 	}
 }
+
+func TestNET002ProfilePath(t *testing.T) {
+	c, host := meetingPair(t, "block")
+	done := make(chan error, 1)
+	go func() {
+		done <- host.ServeFeed(t.Context(), func(_ context.Context, target string) ([]byte, bool) {
+			if target != "/ipns/k1/" {
+				t.Error("unsafe path", target)
+			}
+			return []byte("<rss/>"), false
+		})
+	}()
+	for _, bad := range []string{"", "k../", "kabc\r\nHost: other", "k%2f", "K1"} {
+		_, err := c.Profile(t.Context(), c.onion, bad, "")
+		if err != ErrLink {
+			t.Fatal("profile path")
+		}
+	}
+	_, err := c.Profile(t.Context(), c.onion, "k1", "b../")
+	if err != ErrLink {
+		t.Fatal("stylesheet path")
+	}
+	body, err := c.Profile(t.Context(), c.onion, "k1", "")
+	if err != nil || string(body) != "<rss/>" || <-done != nil {
+		t.Fatal("valid request after path refusals")
+	}
+}
