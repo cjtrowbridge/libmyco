@@ -51,18 +51,18 @@ type BlockPeer struct {
 type Resources struct {
 	Document Lookup
 	Peer     BlockPeer
-	Block    func(context.Context, []byte) ([]byte, error)
-	query    bool
+	Native   func(context.Context, []byte) ([]byte, error)
+	Routing  bool
 }
 
-// FetchBlock binds one approved device to its authenticated onion meeting.
+// FetchIPFS binds one approved device to its authenticated onion meeting.
 // The route cannot be changed to public TCP.
-func (c *Circuit) FetchBlock(ctx context.Context, onion [32]byte, peer BlockPeer, request []byte) ([]byte, error) {
+func (c *Circuit) FetchIPFS(ctx context.Context, onion [32]byte, peer BlockPeer, protocol string, request []byte) ([]byte, error) {
 	r, err := plan(LocalPeer{Key: peer.Expected, Onion: onion, Pinned: true}, blockPort)
 	if err != nil {
 		return nil, err
 	}
-	return r.RequestBlock(ctx, c, peer, request)
+	return r.request(ctx, c, peer, protocol, request)
 }
 
 func (r *Route) RequestBlock(ctx context.Context, c *Circuit, peer BlockPeer, request []byte) ([]byte, error) {
@@ -77,8 +77,8 @@ func query(protocol string, request []byte) bool {
 	if protocol == ipfs.Bitswap {
 		return len(request) == 45
 	}
-	return len(request) == 49 && bytes.HasPrefix(request, []byte("\x30\x08\x01\x12\x2c/ipns/\x00\x24\x08\x01\x12\x20")) ||
-		len(request) == 39 && bytes.HasPrefix(request, []byte("\x26\x08\x03\x12\x22\x12\x20"))
+	return protocol == ipfs.Kademlia && (len(request) == 49 && bytes.HasPrefix(request, []byte("\x30\x08\x01\x12\x2c/ipns/\x00\x24\x08\x01\x12\x20")) ||
+		len(request) == 39 && bytes.HasPrefix(request, []byte("\x26\x08\x03\x12\x22\x12\x20")))
 }
 
 func (r *Route) request(ctx context.Context, c *Circuit, peer BlockPeer, protocol string, request []byte) ([]byte, error) {
@@ -105,16 +105,16 @@ func (r *Route) request(ctx context.Context, c *Circuit, peer BlockPeer, protoco
 }
 
 func (c *Circuit) ServeBlock(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
-	return c.serve(ctx, Resources{Peer: peer, Block: lookup})
+	return c.serve(ctx, Resources{Peer: peer, Native: lookup})
 }
 
 func (c *Circuit) ServeQuery(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
-	return c.serve(ctx, Resources{Peer: peer, Block: lookup, query: true})
+	return c.serve(ctx, Resources{Peer: peer, Native: lookup, Routing: true})
 }
 
 func (c *Circuit) serveIPFS(ctx context.Context, local Resources) error {
 	protocol := ipfs.Bitswap
-	if local.query {
+	if local.Routing {
 		protocol = ipfs.Kademlia
 	}
 	stream := &shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
@@ -132,7 +132,7 @@ func (c *Circuit) serveIPFS(ctx context.Context, local Resources) error {
 	if err != nil || !query(protocol, request[:size]) {
 		return ErrLink
 	}
-	reply, err := local.Block(ctx, request[:size])
+	reply, err := local.Native(ctx, request[:size])
 	if err != nil || len(reply) == 0 || len(reply) > maxReply {
 		return ErrLink
 	}

@@ -51,7 +51,11 @@ func TestDSC003PublishedPeers(t *testing.T) {
 }
 
 func publishedPair(t *testing.T, mode string) {
-	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	rounds := 1
+	if mode == "routing" {
+		rounds = 2
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Duration(rounds)*15*time.Second)
 	defer cancel()
 	lab := torlab.New(t)
 	host, reader := testNode(t, t.TempDir()), testNode(t, t.TempDir())
@@ -129,9 +133,10 @@ func publishedPair(t *testing.T, mode string) {
 	}
 	prepared := 0
 	ready := make(chan struct{})
+	rearmed := make(chan struct{})
 	attempt := 0
 	publish := func(_ context.Context, index int) (net.Conn, error) {
-		if index != 0 || attempt >= 20 {
+		if index != 0 || attempt >= 19+rounds {
 			return nil, torlink.ErrLink
 		}
 		step := attempt
@@ -147,12 +152,18 @@ func publishedPair(t *testing.T, mode string) {
 				if err != nil || slot != current {
 					return err
 				}
-				select {
-				case raw := <-offers:
-					return p.Send(35, raw)
-				case <-ctx.Done():
-					return ctx.Err()
+				for range rounds {
+					select {
+					case raw := <-offers:
+						err = p.Send(35, raw)
+						if err != nil {
+							return err
+						}
+					case <-ctx.Done():
+						return ctx.Err()
+					}
 				}
+				return nil
 			}), nil
 		}
 		if step < 18 {
@@ -171,12 +182,14 @@ func publishedPair(t *testing.T, mode string) {
 		slot := prepared
 		prepared++
 		var act func(*torlab.Terminal) error
-		if slot == current {
+		if slot == current || slot >= 2 {
 			act = hostReply
 		}
 		conn := lab.Stream(t, -1, act)
 		if prepared == 2 {
 			close(ready)
+		} else if prepared == 3 {
+			close(rearmed)
 		}
 		return conn, nil
 	}
@@ -194,6 +207,9 @@ func publishedPair(t *testing.T, mode string) {
 	var blocks blockTrial
 	if mode != "peers" {
 		blocks = prepareBlocks(t, host, reader, address)
+		if mode == "routing" {
+			blocks.seedRouting(t, host)
+		}
 		if mode == "wrong-reader" {
 			blocks.readerID = AccountID{7}.Name()
 		}
@@ -202,6 +218,10 @@ func publishedPair(t *testing.T, mode string) {
 	go func() {
 		if mode == "peers" {
 			done <- host.runService(ctx, unlock, hostDocs, publish)
+			return
+		}
+		if mode == "routing" || mode == "router-block" {
+			done <- host.runRouting(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID)
 			return
 		}
 		done <- host.runBlocks(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID, blocks.feed.Name)
@@ -236,7 +256,7 @@ func publishedPair(t *testing.T, mode string) {
 		if guard != 0 {
 			t.Fatal("wrong primary")
 		}
-		switch calls {
+		switch (calls-1)%3 + 1 {
 		case 1:
 			return lab.Stream(t, -1, func(p *torlab.Terminal) error {
 				doc := saved[p.Hops[2].Hop.Identity[0]]
@@ -251,7 +271,9 @@ func publishedPair(t *testing.T, mode string) {
 			return nil, torlink.ErrLink
 		}
 	}
-	if mode != "peers" {
+	if mode == "routing" {
+		blocks.routes(t, ctx, reader, docs, open, rearmed)
+	} else if mode != "peers" {
 		blocks.check(t, ctx, mode, host, reader, docs, open)
 	} else {
 		var contact torlink.Contact
@@ -271,13 +293,13 @@ func publishedPair(t *testing.T, mode string) {
 			t.Fatal("hints automatically republished")
 		}
 	}
-	if calls != 3 {
+	if calls != 3*rounds {
 		t.Fatal("unexpected client budget")
 	}
 	requireOK(t, host.SetSuspended(ctx, true))
 	select {
 	case err := <-done:
-		if err != context.Canceled || prepared != 2 || attempt != 20 {
+		if err != context.Canceled || prepared != 1+rounds || attempt != 19+rounds {
 			t.Fatal("worker did not retire", err)
 		}
 	case <-ctx.Done():

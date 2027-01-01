@@ -7,7 +7,7 @@
 - [x] M05a. Store and verify offline raw CIDv1 blocks.
 - [x] M06a and M06c. Verify local signed feed generation and XSLT.
 - [?] M05b. Scheduled publication, installed device authentication and verified block transfer pass together in isolation. Limited multistream-select and Yamux negotiation pass. Independent and live verification pending.
-- [?] M06b. Import revisions and retain archives offline. Authenticated terminal queries pass in isolation. Live lookup pending.
+- [?] M06b. Import revisions and retain archives offline. Signed name and provider queries pass through scheduled publication in isolation. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota, consent and service withdrawal tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08a, M08b and M08c. Four stores and two routing caches verified offline. Node lookups reject stale directory state. Live lookup pending.
 - [?] M08d. Iterative lookup after starter withdrawal passes in isolation. Live joins, independent operators and churn evidence pending.

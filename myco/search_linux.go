@@ -122,6 +122,7 @@ type Lookup struct {
 	versions  map[uint64][32]byte
 	result    LookupStep
 	providers bool
+	visited   bool
 	done      bool
 }
 
@@ -244,6 +245,10 @@ func (l *Lookup) learn(raw []byte) error {
 func (l *Lookup) Next(ctx context.Context, from Provider, reply []byte) (LookupStep, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	return l.next(ctx, from, reply)
+}
+
+func (l *Lookup) next(ctx context.Context, from Provider, reply []byte) (LookupStep, error) {
 	if ctx == nil || l.done || l.request == nil || from != l.pending || from == (Provider{}) && len(reply) != 0 {
 		return LookupStep{}, ErrRouting
 	}
@@ -281,6 +286,7 @@ func (l *Lookup) Next(ctx context.Context, from Provider, reply []byte) (LookupS
 			l.peers[i].tried = true
 			l.queries++
 			l.pending = p.peer
+			l.visited = false
 			l.done = false
 			return LookupStep{Peer: p.peer, Request: bytes.Clone(l.request)}, nil
 		}

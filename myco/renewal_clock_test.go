@@ -106,3 +106,9 @@ func scheduledRenewal(t *testing.T, mode string) {
 		t.Fatal("reused descriptor")
 	}
 }
+
+func TestDSC002ScheduledRouting(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		publishedPair(t, "routing")
+	})
+}

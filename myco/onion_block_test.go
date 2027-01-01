@@ -16,6 +16,7 @@ import (
 )
 
 type blockTrial struct {
+	provider           Provider
 	hostKey, readerKey []byte
 	readerID           string
 	source             Introduction
@@ -37,11 +38,11 @@ func prepareBlocks(t *testing.T, host, reader *Node, address string) blockTrial 
 	requireOK(t, err)
 	requireOK(t, host.AllowSharing(ctx, id, feed.Name, feed.Sequence))
 	source := Introduction{"ipfs", address, providerPort, hostID, time.Now().Unix() + 600}
-	return blockTrial{hostKey, readerKey, readerID, source, id, feed}
+	return blockTrial{Provider{}, hostKey, readerKey, readerID, source, id, feed}
 }
 
 func TestSTO002PublishedBlock(t *testing.T) {
-	for _, mode := range []string{"block", "withdraw", "wrong-device", "wrong-reader"} {
+	for _, mode := range []string{"block", "withdraw", "wrong-device", "wrong-reader", "router-block"} {
 		t.Run(mode, func(t *testing.T) {
 			publishedPair(t, mode)
 		})

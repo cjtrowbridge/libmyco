@@ -7,6 +7,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/cjtrowbridge/libmyco/myco/internal/ipfs"
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
@@ -93,14 +94,14 @@ func TestRES001StreamBounds(t *testing.T) {
 
 // The isolated onion fixtures already pin their period subcredential.
 func (c *Circuit) RequestBlock(ctx context.Context, peer BlockPeer, request []byte) ([]byte, error) {
-	return c.FetchBlock(ctx, c.onion, peer, request)
+	return c.FetchIPFS(ctx, c.onion, peer, ipfs.Bitswap, request)
 }
 
 func TestNET002BlockPort(t *testing.T) {
 	ctx := t.Context()
 	peer, other := devices(t)
 	var empty Circuit
-	_, err := empty.FetchBlock(ctx, [32]byte{}, peer, make([]byte, 45))
+	_, err := empty.FetchIPFS(ctx, [32]byte{}, peer, ipfs.Bitswap, make([]byte, 45))
 	if err != ErrLink {
 		t.Fatal("missing service pin")
 	}
@@ -113,7 +114,7 @@ func TestNET002BlockPort(t *testing.T) {
 		port, id := blockPort, uint16(1)
 		if mode != "disabled" {
 			local.Peer = other
-			local.Block = func(context.Context, []byte) ([]byte, error) {
+			local.Native = func(context.Context, []byte) ([]byte, error) {
 				t.Error("unauthorized block lookup")
 				return nil, ErrLink
 			}

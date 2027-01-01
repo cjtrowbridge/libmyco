@@ -12,7 +12,7 @@ import (
 // closes the publication and schedules any replacement. No onion signing key is
 // retained by the worker. Missing receipts do not exclude earlier readers.
 func (o *Owner) ServeDocuments(ctx context.Context, p *Publication, docs map[[32]byte][]byte, open GuardStream, local Resources) error {
-	if p == nil || p.owner != o || !p.current() || p.cursor == 0 || local.Document == nil && local.Block == nil {
+	if p == nil || p.owner != o || !p.current() || p.cursor == 0 || local.Document == nil && local.Native == nil {
 		return ErrLink
 	}
 	ticker := time.NewTicker(15 * time.Second)

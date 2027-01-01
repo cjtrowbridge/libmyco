@@ -772,6 +772,18 @@ A successful connection authenticates a routing peer. Still verify
 the publisher signature and separately authenticate the advertised
 device when fetching a replica. No referral can trigger a dial.
 
+The [scheduled routing trial](../journal/scheduled-routing.md) uses a
+separately authorized Kademlia worker. It exposes only the local routing
+cache to its approved device. Both HTTP and Bitswap are unavailable in
+this profile. A query cannot trigger upstream work. The lookup's private
+transport checks a freshly approved destination against its pending
+device and onion. Use the original signed directory and the earliest
+of the lookup, contact and approval deadlines. Consume one visit per
+pending step. If a transport error occurs, explicitly advance with
+`Next` and a missing response or abandon the lookup. Even a valid
+reply can only return a new pending step or an untrusted provider list.
+A host must separately approve each visit and content transfer.
+
 ### Bounded native IPFS lookup
 
 `SetRoutingPeers` replaces the routing node's explicitly public native

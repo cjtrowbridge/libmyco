@@ -4,6 +4,8 @@ package myco
 
 import (
 	"context"
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
+	"github.com/cjtrowbridge/libmyco/myco/internal/ipfs"
 	"time"
 
 	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
@@ -37,7 +39,7 @@ func (n *Node) runBlocks(ctx context.Context, unlock serviceKey, docs map[[32]by
 		return err
 	}
 	defer clear(peer.Host)
-	resources := torlink.Resources{Document: n.lookupDocument, Peer: peer, Block: func(ctx context.Context, request []byte) ([]byte, error) {
+	resources := torlink.Resources{Document: n.lookupDocument, Peer: peer, Native: func(ctx context.Context, request []byte) ([]byte, error) {
 		return n.BlockReply(ctx, name, request)
 	}}
 	return n.runPublication(ctx, unlock, docs, open, resources)
@@ -46,36 +48,42 @@ func (n *Node) runBlocks(ctx context.Context, unlock serviceKey, docs map[[32]by
 // fetchBlock requires local approval of both the complete destination
 // and the expected CID. Parsed hints cannot invoke this path.
 func (n *Node) fetchBlock(ctx context.Context, device []byte, source Introduction, cid string, contact *torlink.Contact, docs map[[32]byte][]byte, open torlink.GuardStream) error {
-	if source.Protocol != "ipfs" || source.Port != providerPort || !source.valid(time.Now().Unix()) {
-		return ErrIntroduction
-	}
 	request, err := BlockRequest(cid)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithDeadline(ctx, time.Unix(source.Expires, 0))
-	defer cancel()
 	n.mu.Lock()
 	epoch := n.directory
-	err = n.serving(ctx)
 	n.mu.Unlock()
+	reply, err := n.exchangeIPFS(ctx, device, source, contact, docs, open, epoch, ipfs.Bitswap, request)
 	if err != nil {
 		return err
 	}
+	return n.ImportBlockReply(ctx, cid, reply)
+}
+
+func (n *Node) exchangeIPFS(ctx context.Context, device []byte, source Introduction, contact *torlink.Contact, docs map[[32]byte][]byte, open torlink.GuardStream, epoch *directory.Consensus, protocol string, request []byte) ([]byte, error) {
+	if !hint(source, time.Now().Unix()) {
+		return nil, ErrIntroduction
+	}
+	ctx, cancel := context.WithDeadline(ctx, time.Unix(source.Expires, 0))
+	defer cancel()
+	n.mu.Lock()
+	err := n.serving(ctx)
+	n.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
 	peer, err := n.blockPeer(ctx, device, source.Identity)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer clear(peer.Host)
 	key, _ := onionKey(source.Onion)
 	c, sub, err := n.transport.Connect(ctx, epoch, docs, key, contact, open)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer c.Close()
-	reply, err := c.FetchBlock(ctx, sub, peer, request)
-	if err != nil {
-		return err
-	}
-	return n.ImportBlockReply(ctx, cid, reply)
+	return c.FetchIPFS(ctx, sub, peer, protocol, request)
 }

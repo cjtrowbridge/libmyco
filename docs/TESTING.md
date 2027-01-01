@@ -553,6 +553,16 @@ provider requests on separate authenticated circuits after publisher
 shutdown. Test a damaged signed answer, invalid query shapes, provider
 withdrawal and byte equality of the independently held XML.
 
+Use `TestDSC002ScheduledRouting`, `TestNET002RoutingApproval`,
+`TestNET003RoutingEpoch` and the routing-only rejection in
+`TestSTO002PublishedBlock` for [scheduled queries](../journal/scheduled-routing.md).
+Close the independent signer after seeding the cache. Resolve the exact
+signed name on one meeting and its root's providers on a second, with
+one local maintenance tick between them. Require six client streams,
+twenty-one host streams, no imported blocks or installed routes and
+no implicit retry. Reject mismatched, expired, concurrent and retired
+steps. A native router must refuse block protocol negotiation.
+
 ## Introduction tests
 
 Use `TestID002PeerRestart`, `TestSEC001PeerProof` and `TestDSC001PeerTLS`
