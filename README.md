@@ -17,7 +17,7 @@ an encrypted export into a separate installation. It can store and verify
 [raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
 v3 onion address and [IPFS Peer ID](docs/ARCHITECTURE.md#account-model) across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures, relay references and advertised keys
-and samples initial guards. The node can initialize and refresh an encrypted
+and samples initial guards. Each directory-backed node manages a bounded set of isolated circuit links. The node can initialize and refresh an encrypted
 directory checkpoint offline using independently supplied pins and signed documents. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
 and rendezvous tests use six in-memory three-hop circuits. Two carry a signed service descriptor through a synthetic directory.
 The isolated service handshake matches
@@ -60,7 +60,7 @@ suggested version if needed. For offline setup, install Go 1.26.12 or
 newer on PATH and prepopulate the module cache with the pinned
 [Edwards25519 module](https://pkg.go.dev/filippo.io/edwards25519@v1.2.0)
 and [Go cryptography dependencies](docs/ENGINEERING.md#tox-packet-dependencies).
-The internal Tor tests use Edwards25519 for period credentials. Preserve its
+The node imports the internal Tor package, which uses Edwards25519 for period credentials. Both Go modules pin it. Preserve its
 [BSD notice](licenses/edwards25519.txt) in distributions that include it. Bootstrap selects the available toolchain with
 module downloads disabled and uses its Go binaries throughout the run.
 

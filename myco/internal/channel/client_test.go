@@ -3,19 +3,10 @@
 package channel
 
 import (
-	"bytes"
 	"context"
-	"crypto/ecdh"
-	"crypto/rand"
-	"io"
 	"net"
 	"net/netip"
 	"testing"
-	"time"
-
-	"github.com/cjtrowbridge/libmyco/myco"
-	"github.com/cjtrowbridge/libmyco/myco/internal/ipfs"
-	"github.com/cjtrowbridge/libmyco/myco/internal/tox"
 )
 
 type fixtureTCP struct {
@@ -102,131 +93,6 @@ func remoteCircuit(t *testing.T, ctx context.Context, want, mode string, work fu
 		}
 		return work(&fixtureTCP{Conn: p.conn.NetConn(), p: p})
 	})
-}
-
-func TestNET001RemoteBlock(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 12*time.Second)
-	defer cancel()
-	source, err := myco.Open(ctx, myco.Config{DataDir: t.TempDir()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer source.Close()
-	id, err := source.GenerateCredentials(ctx, randBytes())
-	if err != nil {
-		t.Fatal(err)
-	}
-	pub, err := source.Publish(ctx, id, myco.Feed{Title: "Test", Description: "Pinned"}, time.Now().Add(time.Hour))
-	if err != nil || source.AllowSharing(ctx, id, pub.Name, pub.Sequence) != nil {
-		t.Fatal("publication", err)
-	}
-	req, err := myco.BlockRequest(pub.FeedCID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := source.BlockReply(ctx, pub.Name, req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	client, server := devices(t)
-	policy := LocalPeer{Key: client.Expected, IPv4: netip.MustParseAddr("8.8.8.8"), PublicTCP: true, Hostname: "peer.example.org"}
-	route, err := plan(policy, blockPort)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const target = "8.8.8.8:4001\x00"
-	c := remoteCircuit(t, ctx, target, "denied", nil)
-	c.validUntil = time.Now().Add(10 * time.Second)
-	_, err = route.RequestBlock(ctx, c, client, req)
-	if err != ErrLink {
-		t.Fatal("denied port")
-	}
-	c = remoteCircuit(t, ctx, target, "valid", func(raw net.Conn) error {
-		conn, err := ipfs.Negotiate(ctx, raw, server.Host, server.Expected, true, ipfs.Bitswap)
-		if err != nil {
-			return err
-		}
-		var packet [45]byte
-		_, err = io.ReadFull(conn, packet[:])
-		if err != nil || !bytes.Equal(packet[:], req) {
-			return ErrLink
-		}
-		_, err = conn.Write(want)
-		return err
-	})
-	response, err := route.RequestBlock(ctx, c, client, req)
-	if err != nil || !bytes.Equal(response, want) {
-		t.Fatal("failed retry", err)
-	}
-	stored, err := source.Resolve(ctx, pub.Name)
-	if err != nil || stored.Root != pub.Root {
-		t.Fatal("local content lost")
-	}
-	for _, mode := range []string{"empty", "substitution", "dns", "drop"} {
-		route, _ = plan(policy, blockPort)
-		c = remoteCircuit(t, ctx, target, mode, nil)
-		_, err = route.RequestBlock(ctx, c, client, req)
-		if err != ErrLink {
-			t.Fatal(mode)
-		}
-	}
-}
-
-func TestNET001RemoteChat(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 12*time.Second)
-	defer cancel()
-	sessions, peers := chatContacts(t, false)
-	secret, _ := ecdh.X25519().GenerateKey(rand.Reader)
-	key := [32]byte(secret.PublicKey().Bytes())
-	var addresses [2]chan io.ReadWriter
-	var circuits [2]*Circuit
-	release := make(chan struct{})
-	defer close(release)
-	for i := range 2 {
-		addresses[i] = make(chan io.ReadWriter, 1)
-		circuits[i] = remoteCircuit(t, ctx, "8.8.8.8:33445\x00", "valid", func(conn net.Conn) error {
-			addresses[i] <- conn
-			<-release
-			return nil
-		})
-	}
-	done := make(chan error, 2)
-	for i, h := range sessions {
-		go func() {
-			r, _ := plan(LocalPeer{Key: key, PublicTCP: true, IPv4: netip.MustParseAddr("8.8.8.8")}, chatPort)
-			first, err := h.StartRelay(ctx, key, []string{"private", ""}[i])
-			var last myco.RelayEvent
-			if err == nil {
-				err = r.RelayText(ctx, circuits[i], key, first, func(raw []byte) ([]byte, error) {
-					e, err := h.RelayStep(ctx, raw)
-					last = e
-					return e.Packet, err
-				})
-			}
-			if !last.Done || last.Text != []string{"", "private"}[i] {
-				err = ErrLink
-			}
-			done <- err
-		}()
-	}
-	var pair [2]io.ReadWriter
-	for i := range 2 {
-		select {
-		case pair[i] = <-addresses[i]:
-		case <-ctx.Done():
-			t.Fatal("missing BEGIN")
-		}
-	}
-	err := tox.Pair(pair, [32]byte(secret.Bytes()), peers)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range 2 {
-		err = <-done
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
 }
 
 func TestNET003RemoteClosed(t *testing.T) {

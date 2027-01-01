@@ -68,6 +68,7 @@ func (n *Node) SetSuspended(ctx context.Context, suspended bool) error {
 func (n *Node) clearRoutes() {
 	n.introductions = nil
 	n.routes = nil
+	n.transport.Retire()
 	n.directory = nil
 	n.providers = nil
 }

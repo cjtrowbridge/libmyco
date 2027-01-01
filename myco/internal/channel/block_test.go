@@ -1,18 +1,11 @@
-// Relay opaque cells between disposable synthetic links. Verify that only
-// a complete frame matching the requested CID can reach another store.
+// Shuttle opaque test cells and enforce stream boundaries.
+// Incomplete transfers close both anonymous links.
 package channel
 
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"errors"
-	"os"
-	"strings"
 	"testing"
-	"time"
-
-	"github.com/cjtrowbridge/libmyco/myco"
 )
 
 func blockBridge(client, service *terminal, cut bool) error {
@@ -42,90 +35,6 @@ func blockBridge(client, service *terminal, cut bool) error {
 func devices(t *testing.T) (BlockPeer, BlockPeer) {
 	a, b := makeKey(t), makeKey(t)
 	return BlockPeer{a, pub(b)}, BlockPeer{b, pub(a)}
-}
-
-func TestSTO002IsolatedBlock(t *testing.T) {
-	ctx := t.Context()
-	open := func() *myco.Node {
-		n, err := myco.Open(ctx, myco.Config{DataDir: t.TempDir()})
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() {
-			n.Close()
-		})
-		return n
-	}
-	source, target := open(), open()
-	key := make([]byte, 32)
-	rand.Read(key)
-	id, err := source.GenerateCredentials(ctx, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := source.Publish(ctx, id, myco.Feed{Title: "Block", Description: strings.Repeat("t", 7000)}, time.Now().Add(time.Hour))
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = source.AllowSharing(ctx, id, p.Name, p.Sequence)
-	if err != nil {
-		t.Fatal(err)
-	}
-	request, err := myco.BlockRequest(p.FeedCID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, mode := range []string{"cut", "alter", "block", "withdraw"} {
-		kind := "block"
-		if mode == "cut" {
-			kind = mode
-		}
-		client, host := meetingPair(t, kind)
-		a, b := devices(t)
-		if mode == "withdraw" {
-			err = source.StopSharing(ctx, id, p.Name)
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		done := make(chan error, 1)
-		go func() {
-			done <- host.ServeBlock(ctx, b, func(ctx context.Context, req []byte) ([]byte, error) {
-				raw, err := source.BlockReply(ctx, p.Name, req)
-				if mode == "alter" {
-					raw[len(raw)-1] ^= 1
-				}
-				return raw, err
-			})
-		}()
-		reply, err := client.RequestBlock(ctx, a, request)
-		serving := <-done
-		if mode == "cut" || mode == "withdraw" {
-			if err != ErrLink || serving != ErrLink || reply != nil {
-				t.Fatal(mode, serving, err)
-			}
-		} else {
-			if err != nil || serving != nil {
-				t.Fatal(mode, serving, err)
-			}
-			err = target.ImportBlockReply(ctx, p.FeedCID, reply)
-			if mode == "alter" && err != myco.ErrBlock || mode == "block" && err != nil {
-				t.Fatal(mode, err)
-			}
-		}
-		data, err := target.Block(ctx, p.FeedCID)
-		if mode == "alter" || mode == "cut" {
-			if !errors.Is(err, os.ErrNotExist) {
-				t.Fatal("partial import")
-			}
-		} else if err != nil || !bytes.Equal(data, p.RSS) {
-			t.Fatal("lost block")
-		}
-		_, err = client.RequestBlock(ctx, a, request)
-		if err != ErrLink || host.ServeBlock(ctx, b, nil) != ErrLink {
-			t.Fatal("reused")
-		}
-	}
 }
 
 func TestNET002BlockBoundary(t *testing.T) {

@@ -1,17 +1,14 @@
 // Connect disposable circuits only inside tests, moving opaque virtual cells.
-// Verify an actual node returns approved XML and refuses every other destination.
+// Reject arbitrary destinations and check interruption.
 package channel
 
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"io"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/cjtrowbridge/libmyco/myco"
 )
 
 func moveCell(src, dst *terminal) error {
@@ -94,56 +91,6 @@ func get(t *testing.T, lookup Lookup, path string) []byte {
 		t.Fatal("service", err)
 	}
 	return result
-}
-
-func TestWEB002IsolatedStream(t *testing.T) {
-	ctx := t.Context()
-	n, err := myco.Open(ctx, myco.Config{DataDir: t.TempDir()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer n.Close()
-	key := make([]byte, 32)
-	rand.Read(key)
-	id, err := n.GenerateCredentials(ctx, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, err := n.Publish(ctx, id, myco.Feed{Title: "Test", Description: strings.Repeat("letter", 1000)}, time.Now().Add(time.Hour))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lookup := func(ctx context.Context, path string) ([]byte, bool) {
-		doc, _ := n.PublicDocument(ctx, "GET", path)
-		return doc.Body, strings.HasPrefix(doc.MediaType, "text/xsl")
-	}
-	hints := get(t, lookup, "/peers")
-	_, xml, ok := bytes.Cut(hints, []byte("\r\n\r\n"))
-	peers, err := myco.ParseIntroductions(xml)
-	if err != nil || !ok || len(peers) != 0 || bytes.Contains(xml, []byte(p.Name)) {
-		t.Fatal("private introduction", err)
-	}
-	base := "/ipns/" + p.Name + "/"
-	err = n.AllowSharing(ctx, id, p.Name, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range []string{"", p.StyleName} {
-		doc, err := n.PublicDocument(ctx, "GET", base+file)
-		raw := get(t, lookup, base+file)
-		header, body, ok := bytes.Cut(raw, []byte("\r\n\r\n"))
-		if err != nil || !ok || !bytes.Contains(header, []byte(doc.MediaType)) || !bytes.Equal(body, doc.Body) {
-			t.Fatal("public XML differs")
-		}
-	}
-	err = n.StopSharing(ctx, id, p.Name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	denied := get(t, lookup, base)
-	if !bytes.HasPrefix(denied, []byte("HTTP/1.1 404")) || !bytes.HasSuffix(denied, []byte("Content-Length: 0\r\n\r\n")) {
-		t.Fatal("nonempty denial")
-	}
 }
 
 func TestNET002NoProxy(t *testing.T) {

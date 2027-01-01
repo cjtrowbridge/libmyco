@@ -9,6 +9,7 @@ import (
 	"sync"
 	"syscall"
 
+	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
@@ -23,6 +24,7 @@ type Config struct {
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
+	transport     torlink.Owner
 	directory     *directory.Consensus
 	suspended     bool
 	mail          heldMail

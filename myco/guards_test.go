@@ -111,17 +111,17 @@ func TestNET003DirectoryLookup(t *testing.T) {
 		return l
 	}
 	start(ErrDirectory)
-	n.acceptEpoch(epoch)
+	n.acceptEpoch(directory.Snapshot{Consensus: epoch}, directory.GuardSample{{1}})
 	_, err := n.DirectoryLookup(ctx, "invalid", nil)
 	if err != ErrRouting {
 		t.Fatal(err)
 	}
 	l := start(nil)
-	n.acceptEpoch(epoch)
+	n.acceptEpoch(directory.Snapshot{Consensus: epoch}, directory.GuardSample{{1}})
 	first, err := l.Next(ctx, Provider{}, nil)
 	requireOK(t, err)
 	epoch.Digest[0]++
-	n.acceptEpoch(epoch)
+	n.acceptEpoch(directory.Snapshot{Consensus: epoch}, directory.GuardSample{{1}})
 	step, err := l.Next(ctx, first.Peer, nil)
 	if err != ErrDirectory || step.Request != nil {
 		t.Fatal("continued after replacement")
@@ -129,14 +129,14 @@ func TestNET003DirectoryLookup(t *testing.T) {
 	l = start(nil)
 	requireOK(t, n.SetSuspended(ctx, true))
 	start(ErrSuspended)
-	n.acceptEpoch(epoch)
+	n.acceptEpoch(directory.Snapshot{Consensus: epoch}, directory.GuardSample{{1}})
 	_, err = l.Next(ctx, Provider{}, nil)
 	if err != ErrSuspended {
 		t.Fatal(err)
 	}
 	requireOK(t, n.SetSuspended(ctx, false))
 	start(ErrDirectory)
-	n.acceptEpoch(epoch)
+	n.acceptEpoch(directory.Snapshot{Consensus: epoch}, directory.GuardSample{{1}})
 	l = start(nil)
 	epoch.ValidUntil = now
 	if n.current(&epoch, now) || n.current(n.directory, n.directory.ValidUntil) || n.current(n.directory, n.directory.ValidAfter.Add(-time.Second)) {

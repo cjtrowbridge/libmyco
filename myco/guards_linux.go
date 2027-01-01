@@ -157,14 +157,13 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 			return empty, err
 		}
 	}
-	n.acceptEpoch(snapshot.Consensus)
+	n.acceptEpoch(snapshot, state.sample)
 	return DirectoryStatus{snapshot.ValidAfter, snapshot.FreshUntil, snapshot.ValidUntil}, nil
 }
 
-// Keep only authenticated bounds and the digest in memory. A new pointer
-// invalidates pending lookups, including after resuming the same snapshot.
-func (n *Node) acceptEpoch(next directory.Consensus) {
-	if !n.suspended && (n.directory == nil || n.directory.Digest != next.Digest) {
-		n.directory = &next
+// Replace the circuit owner only after the signed checkpoint is durable.
+func (n *Node) acceptEpoch(next directory.Snapshot, sample directory.GuardSample) {
+	if !n.suspended {
+		n.directory = n.transport.Install(next, sample)
 	}
 }

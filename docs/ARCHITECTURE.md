@@ -289,7 +289,20 @@ encrypts the signed digest, valid-after time and ordered sample. Refresh checks
 the new consensus against that checkpoint before atomic replacement. Only
 authenticated times are returned. A missing file requires explicit initialization.
 Replacing the entire directory with an old copy can still roll back local state.
-No network operation uses these credentials yet.
+After a durable checkpoint, the node installs the immutable verified relay
+snapshot and the primary subset of the saved sample. Retain at most one
+current snapshot and allow one build at a time. A retiring build can
+temporarily retain its previous snapshot. A changed snapshot interrupts
+all owned links. Refreshing identical authenticated data preserves them.
+Retain retry history for unchanged primaries and ignore late outcomes
+from retired work.
+
+The circuit owner takes at most 16 dedicated links, including pending
+handshakes. The first attached stream arms a shared expiry timer. At
+expiry, on suspension or at shutdown, close the underlying links without
+waiting for a circuit lock. A delayed timer cannot retire a replacement
+snapshot. Consumers of a circuit must still close it to clear local keys.
+Only isolated internal tests attach streams. No public dialer exists.
 
 Full document semantics, guard maintenance and
 network retrieval remain open. Never

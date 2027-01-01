@@ -1,6 +1,6 @@
-// Distinguish replacement relay delivery from cold contact discovery.
-// No transport bridge or fallback is available to these isolated nodes.
-package channel
+// Measure relay replacement independently from routing key discovery.
+// All disposable peers use the same public library as host applications.
+package channel_test
 
 import (
 	"context"
@@ -15,10 +15,11 @@ import (
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco"
+	"github.com/cjtrowbridge/libmyco/myco/internal/channel"
 )
 
 func relayHint(identity ed25519.PrivateKey, relay *ecdh.PrivateKey) myco.Introduction {
-	key := pub(identity)
+	key := channel.Pub(identity)
 	raw := append([]byte(".onion checksum"), key[:]...)
 	digest := sha3.Sum256(append(raw, 3))
 	label := append(key[:], digest[:2]...)
@@ -49,7 +50,7 @@ func TestDSC004ToxWithdrawal(t *testing.T) {
 	check(err)
 	relay, err := ecdh.X25519().GenerateKey(rand.Reader)
 	check(err)
-	identity := makeKey(t)
+	identity := channel.MakeKey(t)
 	starter := routingNode(t)
 	old := relayHint(identity, relay)
 	check(starter.SetPublicIntroductions(ctx, []myco.Introduction{old}))
@@ -74,7 +75,7 @@ func TestDSC004ToxWithdrawal(t *testing.T) {
 	}
 	relay, err = ecdh.X25519().GenerateKey(rand.Reader)
 	check(err)
-	identity = makeKey(t)
+	identity = channel.MakeKey(t)
 	replacement := routingNode(t)
 	current := relayHint(identity, relay)
 	check(replacement.SetPublicIntroductions(ctx, []myco.Introduction{current}))

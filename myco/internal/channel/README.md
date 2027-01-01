@@ -14,6 +14,8 @@ peers and disposable identities. There is no dialer or relay mode.
 - `extend_test.go`: Exercise three synthetic endpoints over TLS, including corruption and shutdown.
 - `chain_test.go`: Bind a synthetic signed directory and weighted guard sample to circuit establishment.
 - `primary.go`: Limit first hop retries to three fixed sample members.
+- `owner.go`: Scope the verified relay snapshot and a bounded set of dedicated links to a node.
+- `owner_test.go`: Check retirement during setup, expiry, capacity and closed circuit cleanup.
 - `primary_test.go`: Check timed recovery and failure attribution without sockets.
 - `control.go`: Register an ephemeral introduction or reserve a client rendezvous on a dedicated circuit.
 - `control_test.go`: Verify the final-hop MAC, signature, cookie and denial of malformed acknowledgements.
@@ -44,3 +46,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `client_test.go`: Simulate third-party stream replies for IPFS and Tox under a signed directory with no sockets.
 - `routing_test.go`: Resolve a signed name and locate its willing replica over authenticated Kademlia streams.
 - `withdrawal_test.go`: Separate relay replacement and rekeyed contact delivery from cold Tox discovery.
+- `export_test.go`: Share synthetic peer fixtures only in test builds.
+- `content_test.go`: Exercise public signed content, routing and XML over isolated circuits.
+- `messaging_test.go`: Verify paired chat and third-party client behavior through the public package.
+- `checkpoint_test.go`: Check continuity across public directory initialization, refresh and restart.
