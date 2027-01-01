@@ -187,7 +187,7 @@ func (p *Publication) Dispatch(ctx context.Context, docs map[[32]byte][]byte, op
 		if err != nil {
 			return time.Time{}, err
 		}
-		conn, err := open(ctx, guard)
+		conn, err := p.owner.Acquire(ctx, p.epoch, guard, open)
 		if err != nil {
 			return time.Time{}, err
 		}

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-26-05 | plans/past/2026-12-31-18-24-15_pending-streams.md | Cancel pending guard and seed streams on retirement | M03b NET-001 NET-002 NET-003 RES-001. Cover the interval between authorization and attachment of a first-hop stream.
 2026-12-31-18-23-56 | plans/past/2026-12-31-18-21-34_cold-descriptors.md | Fetch a complete cold cache without disclosing sampled guards | M03a M03b NET-001 NET-002 NET-003 PRV-001 RES-001. Request signed descriptor pages in consensus order through the fixed seed, with no guard-specific request.
 2026-12-31-18-21-18 | plans/past/2026-12-31-18-18-34_cold-directory.md | Bootstrap a private isolated node from independent pins | M03a M03b NET-001 NET-002 NET-003 SEC-001 RES-001. Use a separately provisioned Tor directory relay and authority fingerprints before a node has an active guard.
 2026-12-31-18-18-16 | plans/past/2026-12-31-18-16-06_authority-refresh.md | Retrieve pinned authority certificates during isolated refresh | M03a M03b NET-001 NET-002 NET-003 SEC-001 RES-001. Allow a local refresh to request a bounded signing certificate bundle without learning pins from it.

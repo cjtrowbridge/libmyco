@@ -259,6 +259,12 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+Run `TestNET003PendingSource` and `TestNET003PendingColdSource` to check
+[pending streams](../journal/pending-streams.md). Stall before a stream
+exists. Cancel, replace, retire or expire the directory. Reject concurrent
+or wrong-primary attempts and close any late connection. Confirm node
+suspension interrupts a cold cache source still waiting for a stream.
+
 For [suspension](../journal/participation.md), run `TestDSC003Suspend` and
 `TestNET003SuspendRace`. Confirm session invalidation, refusal of forwarding,
 cancellation, local withdrawals and concurrent shutdown. In the compiled

@@ -184,3 +184,39 @@ func TestNET003ColdCache(t *testing.T) {
 		t.Fatal("stalled cache")
 	}
 }
+
+func TestNET003PendingColdSource(t *testing.T) {
+	lab := torlab.New(t)
+	ctx := t.Context()
+	n := testNode(t, t.TempDir())
+	seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
+	_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
+	requireOK(t, err)
+	started := make(chan struct{})
+	seed.Stream = func(wait context.Context) (net.Conn, error) {
+		close(started)
+		<-wait.Done()
+		return nil, wait.Err()
+	}
+	cache, err := n.transport.ColdDescriptors(n.directory, seed)
+	requireOK(t, err)
+	done := make(chan error, 1)
+	go func() {
+		_, err := cache.Step(ctx, nil)
+		done <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("not waiting")
+	}
+	requireOK(t, n.SetSuspended(ctx, true))
+	select {
+	case err := <-done:
+		if err != torlink.ErrLink {
+			t.Fatal("unexpected completion", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("suspension left a pending source")
+	}
+}

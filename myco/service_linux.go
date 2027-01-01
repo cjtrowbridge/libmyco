@@ -52,7 +52,7 @@ func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte
 		if err != nil {
 			return nil, err
 		}
-		conn, err := open(ctx, guard)
+		conn, err := n.transport.Acquire(ctx, epoch, guard, open)
 		if err != nil {
 			return nil, err
 		}

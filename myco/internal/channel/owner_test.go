@@ -137,3 +137,64 @@ func TestNET003LinkExpiry(t *testing.T) {
 		t.Fatal("link survived expiry")
 	}
 }
+
+func TestNET003PendingSource(t *testing.T) {
+	f := publicationLab(t)
+	reject := func(context.Context, int) (net.Conn, error) {
+		t.Fatal("unapproved acquisition")
+		return nil, ErrLink
+	}
+	ctx := t.Context()
+	_, err := f.owner.Acquire(ctx, f.epoch, 1, reject)
+	if err != ErrLink {
+		t.Fatal("changed primary")
+	}
+	for _, mode := range []string{"cancel", "replace", "retire", "expire"} {
+		s := f.Snapshot
+		if mode == "expire" {
+			s.ValidUntil = time.Now().Add(500 * time.Millisecond)
+			s.Digest[1]++
+		}
+		epoch := f.owner.Install(s, directory.GuardSample{s.Relays[0].Identity})
+		trial, cancel := context.WithCancel(ctx)
+		entered := make(chan struct{})
+		done := make(chan error, 1)
+		a, b := net.Pipe()
+		defer b.Close()
+		go func() {
+			_, err := f.owner.Acquire(trial, epoch, 0, func(wait context.Context, guard int) (net.Conn, error) {
+				close(entered)
+				<-wait.Done()
+				return a, nil
+			})
+			done <- err
+		}()
+		select {
+		case <-entered:
+		case <-time.After(2 * time.Second):
+			t.Fatal("missing acquisition", mode)
+		}
+		_, err = f.owner.Acquire(ctx, epoch, 0, reject)
+		if err != ErrLink {
+			t.Fatal("concurrent request", mode)
+		}
+		switch mode {
+		case "cancel":
+			cancel()
+		case "replace":
+			s.Digest[0]++
+			f.owner.Install(s, directory.GuardSample{s.Relays[0].Identity})
+		case "retire":
+			f.owner.Retire()
+		}
+		select {
+		case result := <-done:
+			if result == nil || a.SetDeadline(time.Now()) == nil {
+				t.Fatal("late connection", mode)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("blocked source", mode)
+		}
+		cancel()
+	}
+}

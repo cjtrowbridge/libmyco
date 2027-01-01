@@ -331,6 +331,14 @@ handshakes. The first attached stream arms a shared expiry timer. At
 expiry, on suspension or at shutdown, close the underlying links without
 waiting for a circuit lock. A delayed timer cannot retire a replacement
 snapshot. Consumers of a circuit must still close it to clear local keys.
+While the [stream source](../journal/pending-streams.md) is still waiting,
+reserve the serial build slot and require the current primary. Bound
+the wait by the caller, 15 seconds and directory expiry. Retirement
+cancels the wait. Close a connection returned after cancellation.
+The private source must honor its context and must not tie an acquired
+connection's lifetime to the short wait context. The next build rechecks
+the epoch before using it. Cold cache sources receive no guard index.
+
 Only isolated internal tests attach streams. No public dialer exists.
 
 The [isolated cold start](../journal/cold-directory.md) requires a

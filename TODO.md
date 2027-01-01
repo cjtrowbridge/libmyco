@@ -21,4 +21,4 @@
 - [?] M12b. Single encrypted packet and receipt verified offline. Secure provisioning and live trials pending.
 - [?] M13. Offline public operations checked across processes. Relay acknowledgment failure and recovery tested. Repeat after M08b and M09b have live transports.
 - [ ] Independent trials. Obtain a consenting lab topology and independent peer implementations. Run only after the applicable isolation checks.
-- [?] M03b. Bootstrap enforces socket denial on offline tests and the consumer. Isolated route policy and retry bounds pass. IPFS and Tox transactions pass through simulated third-party paths. Verify outages and runtime isolation before any public traffic. Never enable local exit operation.
+- [?] M03b. Bootstrap enforces socket denial on offline tests and the consumer. Isolated route policy and retry bounds pass. IPFS and Tox transactions pass through simulated third-party paths. Pre-attachment cancellation verified. Verify outages and runtime isolation before any public traffic. Never enable local exit operation.

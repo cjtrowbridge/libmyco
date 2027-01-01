@@ -54,7 +54,7 @@ func (o *Owner) directoryDocument(ctx context.Context, epoch *directory.Consensu
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	conn, err := open(ctx, guard)
+	conn, err := o.Acquire(ctx, epoch, guard, open)
 	if err != nil {
 		return nil, err
 	}

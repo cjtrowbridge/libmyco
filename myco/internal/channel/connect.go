@@ -60,15 +60,7 @@ func (o *Owner) Connect(ctx context.Context, epoch *directory.Consensus, docs ma
 		return nil, empty, err
 	}
 	build := func(index int) (*Circuit, error) {
-		err := ctx.Err()
-		if err != nil {
-			return nil, err
-		}
-		current, err := o.Guard(epoch)
-		if err != nil || current != guard {
-			return nil, ErrLink
-		}
-		conn, err := open(ctx, guard)
+		conn, err := o.Acquire(ctx, epoch, guard, open)
 		if err != nil {
 			return nil, err
 		}

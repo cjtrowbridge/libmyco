@@ -21,6 +21,7 @@ type Owner struct {
 	epoch    *directory.Consensus
 	guards   *Primaries
 	building bool
+	waiting  context.CancelFunc
 	links    map[*ownedConn]struct{}
 	expiry   *time.Timer
 }
@@ -67,6 +68,9 @@ func (o *Owner) Retire() {
 }
 
 func (o *Owner) retire() {
+	if o.waiting != nil {
+		o.waiting()
+	}
 	if o.expiry != nil {
 		o.expiry.Stop()
 		o.expiry = nil
@@ -156,4 +160,48 @@ func (o *Owner) Introductions(epoch *directory.Consensus, docs map[[32]byte][]by
 	}
 	pair, err := s.Introductions(time.Now(), guard, docs)
 	return guard, pair, err
+}
+
+// Acquire owns the interval before a stream exists. The internal source
+// must respect cancellation and return a connection independent of ctx.
+// Build or Prepare must take ownership immediately after success.
+func (o *Owner) Acquire(ctx context.Context, epoch *directory.Consensus, guard int, open GuardStream) (net.Conn, error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	o.mu.Lock()
+	current, err := o.guard(epoch)
+	if err != nil || current != guard || open == nil {
+		o.mu.Unlock()
+		return nil, ErrLink
+	}
+	until := time.Now().Add(15 * time.Second)
+	if epoch.ValidUntil.Before(until) {
+		until = epoch.ValidUntil
+	}
+	wait, cancel := context.WithDeadline(ctx, until)
+	o.waiting = cancel
+	o.building = true
+	o.mu.Unlock()
+
+	conn, err := open(wait, guard)
+	o.mu.Lock()
+	o.waiting = nil
+	o.building = false
+	valid := o.epoch == epoch && time.Now().Before(until) && wait.Err() == nil
+	o.mu.Unlock()
+	cancel()
+	if valid && err == nil && conn != nil {
+		return conn, nil
+	}
+	if conn != nil {
+		conn.Close()
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if valid && err != nil {
+		return nil, err
+	}
+	return nil, ErrLink
 }
