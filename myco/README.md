@@ -88,6 +88,9 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `relay_clip_test.go`: Verify short recordings and the cell ceiling on two published relay arms.
 - `onion_chat_linux.go`: Publish a bounded paired relay and consume approved sessions on pinned onion paths.
 - `onion_chat_test.go`: Test ordered Tox delivery over a published relay with no IPFS identity.
+- `announce_query_linux.go`: Register and look up an approved Tox return key on two pinned paths.
+- `announce_query_test.go`: Independently answer announcement and search packets and check failure and revocation.
+- `announce_clock_test.go`: Check a stalled registration under timeout, suspension, lock and shutdown.
 - `announcement_linux.go`: Authenticate a native Tox onion DHT key response without following referral addresses.
 - `announcement_test.go`: Assemble independent return packets and exercise consent, key rotation, framing and replay checks.
 - `withdrawal_test.go`: Replace a scheduled relay, reject stale routes and recover using authenticated Tox key responses.

@@ -113,6 +113,18 @@ from a friend's permanent ID to a current DHT key. The isolated
 this gap in our implementation. Compatibility with a separate TCP
 discovery implementation remains an open question.
 
+The [Tox packet tables](https://toktok.ltd/spec) distinguish the return
+key used to deliver onion data from the DHT key used to register a TCP
+route. We tested [return key queries](journal/tox-return-key.md) and
+[authenticated DHT key responses](journal/tox-key-response.md) separately.
+The DHT key packet table budgets 39 to 204 bytes for packed nodes. The
+documented families encode IPv4 or IPv6 and UDP or TCP. There is no
+native field in that table for a v3 onion service name. The prose allows
+up to four hints. Check an independent implementation before assuming
+that a packet with none works. Do not advertise a user's local address,
+invent a routable address or silently change the wire format. Discovering
+a return key does not solve how to reach the announcement nodes.
+
 The [public node list](https://nodes.tox.chat/json) snapshot with
 `last_scan=1798480844` (2026-12-28 UTC) listed 28 nodes. Fourteen listed
 TCP ports. None listed an onion address. A listed port is no guarantee of

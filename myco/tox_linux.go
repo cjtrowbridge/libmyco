@@ -20,6 +20,7 @@ const maxContacts = 256
 const chatSize = 36 + maxContacts*33 + grantSize
 
 type chat struct {
+	queryCancel   context.CancelFunc
 	announce      announcement
 	grant         grant
 	dht           [32]byte
@@ -74,7 +75,7 @@ func (n *Node) dropChat(id [32]byte) {
 	c := n.chats[id]
 	if c != nil {
 		c.grant = grant{}
-		c.announce = announcement{}
+		c.retireAnnouncement()
 		clear(c.secret[:])
 		clear(c.local[:])
 		clear(c.dht[:])

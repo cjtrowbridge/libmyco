@@ -1,0 +1,11 @@
+# Tox return key registration and lookup
+
+M04c, M09c and M13 remain partial. INT-002, DSC-004, NET-002 and SEC-001 gained evidence for a client using the [Tox announcement packet definitions](https://toktok.ltd/spec).
+
+TestINT002ReturnKey checked distinct pinned final nodes, the challenge exchange, fresh lookup identities, wrong sendback values, damaged tags, malformed hints, repeat challenges, no listing and two conflicting reports. Search returns no result without agreement. Neither party may use this operation before local approval. TestNET003ReturnKey measured a 15-second wait under virtual time and immediate cancellation on suspension, lock and shutdown. Each operation reserves one slot on an unlocked identity. No lock spans the path callback.
+
+TestDSC004ScheduledWithdrawal now uses four registrations and four searches across both endpoints before and after reload. Each registration on two empty fixture nodes used four requests. Each search used two. The approved sender needed the independently reported return key to prepare the authenticated DHT key response. The scheduled relay still rejected the obsolete DHT key and carried text using its replacement. Only the private fixture made the data response. No node address became a transport destination.
+
+The two simulated final nodes run inside one test process. They do not establish operator independence, a verified path to a final node or live Tox support. A report of registration by itself cannot prove delivery. Registration reveals the long-term identity to the selected service. A lookup discloses the search target. A malicious service can suppress results. Verify interoperability and address representation separately before choosing a network design.
+
+Go 1.26.12 Linux amd64 bootstrap 20270101T041522.522770Z passed governance, vet, socket and symbol checks, race, 6,254/6,339 library statements, 6,636/6,748 combined and 96/96 public operations. Five statements at narrow interruption windows in announce_query_linux.go did not run. The client is private and covered internally. Focused races passed twice along with minimum Go 1.24 tests and consumer and a race consumer. The ordinary consumer measured 6,445,832 bytes. Ten filtered launches including wrapper took median 370.945 ms and peak child RSS 13,556 KiB.

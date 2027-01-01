@@ -1425,8 +1425,27 @@ The response must be 201 to 366 bytes including one to four packed node
 entries. Validate only the framing of those entries and discard them.
 No address becomes a dial target. Only the routing key reaches the
 session opener, which still requires independent authentication.
-The current sender and announcement service are fixtures. A real
-network lookup and independent protocol comparison remain open.
+The [announcement client](../journal/tox-return-key.md) uses
+[documented Tox announce packets](https://toktok.ltd/spec) with two
+different locally pinned final nodes. Each 177-byte `0x83` registration
+discloses the registering long-term identity to that node. Require local
+approval before invoking this private operation. Allow at most one
+nonzero challenge per node, answered on the same path. A `0x84` reply
+must authenticate under the node key and echo the pending eight bytes.
+Treat stored status as a report by the node. It cannot prove reachability.
+
+A separate lookup for the approved contact uses a fresh ephemeral sender
+key per node, zero challenge and zero return key field. Require matching
+nonzero return keys from both nodes before proceeding. They can collude
+or lie. A return key never authenticates the peer. Check the final DHT
+key response and session separately. Each operation has one 15-second
+deadline and one reservation per unlocked identity. Reject replies
+outside 82 to 286 bytes, ignore referral addresses, and cancel on policy
+change, suspension, lock or shutdown. Do not retry automatically.
+
+The current final nodes and DHT key sender are fixtures. No Tox onion
+path to these nodes is established by this test. Native path construction,
+independent node provisioning and protocol comparison remain open.
 
 The [scheduled withdrawal trial](../journal/scheduled-withdrawal.md)
 checks a replacement listing against a local pin before another relay

@@ -735,8 +735,12 @@ session and a stale one during registration. Require both sides to report
 failure without delivery. Repeat with the current key from an authenticated
 Tox response. Run `TestINT002AnnouncedRoute` for both layers, exact sender,
 changed tags, wrong keys, truncation, excessive referrals, expiry, replay
-and permission changes. The fixture supplies the response and return key
-exchange. It cannot establish independent cold discovery. Keep all four relay attempts and the listing on scheduled isolated
+and permission changes. Run `TestINT002ReturnKey` for registration, a fresh ephemeral lookup
+through two pinned nodes, conflicting reports, malformed packets and
+consent withdrawal. Run `TestNET003ReturnKey` to stall one request
+through deadline, suspension, lock or shutdown. The fixture implements
+the final nodes and builds the DHT key response. It cannot establish
+independent cold discovery. Keep all four relay attempts and the listing on scheduled isolated
 services. No IPFS identities are needed.
 
 Define critical mass operationally for **each** DHT. Before testing record

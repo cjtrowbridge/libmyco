@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-20-17-42 | plans/past/2026-12-31-20-13-37_tox-return-key.md | Register and find a Tox return key at two pinned nodes | M04c, M09c and M13. Exercise INT-002, DSC-004, NET-002 and SEC-001 with bounded native announcement requests on fixture paths.
 2026-12-31-20-13-24 | plans/past/2026-12-31-20-09-49_tox-key-response.md | Verify Tox routing key responses before relay recovery | M09a, M09b, M09c and M13. Exercise INT-002, MSG-001, NET-002 and DSC-004 by authenticating the native Tox DHT key announcement under socket denial.
 2026-12-31-20-08-38 | plans/past/2026-12-31-20-07-35_offline-qualification.md | Verify a clean consumer build and record remaining trial gates | M03a, M03b, M08d, M09c and M13. Audit API-002, RES-003, INT-004, NET-002 and DSC-004 before independent trials.
 2026-12-31-20-07-15 | plans/past/2026-12-31-20-04-51_contact-hints.md | Keep authenticated chat independent of profile changes | M06b, M09a and M13. Check WEB-003, INT-004, SEC-001 and API-002 when signed RSS advertises a changed Tox ID.
