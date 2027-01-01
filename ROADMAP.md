@@ -96,15 +96,17 @@ messaging task could start earlier. Use the same
   Exercise cancellation and failed open. Carry these checks forward as each
   resource is introduced. Defer network measurements until a network exists.
 
-**Next handoff.** Integrate the [offline directory](docs/ARCHITECTURE.md#offline-directory-trust)
-with a maintained service and the node lifecycle. The
-[trial readiness audit](journal/trial-readiness.md) separates unfinished
-implementation from evidence requiring independent operators. Follow the
-[first controlled trial](docs/TESTING.md#first-controlled-trial) for M04a,
-M08d and M09c after the boundary checks.
-No public traffic before M03b. Preserve the
-[headless consumer](docs/TESTING.md#consumer-and-build) offline.
-Never implement local exit operation. Use signed snapshots and explicit grants for offline reader trials.
+**Next handoff.** The [guarded refresh](journal/scheduled-directory.md)
+and private service now work together on isolated streams. The
+[offline qualification](journal/offline-qualification.md) records the
+current build and gaps. The next transport step requires a consenting
+private lab, independent implementation and separately provisioned trust
+inputs for the [destination audit](docs/TESTING.md#network-boundary).
+Keep the public network disabled until M03b passes. Never implement
+local exit operation. Preserve the offline headless consumer.
+After isolation, follow the [controlled trial](docs/TESTING.md#first-controlled-trial)
+for M04a, M08d and M09c. Assess cold Tox discovery separately. A private
+routing substitute needs a product decision.
 
 ### M02 through M04 — identity and reachability
 

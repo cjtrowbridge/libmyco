@@ -153,6 +153,12 @@ regressions, source checks before building, then a CGO-disabled build of an
 external consumer. Record the actual toolchain and commands. Test a clean
 checkout without access to development reference folders, list the production
 dependency graph, and run the result offline without build tooling or daemons.
+The [clean build](../journal/offline-qualification.md) needs the tracked
+Git index and the pinned framework checkout for source governance. Start
+with an empty Go build cache, allow the pinned toolchain and preverified
+modules, disable downloads and compare both ordinary binaries byte for
+byte against the same revision. Remove development tools from PATH
+during filtered execution.
 Test-only dependencies must be absent from the shipping graph. A supported
 race-detector build may require a separate toolchain configuration.
 

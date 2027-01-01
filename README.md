@@ -77,7 +77,8 @@ module downloads disabled and uses its Go binaries throughout the run.
 Bootstrap checks source policy, verifies the [socket controls](docs/TESTING.md#network-boundary), vets both modules and runs unit tests.
 The library must reach [95% statement coverage](docs/TESTING.md#statement-coverage)
 before the benchmark, race tests and consumer build. Bootstrap rechecks
-source policy before compiling and running the static external consumer. The [commands](pipeline.yaml) also build an empty
+source policy before compiling the static external consumer. It checks
+[network functions in the binary](journal/offline-symbols.md) before execution. The [commands](pipeline.yaml) also build an empty
 Go control. Compare their byte counts in the terminal or local run report.
 Bootstrap also runs an instrumented copy under socket denial to check
 [public operations](docs/TESTING.md#statement-coverage) in the consumer.
