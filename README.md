@@ -19,7 +19,8 @@ v3 onion address across restarts. An internal [directory verifier](docs/ARCHITEC
 checks authority certificates, consensus signatures, relay references and advertised keys
 and samples initial guards with synthetic trust inputs. It runs
 only in tests. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)
-and rendezvous tests use four in-memory three-hop circuits. The isolated service handshake matches
+and rendezvous tests use four in-memory three-hop circuits. The client verifies a signed service descriptor supplied by the test.
+The isolated service handshake matches
 [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html). One restricted XML request can traverse those simulated circuits.
 No public Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)

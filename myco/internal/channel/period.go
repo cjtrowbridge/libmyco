@@ -73,11 +73,7 @@ func certify(identity ed25519.PrivateKey, number uint64, signing [32]byte, expir
 	if err != nil || signing == period.Blinded {
 		return nil, ErrLink
 	}
-	msg := binary.BigEndian.AppendUint32([]byte{1, 8}, uint32(hours))
-	msg = append(msg, 1)
-	msg = append(msg, signing[:]...)
-	msg = append(msg, 1, 0, 32, 4, 0)
-	msg = append(msg, period.Blinded[:]...)
+	msg := certBody(8, expires, signing, period.Blinded)
 	expanded := sha512.Sum512(identity[:32])
 	defer clear(expanded[:])
 	scalar, _ := new(ed.Scalar).SetBytesWithClamping(expanded[:32])

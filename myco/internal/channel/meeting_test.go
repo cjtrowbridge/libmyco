@@ -130,7 +130,12 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := NewService(auth, [32]byte{7})
+	identity := makeKey(t)
+	period, err := Derive(pub(identity), 20818)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewService(auth, period.Subcredential)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +169,16 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, raw, err := client.Request(s.Offer())
+	now := time.Now()
+	descriptor, err := s.Descriptor(identity, 20818, 3, intro.hop, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	offer, _, err := period.ReadDescriptor(descriptor, nil, intro.hop, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, raw, err := client.Request(offer)
 	if err != nil || bytes.Contains(raw, cookie[:]) {
 		t.Fatal("exposed cookie", err)
 	}

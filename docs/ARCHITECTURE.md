@@ -331,6 +331,23 @@ No arbitrary blinded signing operation is exposed. Deriving the correct
 overlapping periods from consensus parameters and obtaining independent
 review are still required.
 
+### Signed service descriptors
+
+`Service.Descriptor` emits a [version 3 wrapper](https://spec.torproject.org/rend-spec/hsdesc-outer.html)
+with a fresh signing key, a three-hour advertised lifetime and a caller-owned
+64-bit revision. Use the period certificate and both
+[descriptor encryption layers](https://spec.torproject.org/rend-spec/hsdesc-encrypt.html)
+with independent salts. The public-service subset uses no authorization
+cookie, 16 dummy entries and one 10,000-byte padded outer plaintext.
+Only one IPv4 introduction is supported. The reader requires a trusted
+period and matching relay chosen separately from the descriptor.
+`ReadDescriptor` checks the 50,000-byte ceiling, exact supported layout,
+certificate signatures and expiry, increasing revision, both tags and the
+certified equivalents of the advertised introduction keys. A stale or
+unsupported format yields no offer. Tests hand the descriptor directly
+to a client. Directory storage, retrieval, persistent revision management
+and publication across overlapping periods are pending.
+
 ### Isolated onion service setup
 
 For terminal relays advertising [HSIntro 4 or HSRend 2](https://spec.torproject.org/tor-spec/subprotocol-versioning.html),
@@ -343,9 +360,8 @@ Release the public introduction key only after checking the acknowledgement.
 succeeds on a client circuit. Both reject role reuse. Neither publishes a
 descriptor nor completes a meeting.
 
-The isolated hs-ntor exchange currently takes an independently supplied
-offer and rendezvous hop. The offer must eventually come from a verified
-onion descriptor. `Introduce` creates a 490-byte request using a fresh
+The four-circuit trial uses the verified descriptor offer and an
+independently supplied rendezvous hop. `Introduce` creates a 490-byte request using a fresh
 client ephemeral. `Service.Accept` authenticates before parsing the
 encrypted fields and requires exact agreement with the approved IPv4
 relay, both identity fields and onion key. No remote hint creates a

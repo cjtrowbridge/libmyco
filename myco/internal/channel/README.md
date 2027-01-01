@@ -23,3 +23,6 @@ peers and disposable identities. There is no dialer or relay mode.
 - `reader_test.go`: Compare actual public feeds through isolated circuits and reject proxy requests.
 - `period.go`: Derive blinded descriptor periods and sign only type 8 certificates.
 - `period_test.go`: Check independent period data, signature verification, expiry and invalid key rejection.
+- `envelope.go`: Seal and authenticate the two bounded public service descriptor layers.
+- `descriptor.go`: Bind a signed v3 descriptor to a period and a directory-approved introduction point.
+- `descriptor_test.go`: Check independent layer data, maximum revision, substitution and authenticated malformed content.
