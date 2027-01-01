@@ -11,7 +11,7 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `credentials_test.go`: Exercise offline recovery, key validation, corruption and shutdown.
 - `storage_test.go`: Force filesystem errors and cancellation during account operations.
 - `onion_linux.go`: Create and authenticate a separate offline v3 onion identity.
-- `service_linux.go`: Register isolated introduction circuits and prepare both service periods.
+- `service_linux.go`: Register service introductions, prepare publication and read isolated peer RSS.
 - `service_test.go`: Verify primary-only stream selection, cancellation and retries.
 - `published_peers_test.go`: Follow a verified descriptor from upload through the isolated peer RSS exchange.
 - `onion_revision_linux.go`: Reserve encrypted overlapping service revisions before descriptor generation.

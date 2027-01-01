@@ -378,8 +378,7 @@ and multiply bandwidth by Wmm, Wmg, Wme or Wmd according to the Guard
 and usable Exit flags. Sample cached candidates without replacement.
 Reject an invalid path and try up to 32 candidates without changing
 either endpoint. A sparse cache biases selection. Complete directory
-acquisition, rendezvous endpoint selection,
-and network-specific parameters remain open.
+acquisition, service rendezvous matching and network-specific parameters remain open.
 
 `channel.Build` checks expiry, authenticates the first hop and uses two
 [EXTEND2 exchanges](https://spec.torproject.org/tor-spec/create-created-cells.html)
@@ -774,7 +773,21 @@ on receipt of the request. The client checks the expected period
 subcredential and requests only `/peers` on virtual port 80. Accept the
 canonical Myco XML envelope once, with no redirect or compression.
 Parse the hints separately. Their receipt changes no trust or route state.
-The two parties still need a prearranged rendezvous relay in this trial.
+The [isolated client](../journal/onion-client.md) starts from a locally
+selected onion address. It has one minute for three circuits through
+the same primary. Fetch from a uniformly sampled signed replica, reserve
+at a bandwidth-sampled [rendezvous point](https://spec.torproject.org/rend-spec/rendezvous-protocol.html)
+and deliver to the verified introduction. Exclude relays related to the
+guard or introduction. The service fixture prebuilds a circuit to the
+only eligible rendezvous relay. Matching arbitrary client choices without
+exposing local connections remains open.
+
+One volatile contact per reader and service remembers the verified
+period, revision and descriptor digest. Reconnects can reuse an identical
+signed descriptor. Reject an older period, lower revision in that period,
+changed bytes at equal revision or a different identity. The memory is
+updated on authenticated fetch even if the meeting later fails. No
+durable client rollback protection is claimed.
 
 Use at most 32 entries, a 16 KiB document and 24 hours of remaining
 validity. Each RSS item contains one `myco:bootstrap` element in

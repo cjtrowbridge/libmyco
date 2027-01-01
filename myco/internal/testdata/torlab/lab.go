@@ -88,6 +88,9 @@ func New(t *testing.T) *Lab {
 			f.peers[i] = peers[2]
 			h := &f.peers[i].Hop
 			h.Identity[0] = byte(i + 1)
+			if i == 4 {
+				h.Endpoint = netip.MustParseAddrPort("198.19.0.1:9003")
+			}
 			h.HSDir = i >= 4
 			if i == 3 {
 				h.Endpoint = netip.MustParseAddrPort("198.18.0.1:9003")

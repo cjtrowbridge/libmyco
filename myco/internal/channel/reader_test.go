@@ -173,6 +173,10 @@ func TestNET002PeerFeedBoundary(t *testing.T) {
 				return []byte("<rss/>"), mode == "style"
 			})
 		}()
+		_, wrong := client.PeerFeed(ctx, [32]byte{1})
+		if wrong != ErrLink {
+			t.Fatal("wrong service")
+		}
 		body, err := client.PeerFeed(ctx, client.onion)
 		if mode == "ok" {
 			if err != nil || string(body) != "<rss/>" {

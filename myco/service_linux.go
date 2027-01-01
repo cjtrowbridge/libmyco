@@ -4,14 +4,11 @@ package myco
 
 import (
 	"context"
-	"net"
 	"time"
 
 	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
-
-type guardStream func(context.Context, int) (net.Conn, error)
 
 func (n *Node) serviceEpoch(ctx context.Context, local []byte) (*directory.Consensus, error) {
 	n.mu.Lock()
@@ -30,7 +27,7 @@ func (n *Node) serviceEpoch(ctx context.Context, local []byte) (*directory.Conse
 
 // startService returns ownership of the registrations only after signing.
 // Keep the returned publication alive across partial upload failures.
-func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte][]byte, open guardStream) (*torlink.Publication, error) {
+func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte][]byte, open torlink.GuardStream) (*torlink.Publication, error) {
 	epoch, err := n.serviceEpoch(ctx, local)
 	if err != nil {
 		return nil, err
@@ -98,4 +95,25 @@ func readHints(ctx context.Context, client *torlink.Circuit, expected [32]byte) 
 		return nil, err
 	}
 	return ParseIntroductions(body)
+}
+
+// discoverPeers reads one locally selected onion. No returned hint can
+// initiate another read. Retain contact only for this reader and address.
+func (n *Node) discoverPeers(ctx context.Context, address string, contact *torlink.Contact, docs map[[32]byte][]byte, open torlink.GuardStream) ([]Introduction, error) {
+	key, ok := onionKey(address)
+	if !ok {
+		return nil, ErrIntroduction
+	}
+	n.mu.Lock()
+	epoch := n.directory
+	err := n.serving(ctx)
+	n.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	client, expected, err := n.transport.Connect(ctx, epoch, docs, key, contact, open)
+	if err != nil {
+		return nil, err
+	}
+	return readHints(ctx, client, expected)
 }

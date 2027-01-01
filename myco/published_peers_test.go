@@ -91,9 +91,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	})
 	requireOK(t, err)
 	defer batch.Close()
-	target, err := torlink.FetchTarget(lab.Snapshot, lab.Docs, key, time.Now())
-	requireOK(t, err)
-	var saved []byte
+	saved := map[byte][]byte{}
 	for i := range 16 {
 		index, _, err := batch.Next()
 		requireOK(t, err)
@@ -101,28 +99,13 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		conn := lab.Stream(t, index, receiveDescriptor(wire, false))
 		requireOK(t, batch.Post(ctx, conn, 0, lab.Docs))
 		doc := <-wire
-		if i/8 == current && index == target.Index() {
-			saved = doc
+		if i/8 == current {
+			saved[lab.Snapshot.Relays[index].Identity[0]] = doc
 		}
 	}
-	if saved == nil {
-		t.Fatal("missing selected replica")
-	}
-	build := func(n *Node, index int, act func(*torlab.Terminal) error) *torlink.Circuit {
-		conn := lab.Stream(t, index, act)
-		c, err := n.transport.Build(ctx, conn, n.directory, 0, index, lab.Docs)
-		requireOK(t, err)
-		t.Cleanup(func() {
-			c.Close()
-		})
-		return c
-	}
-	fetch := build(reader, target.Index(), replyDescriptor(period, saved))
-	intro, err := fetch.Fetch(ctx, target, nil, lab.Snapshot, lab.Docs)
-	requireOK(t, err)
 	meeting := make(chan []byte, 1)
 	joined := make(chan *torlab.Terminal, 1)
-	client := build(reader, 4, func(p *torlab.Terminal) error {
+	reserve := func(p *torlab.Terminal) error {
 		cookie, err := p.Read(33)
 		if err != nil {
 			return err
@@ -142,8 +125,8 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		case <-ctx.Done():
 			return ctx.Err()
 		}
-	})
-	server := build(host, 4, func(p *torlab.Terminal) error {
+	}
+	conn := lab.Stream(t, 4, func(p *torlab.Terminal) error {
 		data, err := p.Read(36)
 		if err != nil {
 			return err
@@ -156,39 +139,61 @@ func TestDSC003PublishedPeers(t *testing.T) {
 			return ctx.Err()
 		}
 	})
-	if reader.transport.Join(ctx, batch, current, server) != torlink.ErrLink || host.transport.Join(ctx, batch, current, client) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server) != torlink.ErrLink {
+	server, err := host.transport.Build(ctx, conn, host.directory, 0, 4, lab.Docs)
+	requireOK(t, err)
+	defer server.Close()
+	if reader.transport.Join(ctx, batch, current, server) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server) != torlink.ErrLink {
 		t.Fatal("foreign circuit or invalid period")
 	}
-	_, err = client.Reserve(ctx)
-	requireOK(t, err)
-	m, raw, err := client.Request(intro.Offer)
-	requireOK(t, err)
-	deliver := build(reader, intro.Index, func(p *torlab.Terminal) error {
+	deliver := func(p *torlab.Terminal) error {
 		raw, err := p.Read(34)
 		if err != nil {
 			return err
 		}
 		offers <- raw
 		return p.Send(40, []byte{0, 0, 0})
-	})
-	requireOK(t, deliver.Deliver(ctx, raw))
+	}
 	done := make(chan error, 1)
 	go func() {
 		done <- host.serveDocument(ctx, batch, current, server)
 	}()
-	requireOK(t, client.Await(ctx, m))
-	// The service must resolve the latest grant after the meeting.
+	// The service must resolve the latest grant after publication.
 	want := []Introduction{
 		{"ipfs", address, 4001, AccountID{3}.Name(), time.Now().Unix() + 600},
 		{"tox", address, 33445, strings.Repeat("AB", 32), time.Now().Unix() + 600},
 	}
 	requireOK(t, host.SetPublicIntroductions(ctx, want))
-	_, err = client.PeerFeed(ctx, [32]byte{1})
-	if err != torlink.ErrLink {
-		t.Fatal("wrong service identity")
+	calls := 0
+	open := func(ctx context.Context, guard int) (net.Conn, error) {
+		calls++
+		if guard != 0 {
+			t.Fatal("wrong primary")
+		}
+		switch calls {
+		case 1:
+			return lab.Stream(t, -1, func(p *torlab.Terminal) error {
+				doc := saved[p.Hops[2].Hop.Identity[0]]
+				return replyDescriptor(period, doc)(p)
+			}), nil
+		case 2:
+			return lab.Stream(t, 4, reserve), nil
+		case 3:
+			return lab.Stream(t, -1, deliver), nil
+		default:
+			t.Fatal("unexpected stream")
+			return nil, torlink.ErrLink
+		}
 	}
-	got, err := readHints(ctx, client, period.Subcredential)
+	var contact torlink.Contact
+	got, err := reader.discoverPeers(ctx, address, &contact, lab.Docs, open)
 	requireOK(t, err)
+	if calls != 3 {
+		t.Fatal("unexpected client budget")
+	}
+	_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, lab.Docs, open)
+	if err != torlink.ErrLink {
+		t.Fatal("switched contact")
+	}
 	requireOK(t, <-done)
 	if !slices.Equal(got, want) {
 		t.Fatal("peer feed changed")
@@ -201,5 +206,41 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	requireOK(t, host.SetSuspended(ctx, true))
 	if host.transport.Join(ctx, batch, current, server) != torlink.ErrLink {
 		t.Fatal("suspended service accepted meeting")
+	}
+}
+
+func TestNET003DiscoveryShutdown(t *testing.T) {
+	n := testNode(t, t.TempDir())
+	ctx := t.Context()
+	_, err := n.discoverPeers(ctx, "invalid", nil, nil, nil)
+	if err != ErrIntroduction {
+		t.Fatal(err)
+	}
+	requireOK(t, n.SetSuspended(ctx, true))
+	_, err = n.discoverPeers(ctx, onionAddress([32]byte{1}), nil, nil, nil)
+	if err != ErrSuspended {
+		t.Fatal(err)
+	}
+}
+
+func TestNET003RendezvousSeparation(t *testing.T) {
+	lab := torlab.New(t)
+	s := lab.Snapshot
+	now := time.Now()
+	for _, idx := range []int{-1, 0, 5, len(s.Relays)} {
+		_, err := s.Rendezvous(now, 0, idx, lab.Docs)
+		if err == nil {
+			t.Fatal("invalid introduction")
+		}
+	}
+	s.Relays[4].Endpoint = s.Relays[2].Endpoint
+	_, err := s.Rendezvous(now, 0, 2, lab.Docs)
+	if err == nil {
+		t.Fatal("related rendezvous")
+	}
+	s.Relays[2].Endpoint = s.Relays[0].Endpoint
+	_, err = s.Rendezvous(now, 0, 2, lab.Docs)
+	if err == nil {
+		t.Fatal("related guard")
 	}
 }

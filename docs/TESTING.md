@@ -493,6 +493,14 @@ for [device authentication](../journal/peer-authentication.md). Check the
 wrong installation, altered extension, invalid self-signature, missing
 client certificate, expiration and interruption on a socket-free stream.
 
+Run `TestSEC001Contact`, `TestNET003InterruptedMeeting`,
+`TestNET003RendezvousSeparation` and `TestNET003DiscoveryShutdown`
+for [client selection](../journal/onion-client.md). Require three guard
+streams for a successful request. Verify descriptor rollback and
+substitution rejection, refusal of related relays, cancellation, a busy
+reader, missing streams, rejected delivery and retirement. No alternate
+route or residual rendezvous circuit may survive a failed attempt.
+
 Run `TestDSC003PublishedPeers` and `TestNET002PeerFeedBoundary` for the
 [isolated peer exchange](../journal/published-peers.md). Fetch the actual
 posted descriptor at a selected replica. Check foreign ownership, wrong

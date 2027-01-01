@@ -62,6 +62,22 @@ func (s Snapshot) pathTo(now time.Time, sample GuardSample, first, last int, doc
 // Introductions draws two separate service endpoints by signed bandwidth.
 // Keep the first guard fixed. Full path validation follows in PathTo.
 func (s Snapshot) Introductions(now time.Time, guard int, docs map[[32]byte][]byte) ([2]int, error) {
+	return s.serviceEndpoints(now, guard, -1, docs)
+}
+
+// Rendezvous chooses a separate HSRend relay for a verified introduction.
+func (s Snapshot) Rendezvous(now time.Time, guard, intro int, docs map[[32]byte][]byte) (int, error) {
+	if intro < 0 || intro >= len(s.Relays) || intro == guard {
+		return -1, ErrFormat
+	}
+	pair, err := s.serviceEndpoints(now, guard, intro, docs)
+	if err != nil {
+		return -1, err
+	}
+	return pair[1], nil
+}
+
+func (s Snapshot) serviceEndpoints(now time.Time, guard, intro int, docs map[[32]byte][]byte) ([2]int, error) {
 	var pair [2]int
 	if guard < 0 || guard >= len(s.Relays) || len(s.Relays) > maxRelays {
 		return pair, ErrFormat
@@ -71,16 +87,26 @@ func (s Snapshot) Introductions(now time.Time, guard int, docs map[[32]byte][]by
 	if err != nil {
 		return pair, err
 	}
+	var previous Keys
+	found := intro >= 0
+	protocol, version := "HSIntro", uint64(4)
+	if found {
+		relay := s.Relays[intro]
+		previous, err = s.Keys(intro, docs[relay.Descriptor], now)
+		if err != nil || !relay.eligible(true) || !supports(relay.protocols, "HSIntro", 4) || related(first, relay, root, previous) || related(relay, first, previous, root) {
+			return pair, ErrFormat
+		}
+		pair[0] = intro
+		protocol, version = "HSRend", 2
+	}
 	weights := make([]uint64, len(s.Relays))
 	var total uint64
 	for i, r := range s.Relays {
-		if i != guard && !r.NoEdConsensus && len(docs[r.Descriptor]) > 0 && r.eligible(true) && supports(r.protocols, "HSIntro", 4) {
+		if i != guard && i != intro && !r.NoEdConsensus && len(docs[r.Descriptor]) > 0 && r.eligible(true) && supports(r.protocols, protocol, version) {
 			weights[i] = uint64(r.Bandwidth)
 			total += weights[i]
 		}
 	}
-	var previous Keys
-	found := false
 	for attempts := 0; attempts < 32 && total > 0; attempts++ {
 		i, err := draw(rand.Reader, weights, &total)
 		if err != nil {

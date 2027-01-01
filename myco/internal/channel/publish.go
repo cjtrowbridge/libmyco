@@ -171,7 +171,7 @@ func (p *Publication) Close() {
 
 // Dispatch consumes a finite upload budget, leaving introductions available
 // until the worker explicitly closes them. Source errors pause the batch.
-func (p *Publication) Dispatch(ctx context.Context, docs map[[32]byte][]byte, open func(context.Context, int) (net.Conn, error)) (time.Time, error) {
+func (p *Publication) Dispatch(ctx context.Context, docs map[[32]byte][]byte, open GuardStream) (time.Time, error) {
 	ctx, cancel := context.WithDeadline(ctx, p.until)
 	defer cancel()
 	for {

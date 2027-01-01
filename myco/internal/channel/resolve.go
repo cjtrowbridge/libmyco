@@ -4,6 +4,7 @@ package channel
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"time"
 
@@ -14,6 +15,7 @@ type Introduction struct {
 	Index    int
 	Revision uint64
 	Offer    Offer
+	digest   [32]byte
 }
 
 func (p Period) resolve(raw []byte, previous *uint64, s directory.Snapshot, docs map[[32]byte][]byte, now time.Time) (Introduction, error) {
@@ -33,7 +35,7 @@ func (p Period) resolve(raw []byte, previous *uint64, s directory.Snapshot, docs
 	if err != nil {
 		return Introduction{}, err
 	}
-	return Introduction{index, seq, offer}, nil
+	return Introduction{index, seq, offer, sha256.Sum256(raw)}, nil
 }
 
 func introIdentity(data []byte) ([20]byte, error) {
