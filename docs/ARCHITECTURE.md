@@ -741,15 +741,25 @@ length-prefixed payload with CID prefix and bytes. `ImportBlockReply` takes
 the independently expected CID, requires an exact frame and delegates digest
 verification and atomic storage to `ImportBlock`.
 
-An isolated trial uses a separate joined circuit with an empty address
-and virtual port 4001. Require mutually pinned device TLS before grant
-lookup. Limit the entire session including TLS to 49 data cells per
-direction and 15 seconds. A 20 KiB frame is the maximum before TLS
-overhead. Reject any session that exceeds either limit. Drop partial state and retry from the beginning
-with a fresh circuit. No local socket or Internet destination. This tests a
-subset of the 1.2 message encoding over a Myco trial stream. Native libp2p
-stream negotiation, full Bitswap behavior, larger
-transfers and public compatibility remain open.
+A short session begins with [multistream-select 1.0](https://github.com/libp2p/specs/blob/master/connections/README.md)
+selecting [TLS 1.0.0](https://github.com/libp2p/specs/blob/master/tls/tls.md)
+as the libp2p protocol ID. TLS itself must be version 1.3 with mutual
+device authentication. Inside TLS agree on [Yamux 1.0.0](https://github.com/libp2p/specs/blob/master/yamux/README.md).
+Use only client stream 1, at most eight frames per direction and no
+more than 20 KiB in one frame. Require SYN and ACK, reject resets and
+additional streams. Application selection must match Bitswap 1.2.0 or
+Kademlia 1.0.0 as chosen locally. No automatic downgrade. This profile
+does not implement arbitrary multiplexing, ping or a sustained session.
+
+The isolated block trial uses a dedicated joined onion circuit on
+virtual port 4001 or the separately authorized compatibility path.
+Require negotiation before grant lookup. Limit the entire session
+including TLS to 49 data cells per direction and 15 seconds. Framing
+and encryption overhead can lower the usable payload below 20 KiB.
+Drop partial state and retry from the beginning with a fresh circuit.
+Both peers in the trial use one negotiated stream for one request and
+response. Independent peer behavior, full Bitswap, larger transfers and
+public compatibility remain open.
 
 ## Publication flow
 

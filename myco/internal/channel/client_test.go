@@ -142,7 +142,7 @@ func TestNET001RemoteBlock(t *testing.T) {
 		t.Fatal("denied port")
 	}
 	c = remoteCircuit(t, ctx, target, "valid", func(raw net.Conn) error {
-		conn, err := ipfs.Authenticate(ctx, raw, server.Host, server.Expected, true)
+		conn, err := ipfs.Negotiate(ctx, raw, server.Host, server.Expected, true, ipfs.Bitswap)
 		if err != nil {
 			return err
 		}

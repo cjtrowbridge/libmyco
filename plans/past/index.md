@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-11-34 | plans/past/2026-12-31-17-09-23_stream-negotiation.md | Negotiate secured IPFS application streams | M04a, M05b and M08a, SEC-001, INT-001, STO-002 and RES-001. Replace assumed agreement with a bounded native multistream-select and Yamux profile.
 2026-12-31-17-08-37 | plans/past/2026-12-31-17-07-27_socket-gate.md | Run the offline acceptance suite with sockets denied | M03b and M13, NET-001 through NET-003 and TST-002. Make the previous Linux seccomp isolation reproducible in the host pipeline only.
 2026-12-31-17-07-12 | plans/past/2026-12-31-17-03-07_client-streams.md | Exercise authenticated protocol clients through simulated third-party exits | M03b and M04a, NET-001 through NET-003, INT-002 and INT-004. Connect the local policy to authenticated short client transactions in isolation.
 2026-12-31-17-02-54 | plans/past/2026-12-31-17-00-14_route-scope.md | Bind local route choice to authenticated paths | M03b, NET-001 through NET-003. Isolate remote third-party TCP client eligibility and onion preference. Never provide a local exit.

@@ -56,7 +56,7 @@ func (c *Circuit) blockSession(ctx context.Context, peer BlockPeer, work func(io
 		if c.openPort(true, blockPort) != nil {
 			return ErrLink
 		}
-		conn, err := ipfs.Authenticate(ctx, stream, peer.Host, peer.Expected, true)
+		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, true, ipfs.Bitswap)
 		if err != nil {
 			return ErrLink
 		}
@@ -70,7 +70,7 @@ func (r *Route) RequestBlock(ctx context.Context, c *Circuit, peer BlockPeer, re
 	}
 	var reply []byte
 	err := r.client(ctx, c, blockPort, peer.Expected, func(stream *shortStream) error {
-		conn, err := ipfs.Authenticate(ctx, stream, peer.Host, peer.Expected, false)
+		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, false, ipfs.Bitswap)
 		if err != nil {
 			return ErrLink
 		}

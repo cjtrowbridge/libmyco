@@ -369,6 +369,11 @@ synthetic paths. Observe the exact resolution and stream requests.
 Change the reply address, refuse a port, omit confirmation data and
 exercise both protocol clients independently with network access denied.
 
+The [negotiation trial](../journal/stream-negotiation.md) checks exact
+length prefixes, a separately packed Yamux header and protocol selection.
+Reject other stream IDs, repeated SYN, invalid frames, missing agreement
+and unbounded control traffic before accepting any application result.
+
 For any transport candidate audit the actual library, build variants and
 runtime options. Reject any local exit capability, even disabled. In an
 isolated test network, submit remote forwarding requests for controlled
