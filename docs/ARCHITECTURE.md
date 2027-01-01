@@ -1321,6 +1321,23 @@ the two service paths and routing keys independently. Relay identity
 binding is separate from onion service identity and contact approval.
 No persistent relay, route discovery or public Tox trial is implied.
 
+In the [published relay trial](../journal/published-relay.md), a
+dedicated host accepts two distinct, independently approved DHT keys
+and a separate relay secret. Register and publish both periods before
+serving. Require all sixteen receipts. Prepare exactly two primary guard
+connections **before** accepting either introduction. Join the two clients
+in their agreed order on the current registration. Bound both joins and
+the paired exchange together to fifteen seconds. Do not accept a third
+participant or trigger replacements on a remote request. Close both
+circuits and the registration pair after this one attempt. This policy
+has a short rendezvous window and requires local coordination.
+
+Each client uses its own directory, primary, Tox contact and relay pin.
+Open only the fixed Tox virtual port. Recheck contact authorization after
+meeting and authenticate the relay protocol separately. Consume the
+session on every outcome. IPFS device credentials and publication storage
+are unnecessary for these three participants.
+
 A relay introduction identifies the relay. An approved Tox ID identifies
 the contact. Both parties still need current peer DHT keys for mutual
 registration. Locking and reloading rotates the local routing key. Keep

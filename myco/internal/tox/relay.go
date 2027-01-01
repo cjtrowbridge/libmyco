@@ -288,3 +288,9 @@ func Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]byte) error {
 	}
 	return nil
 }
+
+// AllowedPair validates both routing pins before the relay publishes.
+func AllowedPair(secret [32]byte, peers [2][32]byte) bool {
+	defer clear(secret[:])
+	return peers[0] != peers[1] && valid(secret, peers[0]) && valid(secret, peers[1])
+}

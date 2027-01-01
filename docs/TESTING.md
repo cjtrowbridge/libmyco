@@ -943,6 +943,15 @@ removes a partitioned participant and requires fresh sessions for rejoin.
 The [mail trial](../journal/private-mail.md) tests one-use authorization,
 separate node lifetimes, withdrawal and receipt recovery after restart.
 
+Use `TestMSG002PublishedRelay`, `TestNET002RelayApproval` and
+`TestNET003RelayShutdown` for the [published relay](../journal/published-relay.md).
+Require two separate pinned clients, one message and one authenticated
+receipt. Count guard accesses before accepting the first client. Reject
+incorrect relay and participant pins, block the recipient during setup,
+check that no IPFS identity appeared and stop startup at registration,
+upload and second preparation. Let both idle slots time out. Repeat any
+independent discovery trials separately.
+
 The [paired relay trial](../journal/paired-relay.md) checks the client
 handshake against independent bytes and injects interruptions during
 registration, notification and forwarding.

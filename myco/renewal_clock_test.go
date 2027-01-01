@@ -122,3 +122,51 @@ func TestREP003ScheduledReplica(t *testing.T) {
 		})
 	}
 }
+
+func TestNET003RelayShutdown(t *testing.T) {
+	for _, cut := range []int{1, 3, 20, 0} {
+		synctest.Test(t, func(t *testing.T) {
+			host, lab, local := renewalNode(t)
+			calls := 0
+			delivered := make(chan []byte, 16)
+			open := func(ctx context.Context, index int) (net.Conn, error) {
+				calls++
+				if calls == cut {
+					return nil, torlab.ErrLink
+				}
+				if index != 0 || calls > 20 {
+					t.Fatal("unexpected stream")
+				}
+				if calls <= 2 {
+					return lab.Stream(t, -1, func(p *torlab.Terminal) error {
+						_, err := p.Read(32)
+						if err != nil {
+							return err
+						}
+						return p.Send(38, []byte{0})
+					}), nil
+				}
+				if calls <= 18 {
+					return lab.Stream(t, -1, receiveDescriptor(delivered, false)), nil
+				}
+				return lab.Stream(t, -1, nil), nil
+			}
+			unlock := func(context.Context) ([]byte, error) {
+				return local, nil
+			}
+			pair := [2][32]byte{public([32]byte(randomKey())), public([32]byte(randomKey()))}
+			start := time.Now()
+			err := host.runRelay(t.Context(), unlock, lab.Docs, open, [32]byte(randomKey()), pair)
+			if err == nil || host.serviceCancel != nil || [32]byte(local) != [32]byte{} {
+				t.Fatal("failed cleanup", err)
+			}
+			if cut == 0 {
+				if calls != 20 || time.Since(start) != 15*time.Second {
+					t.Fatal("idle limit", calls, time.Since(start))
+				}
+			} else if calls != cut || time.Since(start) != 0 {
+				t.Fatal("retry after outage")
+			}
+		})
+	}
+}

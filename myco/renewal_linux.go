@@ -48,13 +48,7 @@ func (n *Node) runPublication(ctx context.Context, unlock serviceKey, docs map[[
 	}
 	defer n.endService()
 	for ctx.Err() == nil {
-		key, err := unlock(ctx)
-		if err != nil {
-			clear(key)
-			return err
-		}
-		batch, err := n.startService(ctx, key, docs, open)
-		clear(key)
+		batch, err := n.signService(ctx, unlock, docs, open)
 		if err != nil {
 			return err
 		}
@@ -74,4 +68,13 @@ func (n *Node) runPublication(ctx context.Context, unlock serviceKey, docs map[[
 		}
 	}
 	return ctx.Err()
+}
+
+func (n *Node) signService(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream) (*torlink.Publication, error) {
+	key, err := unlock(ctx)
+	defer clear(key)
+	if err != nil {
+		return nil, err
+	}
+	return n.startService(ctx, key, docs, open)
 }

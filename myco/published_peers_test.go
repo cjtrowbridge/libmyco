@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -169,6 +170,11 @@ func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop fun
 	stored := make(chan replica, 8)
 	meeting := make(chan []byte, 1)
 	joined := make(chan *torlab.Terminal, 1)
+	// The one-shot paired service self-terminates. Both prepared
+	// circuits serve its current registration without a clock refill.
+	paired := stop == nil
+	rearmed := make(chan struct{})
+	var first sync.Once
 	reserve := func(p *torlab.Terminal) error {
 		cookie, err := p.Read(33)
 		if err != nil {
@@ -201,6 +207,11 @@ func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop fun
 			if other.Hops[2].Hop.Identity != p.Hops[2].Hop.Identity {
 				return torlab.ErrLink
 			}
+			if paired {
+				first.Do(func() {
+					close(rearmed)
+				})
+			}
 			return torlab.Bridge(other, p, false)
 		case <-ctx.Done():
 			return ctx.Err()
@@ -208,7 +219,7 @@ func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop fun
 	}
 	prepared := 0
 	ready := make(chan struct{})
-	rearmed := make(chan struct{})
+
 	attempt := 0
 	publish := func(_ context.Context, index int) (net.Conn, error) {
 		if index != 0 || attempt >= 19+rounds {
@@ -257,7 +268,7 @@ func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop fun
 		slot := prepared
 		prepared++
 		var act func(*torlab.Terminal) error
-		if slot == current || slot >= 2 {
+		if paired || slot == current || slot >= 2 {
 			act = hostReply
 		}
 		conn := lab.Stream(t, -1, act)
@@ -322,6 +333,13 @@ func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop fun
 	use(open, rearmed)
 	if calls != 3*rounds {
 		t.Fatal("unexpected client budget")
+	}
+	if paired {
+		err := <-done
+		if err != nil || prepared != 2 || attempt != 20 {
+			t.Fatal("paired worker", err, attempt)
+		}
+		return
 	}
 	stop()
 	select {

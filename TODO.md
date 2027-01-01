@@ -15,7 +15,7 @@
 - [?] M04a. Isolated libp2p TLS proofs verified. Mutual device authentication required in the block trial. A private text crossed two synthetic onion paths. NAT pending.
 - [?] M04b and M04c. Published RSS introductions, scheduled publication, service slots and suspension verified together on isolated circuits. A fixed Tox pair can exchange bounded frames on existing pipes. Native discovery and integration pending.
 - [?] M09c. Isolated relay replacement passes with known peers. Cold routing key discovery remains open.
-- [?] M09a, M09b, M10a and M10b. Independent Tox identities and durable blocking tested. Isolated handshake, paired relay and authenticated receipt pass. Encrypted text and opt-in indicators pass between isolated nodes. File acceptance, cancellation and verification pass.
+- [?] M09a, M09b, M10a and M10b. Independent Tox identities and durable blocking tested. Isolated handshake, paired relay and authenticated receipt pass. A published one-shot onion relay carries private text and an acknowledged receipt with prearranged routing keys. Opt-in indicators pass between isolated nodes. File acceptance, cancellation and verification pass.
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.
 - [?] M12b. Single encrypted packet and receipt verified offline. Secure provisioning and live trials pending.
