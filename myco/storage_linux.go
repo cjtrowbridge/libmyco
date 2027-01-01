@@ -129,3 +129,21 @@ func (n *Node) commit(ctx context.Context, tmp *os.File, name string, data []byt
 	}
 	return nil
 }
+
+// Replace only an authenticated mutable record under the node lock.
+func (n *Node) replaceLocal(ctx context.Context, name string, data []byte) error {
+	tmp, err := os.CreateTemp(n.path(), ".myco-stage-")
+	if err != nil {
+		return ErrStorage
+	}
+	defer os.Remove(tmp.Name())
+	err = stage(ctx, tmp, data)
+	if err != nil {
+		return err
+	}
+	err = os.Rename(tmp.Name(), n.path()+"/"+name)
+	if err != nil || n.dir.Sync() != nil {
+		return ErrStorage
+	}
+	return nil
+}

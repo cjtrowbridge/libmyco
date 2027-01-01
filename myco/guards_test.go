@@ -48,7 +48,7 @@ func TestPRV001GuardRecord(t *testing.T) {
 	}
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if n.replaceGuards(canceled, []byte("bad")) != context.Canceled {
+	if n.replaceLocal(canceled, guardFile, []byte("bad")) != context.Canceled {
 		t.Fatal("interrupted refresh")
 	}
 	got, err := os.ReadFile(filename)
@@ -65,7 +65,7 @@ func TestPRV001GuardRecord(t *testing.T) {
 	}
 	requireOK(t, os.Remove(filename))
 	requireOK(t, os.Mkdir(filename, 0700))
-	if n.replaceGuards(ctx, data) != ErrStorage {
+	if n.replaceLocal(ctx, guardFile, data) != ErrStorage {
 		t.Fatal("ignored rename failure")
 	}
 	requireOK(t, os.Remove(filename))
@@ -91,7 +91,7 @@ func TestNET003GuardFailure(t *testing.T) {
 	}
 	requireOK(t, n.Close())
 	_, err = n.RefreshTorDirectory(ctx, randomKey(), TorDirectory{})
-	if err != ErrClosed || n.replaceGuards(ctx, nil) != ErrStorage {
+	if err != ErrClosed || n.replaceLocal(ctx, guardFile, nil) != ErrStorage {
 		t.Fatal("used closed node")
 	}
 }

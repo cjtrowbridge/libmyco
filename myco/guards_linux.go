@@ -151,28 +151,11 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 		if initialize {
 			err = n.save(ctx, guardFile, encrypted)
 		} else {
-			err = n.replaceGuards(ctx, encrypted)
+			err = n.replaceLocal(ctx, guardFile, encrypted)
 		}
 		if err != nil {
 			return empty, err
 		}
 	}
 	return DirectoryStatus{snapshot.ValidAfter, snapshot.FreshUntil, snapshot.ValidUntil}, nil
-}
-
-func (n *Node) replaceGuards(ctx context.Context, data []byte) error {
-	tmp, err := os.CreateTemp(n.path(), ".myco-stage-")
-	if err != nil {
-		return ErrStorage
-	}
-	defer os.Remove(tmp.Name())
-	err = stage(ctx, tmp, data)
-	if err != nil {
-		return err
-	}
-	err = os.Rename(tmp.Name(), n.path()+"/"+guardFile)
-	if err != nil || n.dir.Sync() != nil {
-		return ErrStorage
-	}
-	return nil
 }

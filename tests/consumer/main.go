@@ -9,6 +9,7 @@ import (
 )
 
 func main() {
+	contacts()
 	directoryCheckpoint()
 	publications()
 	replicas()

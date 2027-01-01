@@ -556,6 +556,12 @@ while one peer stalls. State the assumptions under which convergence is expected
 
 ## Communication
 
+Run `TestINT002ToxAddress`, `TestMSG001Consent` and `TestSEC001ChatState`
+for [offline Tox policy](../journal/tox-contacts.md). Test a changed nospam
+value, different public key, rejected self-contact, encrypted storage,
+cancellation during activation or update and a block across restart.
+The external Tox-only scenario must leave publisher and IPFS keys absent.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

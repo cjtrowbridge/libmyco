@@ -37,3 +37,6 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `routing_linux.go`: Frame and validate bounded IPNS and onion provider lookups and recover the verified feed leaf.
 - `providers_linux.go`: Maintain temporary terminal routing answers for authenticated, approved provider announcements.
 - `routing_test.go`: Exercise tampering, expiry, stale responses, withdrawal and terminal cache limits.
+- `tox_linux.go`: Create, load and lock separate protected Tox identities and contact records.
+- `contact_linux.go`: Persist explicit key-bound contact decisions and reject implicit unblock.
+- `tox_test.go`: Check Tox address vectors, separation, blocking, capacity and interrupted policy changes.

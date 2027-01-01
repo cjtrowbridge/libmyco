@@ -874,6 +874,26 @@ recorded clips and group membership. An asynchronous mailbox would need a
 willing storage peer, encrypted payloads, quotas, expiration, duplicate handling
 and a delivery receipt model. Treat that as a separate proposal.
 
+### Local Tox identity and consent
+
+`CreateToxIdentity` uses Go X25519 and the [Tox address format](https://toktok.ltd/spec).
+Keep the returned 76-character ID and its independent random protection
+key in the host. `LoadToxIdentity` requires both. `LockToxIdentity` and
+shutdown clear the active entry. No publishing credential, IPFS state or
+network is necessary. One file per identity stores the secret, four-byte
+nospam value and at most 256 decisions under authenticated encryption.
+The filename reveals the public key and length can reveal contact count.
+The maximum protected record is 8,512 bytes outside the public content
+budget. There is no protection against whole-directory rollback.
+
+Use `Contact` and `SetContact` with the owner ID and an independently
+checked peer ID. Bind decisions to the contact public key. Changing
+nospam cannot lift a block. Unknown is the default and can record refusal
+by removing approval. Blocked requires explicit removal before approval.
+A failed policy write locks the identity until the host reopens it.
+Neither a checksum nor a local decision proves peer possession. Live
+friend requests and protocol proof remain separate requirements.
+
 Evaluate Tox on three levels.
 
 | Level | Question | Evidence needed |

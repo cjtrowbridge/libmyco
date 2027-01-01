@@ -36,7 +36,7 @@ a study can establish a limit without delivering a feature.
 | M08b | `[?]` Sustain a publication through successive peer departures | High | Needs demonstration | No complete precedent assumed | M08a | [Routing simulation](journal/provider-routing.md) · live verification pending |
 | M08c | `[?]` Browse replicated profiles after publisher shutdown | Medium | Depends on reachable copies | Host handoff | M07c, M08b | [Offline resource and handoff checks](journal/replica-reading.md) · live verification pending |
 | M08d | `[ ]` Sustain the IPFS DHT and IPNS updates after starter withdrawal | High | Critical mass unproven | [Public network findings](PRIOR_ART.md#ipv4-and-the-limits-of-the-evidence) | M04c, M08b | Research |
-| M09a | `[ ]` Establish, approve and block a contact | Medium | Plausible | [Tox implementations and Briar](PRIOR_ART.md#replication-and-communication) | M04a | Planned |
+| M09a | `[?]` Establish, approve and block a contact | Medium | Plausible | [Tox implementations and Briar](PRIOR_ART.md#replication-and-communication) | M04a | [Contact policy](journal/tox-contacts.md) · transport pending |
 | M09b | `[ ]` Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | Planned |
 | M09c | `[ ]` Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | Research |
 | M10a | `[ ]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | Conditional |
