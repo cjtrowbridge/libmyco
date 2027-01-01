@@ -325,8 +325,20 @@ waiting for a circuit lock. A delayed timer cannot retire a replacement
 snapshot. Consumers of a circuit must still close it to clear local keys.
 Only isolated internal tests attach streams. No public dialer exists.
 
-Full document semantics, guard maintenance and
-network retrieval remain open. Never
+The [isolated descriptor worker](../journal/guard-descriptors.md) starts
+with a verified consensus and separately provisioned primary descriptor.
+Validate cached entries against the current consensus. Gather remaining
+eligible hashes in signed relay order and request at most eight per step
+from the primary's directory via BEGIN_DIR. Use the fixed
+[uncompressed microdescriptor path](https://spec.torproject.org/dir-spec/general-use-http-urls.html)
+with unpadded base64 digests. A single request fits in one cell.
+Cap a response body at 20 KiB and the current cache at 16 MiB of raw
+descriptors. Verify exact bytes and parse the whole page before committing
+any entry. Expose the cache only when complete. A failed step starts no
+retry. This experimental subset can reject valid large pages.
+
+Full document semantics, guard maintenance, independent initial
+provisioning and live retrieval remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 
 ### Offline link authentication

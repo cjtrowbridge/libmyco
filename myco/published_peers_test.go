@@ -56,6 +56,16 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		_, err := n.InitializeTorDirectory(ctx, randomKey(), input)
 		requireOK(t, err)
 	}
+	primary := lab.Snapshot.Relays[0].Descriptor
+	cache, err := reader.transport.Descriptors(reader.directory, map[[32]byte][]byte{primary: lab.Docs[primary]})
+	requireOK(t, err)
+	var docs map[[32]byte][]byte
+	for _, page := range [][]int{{1, 2, 3, 4, 5, 6, 7, 8}, {9, 10, 11}} {
+		docs, err = cache.Step(ctx, func(_ context.Context, guard int) (net.Conn, error) {
+			return lab.Stream(t, guard, lab.Micro(page, "ok")), nil
+		})
+		requireOK(t, err)
+	}
 	local := randomKey()
 	address, err := host.CreateOnionIdentity(ctx, local)
 	requireOK(t, err)
@@ -188,12 +198,12 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		}
 	}
 	var contact torlink.Contact
-	got, err := reader.discoverPeers(ctx, address, &contact, lab.Docs, open)
+	got, err := reader.discoverPeers(ctx, address, &contact, docs, open)
 	requireOK(t, err)
 	if calls != 3 {
 		t.Fatal("unexpected client budget")
 	}
-	_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, lab.Docs, open)
+	_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, docs, open)
 	if err != torlink.ErrLink {
 		t.Fatal("switched contact")
 	}

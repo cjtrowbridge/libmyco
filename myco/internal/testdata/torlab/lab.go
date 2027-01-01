@@ -5,11 +5,14 @@ package torlab
 import (
 	"crypto/sha1"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/binary"
 	"hash"
 	"io"
 	"net"
 	"net/netip"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
@@ -31,7 +34,9 @@ func (p *Terminal) Read(cmd byte) ([]byte, error) {
 	}
 	data := cell[5:]
 	for _, hop := range p.Hops {
-		hop.Read.XORKeyStream(data, data)
+		if hop.Read != nil {
+			hop.Read.XORKeyStream(data, data)
+		}
 	}
 	tag := [4]byte(data[5:9])
 	clear(data[5:9])
@@ -52,7 +57,9 @@ func (p *Terminal) Send(cmd byte, raw []byte) error {
 	p.Out.Write(cell[5:])
 	copy(cell[10:14], p.Out.Sum(nil))
 	for i := 2; i >= 0; i-- {
-		p.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
+		if p.Hops[i].Write != nil {
+			p.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
+		}
 	}
 	_, err := p.Conn.Write(cell[:])
 	return err
@@ -60,8 +67,12 @@ func (p *Terminal) Send(cmd byte, raw []byte) error {
 
 func NewTerminal(c *tls.Conn, id [4]byte, s [3]Synthetic) *Terminal {
 	p := &Terminal{c, id, s, sha1.New(), sha1.New(), 0}
-	p.In.Write(s[2].Keys[:20])
-	p.Out.Write(s[2].Keys[20:40])
+	last := 2
+	if s[2].Read == nil {
+		last = 0
+	}
+	p.In.Write(s[last].Keys[:20])
+	p.Out.Write(s[last].Keys[20:40])
 	return p
 }
 
@@ -126,7 +137,11 @@ func (f *Lab) Stream(t *testing.T, index int, act func(*Terminal) error) net.Con
 			if act == nil {
 				return simulate(conn, peers, "guard-only", nil, nil, nil)
 			}
-			return simulate(conn, peers, "success", nil, candidates, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
+			mode := "success"
+			if index == 0 {
+				mode = "directory"
+			}
+			return simulate(conn, peers, mode, nil, candidates, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
 				return act(NewTerminal(c, id, s))
 			})
 		})
@@ -185,4 +200,61 @@ func Bridge(client, service *Terminal, cut bool) error {
 	pump(service, client, limit)
 	<-done
 	return nil
+}
+
+// Micro verifies the exact requested set before releasing test documents.
+func (f *Lab) Micro(indexes []int, mode string) func(*Terminal) error {
+	return func(p *Terminal) error {
+		p.Stream = 1
+		body, err := p.Read(13)
+		if err != nil || len(body) != 0 {
+			return ErrLink
+		}
+		err = p.Send(4, nil)
+		if err != nil {
+			return err
+		}
+		req := "GET /tor/micro/d/"
+		var raw []byte
+		for i, index := range indexes {
+			if i > 0 {
+				req += "-"
+			}
+			digest := f.Snapshot.Relays[index].Descriptor
+			req += base64.RawStdEncoding.EncodeToString(digest[:])
+			if i == 0 {
+				switch mode {
+				case "missing":
+					continue
+				case "extra":
+					raw = append(raw, f.Docs[digest]...)
+				case "wrong":
+					digest = f.Snapshot.Relays[0].Descriptor
+				}
+			}
+			raw = append(raw, f.Docs[digest]...)
+		}
+		req += " HTTP/1.0\r\n\r\n"
+		for req != "" {
+			part, err := p.Read(2)
+			if err != nil || len(part) == 0 || !strings.HasPrefix(req, string(part)) {
+				return ErrLink
+			}
+			req = req[len(part):]
+		}
+		status := "200 OK"
+		if mode == "redirect" {
+			status = "302 Redirect"
+		}
+		reply := append([]byte("HTTP/1.0 "+status+"\r\nContent-Length: "+strconv.Itoa(len(raw))+"\r\n\r\n"), raw...)
+		for len(reply) > 0 {
+			n := min(498, len(reply))
+			err = p.Send(2, reply[:n])
+			if err != nil {
+				return err
+			}
+			reply = reply[n:]
+		}
+		return p.Send(3, []byte{6})
+	}
 }

@@ -283,6 +283,13 @@ filter does not prevent reads or writes on an inherited socket. This
 test is independent of any future live destination audit and does not
 add a runtime dependency to the library or consumer.
 
+Run `TestNET001Microdescriptors` and `TestDSC003PublishedPeers` for
+[guard retrieval](../journal/guard-descriptors.md). Begin with only the
+primary's microdescriptor. Check both exact request lines and all
+eleven missing entries. A rejected second batch must leave the verified
+first batch intact. Reject corruption, omissions, duplicates, substitutions,
+redirection and retirement. Use the completed cache for onion discovery.
+
 Use `TestSEC001Certificate` to verify both signatures, fingerprint binding,
 framing and rejection of structural fields. `TestNET001AuthenticatedRelays`
 checks key rotation, missing seats, descriptor substitution, tampering and

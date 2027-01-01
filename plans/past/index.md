@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-12-26 | plans/past/2026-12-31-18-09-51_guard-descriptors.md | Fetch signed microdescriptors on isolated directory streams | M03a M03b NET-001 NET-002 NET-003 RES-001. Fill a bounded descriptor cache from a current authenticated guard and signed consensus only.
 2026-12-31-18-09-20 | plans/past/2026-12-31-18-05-46_service-match.md | Match authenticated rendezvous requests over a prepared guard | M03a M03b NET-001 NET-002 NET-003 SEC-001. Accept a verified rendezvous relay only from the signed directory on one already owned first-hop circuit.
 2026-12-31-18-05-28 | plans/past/2026-12-31-18-02-06_onion-client.md | Automate isolated onion client meetings | M03a M03b M04c NET-001 NET-002 NET-003 DSC-003. Select replicas and rendezvous paths on a locally requested onion session, bound to the signed epoch.
 2026-12-31-18-01-41 | plans/past/2026-12-31-17-58-37_published-peers.md | Read authorized peer hints through a published onion service | M03a M03b M04c NET-001 NET-002 NET-003 DSC-003. Connect a published introduction to pre-established isolated circuits and serve the local XML policy.
