@@ -25,6 +25,7 @@ type Link struct {
 
 // Circuit owns a dedicated client key schedule. No application stream exists.
 type Circuit struct {
+	registered  [32]byte
 	onion       [32]byte
 	validUntil  time.Time
 	mu          sync.Mutex

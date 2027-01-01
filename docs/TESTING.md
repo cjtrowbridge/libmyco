@@ -311,6 +311,13 @@ A correctly signed service descriptor with a substituted relay address,
 key or unknown identity must release no offer. Require a matching signed
 snapshot, eligible endpoint, current descriptor and increasing revision.
 
+Run `TestNET001BothPeriods` and `TestNET003PublicationBounds` to check
+[two-period publication](../journal/descriptor-publication.md). Compare
+all POST bodies with their signed descriptors, reject one request at
+the terminal, require a single retry and withhold renewal until every
+placement succeeds. Exercise cancellation, time and attempt ceilings,
+missing directory data, duplicate introductions and retired links.
+
 Run `TestNET003LinkOwner` and `TestNET003LinkExpiry` for
 [circuit ownership](../journal/circuit-owner.md). Stall the first
 handshake, change the signed snapshot, and check the stale result.

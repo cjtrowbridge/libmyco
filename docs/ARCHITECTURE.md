@@ -426,9 +426,21 @@ Only a verified introduction leaves the reader. `FetchTarget` selects one of the
 candidates uniformly using OS randomness. `UploadTargets` prepares all
 eight for one active period. Check direction, time, both relay identities,
 endpoint and circuit key before and after transfer. The in-memory trial
-uses one shared target of those sets. Automated scheduling, persistent
-revision management, live directory compatibility and publication across
-overlapping periods are pending.
+uses one shared target of those sets. The separate [overlap trial](../journal/descriptor-publication.md)
+uses two registered introduction circuits with distinct relay identities.
+The current circuit owner prepares one immutable descriptor for each
+[overlapping period](https://spec.torproject.org/rend-spec/deriving-keys.html)
+using separate revision counters. Every upload needs a fresh owned path.
+Attempt all eight placements per period, then retry each unacknowledged
+placement once within a five-minute batch deadline. No directory response
+can redirect a retry. After 16 successes, return a renewal time 60 to
+120 minutes later. A missing receipt leaves that upload uncertain.
+Descriptor publication can already have occurred on a subset of hosts.
+Keep the corresponding introductions available for those clients.
+
+This serial internal scheduler has no automatic worker. Durable revision
+allocation, retaining old introductions across snapshot changes, timer
+dispatch, independent compatibility and live operation remain open.
 
 ### Isolated onion service setup
 

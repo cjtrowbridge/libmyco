@@ -39,6 +39,7 @@ func (c *Circuit) Register(ctx context.Context) ([32]byte, error) {
 		c.link.Close()
 		return [32]byte{}, ErrLink
 	}
+	c.registered = [32]byte(pub)
 	return [32]byte(pub), nil
 }
 
