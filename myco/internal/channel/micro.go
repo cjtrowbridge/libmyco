@@ -172,9 +172,9 @@ func (d *DescriptorSync) verify(page []int, raw []byte) (map[[32]byte][]byte, er
 
 func (d *DescriptorSync) link(ctx context.Context, guard int, open GuardStream) (*Circuit, error) {
 	if d.seed != nil {
-		conn, err := d.owner.Acquire(ctx, d.epoch, guard, func(wait context.Context, _ int) (net.Conn, error) {
+		conn, err := d.owner.acquire(ctx, d.epoch, guard, func(wait context.Context, _ int) (net.Conn, error) {
 			return d.seed.Stream(wait)
-		})
+		}, false)
 		if err != nil {
 			return nil, err
 		}

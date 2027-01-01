@@ -17,6 +17,8 @@ peers and disposable identities. There is no dialer or relay mode.
 - `primary.go`: Limit first hop retries to three fixed sample members.
 - `owner.go`: Scope the verified relay snapshot and a bounded set of dedicated links to a node.
 - `owner_test.go`: Check retirement during setup, expiry, capacity and closed circuit cleanup.
+- `acquire_test.go`: Check early primary failures, partial connection cleanup and routing error privacy.
+- `acquire_clock_test.go`: Distinguish caller, guard and seed deadlines with a virtual clock.
 - `primary_test.go`: Check timed recovery and failure attribution without sockets.
 - `control.go`: Register an ephemeral introduction or reserve a client rendezvous on a dedicated circuit.
 - `control_test.go`: Verify the final-hop MAC, signature, cookie and denial of malformed acknowledgements.

@@ -108,8 +108,14 @@ func (seed DirectorySeed) Initial(ctx context.Context, pins []string) ([]byte, m
 			return nil, ctx.Err()
 		}
 		conn, err := seed.Stream(ctx)
-		if err != nil {
-			return nil, err
+		if err != nil || conn == nil || ctx.Err() != nil {
+			if conn != nil {
+				conn.Close()
+			}
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			return nil, ErrLink
 		}
 		c, err := buildFirst(ctx, conn, seed.Hop, nil)
 		if err != nil {

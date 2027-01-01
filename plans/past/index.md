@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-33-46 | plans/past/2026-12-31-19-30-43_guard-open.md | Account for early primary refusal and close failed bootstrap streams | M03a M03b NET-001 NET-003 PRV-001 RES-002. Apply retry accounting to a refused primary or guard opening timeout. Isolate seed failures, close partial connections and omit transport details from errors.
 2026-12-31-19-30-30 | plans/past/2026-12-31-19-26-48_follow-cycle.md | Own discovery and transfer under one cancellable follow operation | M07a M08a REP-001 DSC-002 NET-001 NET-003 PRV-002. Bind a locally approved router and source to one subscription job. Bound queries, never follow an unapproved referral and allow unsubscription during discovery.
 2026-12-31-19-26-31 | plans/past/2026-12-31-19-23-27_partition-recovery.md | Reconcile a newer signed feed across partition and restart | M07a M08b M08d REP-001 REP-003 DSC-004 NET-003. Stop the starter, reader and original service. Publish a newer revision during reader absence, then recover through independent replacement stores on scheduled circuits.
 2026-12-31-19-23-09 | plans/past/2026-12-31-19-20-36_scheduled-withdrawal.md | Exercise scheduled Tox relay replacement after starter shutdown | M09b M09c M04c MSG-001 MSG-002 DSC-004 NET-002. Exercise a distinct independently approved relay found through an isolated signed feed after the original service closes. Preserve known peer scope.

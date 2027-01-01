@@ -330,6 +330,14 @@ fixture input and keep it separate from TLS. This exercises process
 failure with a cooperating implementation. Independent interoperability
 and observation on the wire remain open.
 
+Run `TestNET003SeedErrors`, `TestNET003GuardRefusal` and, with
+virtual time, `TestNET003GuardOpenClock`. Check absent, canceled and
+partial seed results, a refused guard, a local descriptor shortage and
+expiration during acquisition. Require a fixed error without endpoint
+data. Distinguish the caller and seed timeouts from the primary's own
+deadline. Exhaust the three sampled primaries, require no alternative
+stream, and verify recovery at the first ten-minute boundary.
+
 Run `TestNET001PinnedStart` and `TestNET003BootstrapCancellation` for
 [pinned startup](../journal/cold-directory.md). Check first use and
 returning nodes, malformed pins, missing streams, certificate conflicts,

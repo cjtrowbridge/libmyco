@@ -156,7 +156,7 @@ func TestNET003ColdCache(t *testing.T) {
 		t.Fatal("cold request changed to a guard request")
 		return nil, ErrDirectory
 	})
-	if err != ErrDirectory || docs != nil {
+	if err != torlink.ErrLink || docs != nil {
 		t.Fatal("unavailable seed")
 	}
 	a, b := net.Pipe()

@@ -4,9 +4,11 @@ package channel
 
 import (
 	"context"
+	"errors"
 	"net"
 	"slices"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
@@ -166,6 +168,11 @@ func (o *Owner) Introductions(epoch *directory.Consensus, docs map[[32]byte][]by
 // must respect cancellation and return a connection independent of ctx.
 // Build or Prepare must take ownership immediately after success.
 func (o *Owner) Acquire(ctx context.Context, epoch *directory.Consensus, guard int, open GuardStream) (net.Conn, error) {
+	return o.acquire(ctx, epoch, guard, open, true)
+}
+
+// Cold seed streams share the build budget but cannot affect guard health.
+func (o *Owner) acquire(ctx context.Context, epoch *directory.Consensus, guard int, open GuardStream, primary bool) (net.Conn, error) {
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
@@ -185,10 +192,18 @@ func (o *Owner) Acquire(ctx context.Context, epoch *directory.Consensus, guard i
 	o.mu.Unlock()
 
 	conn, err := open(wait, guard)
+	unreachable := errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ETIMEDOUT)
 	o.mu.Lock()
 	o.waiting = nil
 	o.building = false
-	valid := o.epoch == epoch && time.Now().Before(until) && wait.Err() == nil
+	now := time.Now()
+	currentEpoch := o.epoch == epoch && now.Before(epoch.ValidUntil)
+	valid := currentEpoch && now.Before(until) && wait.Err() == nil
+	// A shorter caller deadline or retirement is no evidence of failure.
+	if primary && currentEpoch && ctx.Err() == nil && (unreachable || !now.Before(until)) {
+		slot := slices.Index(o.guards.sample, o.snapshot.Relays[guard].Identity)
+		o.guards.retry[slot].failed(now)
+	}
 	o.mu.Unlock()
 	cancel()
 	if valid && err == nil && conn != nil {
@@ -199,9 +214,6 @@ func (o *Owner) Acquire(ctx context.Context, epoch *directory.Consensus, guard i
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
-	}
-	if valid && err != nil {
-		return nil, err
 	}
 	return nil, ErrLink
 }

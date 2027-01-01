@@ -12,6 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
@@ -75,7 +76,7 @@ func scheduledRenewal(t *testing.T, mode string) {
 	elapsed := time.Since(start)
 	t.Log(err, count, calls, len(delivered), elapsed)
 	if mode == "outage" {
-		if err != ErrDirectory || count != 1 || calls != 3 || len(delivered) != 0 || elapsed != 0 {
+		if err != torlink.ErrLink || count != 1 || calls != 3 || len(delivered) != 0 || elapsed != 0 {
 			t.Fatal("unattempted publication served")
 		}
 		return
@@ -95,7 +96,7 @@ func scheduledRenewal(t *testing.T, mode string) {
 		}
 		return
 	}
-	if err != ErrDirectory || calls != 39 || len(delivered) != 32 {
+	if err != torlink.ErrLink || calls != 39 || len(delivered) != 32 {
 		t.Fatal("replacement dispatch")
 	}
 	first := <-delivered

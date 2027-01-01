@@ -311,7 +311,14 @@ and preserves the draw order. In the isolated serial circuit builder,
 member whose retry time has arrived. Keep unavailable slots reserved.
 An unsuccessful link or first hop proof starts the
 [primary retry schedule](https://spec.torproject.org/guard-spec/appendices.html).
-A successful first hop resets it even when an extension fails. Cancellation
+A [refused primary stream](../journal/guard-open.md) or connection
+timeout also starts this timer before any TLS traffic. Count an elapsed
+15-second stream budget only while the directory and caller remain
+active. Do not penalize a primary for failure of the pinned directory
+seed or for an immediate local resource error. Close partial or late
+streams. Return a fixed link failure or the caller's cancellation status
+without embedding the endpoint from a stream source error.
+A successful first hop resets the timer even when an extension fails. Cancellation
 does not mark a guard unreachable. These in-memory timers implement part of
 [Tor guard selection](https://spec.torproject.org/guard-spec/algorithm.html).
 With no usable primary, wait. Nonprimary fallback, confirmation, retirement,
