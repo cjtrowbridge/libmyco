@@ -471,7 +471,9 @@ with independently discovered onion sources when available.
 ## Objects and feeds
 
 Run `TestSTO002Frames`, `TestSEC002BlockGrants`, `TestSTO002IsolatedBlock`
-and `TestNET002BlockBoundary`. Check [one-block framing](../journal/block-stream.md),
+and `TestNET002BlockBoundary`. Exercise [mutual TLS inside the onion stream](../journal/authenticated-block.md)
+with synthetic device credentials. Verify a wrong device cannot reach
+the lookup and use `TestRES001StreamBounds` to check both directions. Check [one-block framing](../journal/block-stream.md),
 denied independent storage, truncated cells, incorrect digests, replay,
 role and destination rejection, shutdown and a clean retry. A successful
 block import cannot authorize serving the feed.

@@ -46,8 +46,9 @@ single current self-signed Ed25519 certificate capped at 4 KiB after
 parsing. A fresh certificate key has a device signature over the
 domain-separated public key. No Web PKI, resumption or DNS. Each side
 has ten seconds to authenticate. No application data on rejection.
-The trial uses supplied in-memory streams. Other certificate algorithms,
-protocol negotiation and integration with onion circuits remain open.
+The same proof runs over memory pipes and inside a joined block circuit.
+Other certificate algorithms, native protocol negotiation and live peer
+integration remain open.
 
 M02 creates only an explicitly requested Ed25519 publishing identity.
 Generate remaining keys lazily when their protocols land. Scope the IPFS
@@ -683,11 +684,13 @@ the independently expected CID, requires an exact frame and delegates digest
 verification and atomic storage to `ImportBlock`.
 
 An isolated trial uses a separate joined circuit with an empty address
-and virtual port 4001. One request cell, at most 20 KiB of framed response,
-49 data cells and 15 seconds. Drop partial state and retry from the beginning
+and virtual port 4001. Require mutually pinned device TLS before grant
+lookup. Limit the entire session including TLS to 49 data cells per
+direction and 15 seconds. A 20 KiB frame is the maximum before TLS
+overhead. Reject any session that exceeds either limit. Drop partial state and retry from the beginning
 with a fresh circuit. No local socket or Internet destination. This tests a
 subset of the 1.2 message encoding over a Myco trial stream. Native libp2p
-identity verification, stream negotiation, full Bitswap behavior, larger
+stream negotiation, full Bitswap behavior, larger
 transfers and public compatibility remain open.
 
 ## Publication flow

@@ -16,20 +16,32 @@ import (
 )
 
 func blockBridge(client, service *terminal, cut bool) error {
-	defer client.conn.NetConn().Close()
-	defer service.conn.NetConn().Close()
-	for _, pair := range [][2]*terminal{{client, service}, {service, client}, {client, service}} {
-		err := moveCell(pair[0], pair[1])
-		if err != nil {
-			return err
+	done := make(chan struct{})
+	pump := func(a, b *terminal, limit int) {
+		defer a.conn.NetConn().Close()
+		defer b.conn.NetConn().Close()
+		for range limit {
+			if moveCell(a, b) != nil {
+				return
+			}
 		}
 	}
-	for range 45 {
-		if moveCell(service, client) != nil || cut {
-			return nil
-		}
+	go func() {
+		defer close(done)
+		pump(client, service, 51)
+	}()
+	limit := 51
+	if cut {
+		limit = 12
 	}
-	return ErrLink
+	pump(service, client, limit)
+	<-done
+	return nil
+}
+
+func devices(t *testing.T) (BlockPeer, BlockPeer) {
+	a, b := makeKey(t), makeKey(t)
+	return BlockPeer{a, pub(b)}, BlockPeer{b, pub(a)}
 }
 
 func TestSTO002IsolatedBlock(t *testing.T) {
@@ -69,6 +81,7 @@ func TestSTO002IsolatedBlock(t *testing.T) {
 			kind = mode
 		}
 		client, host := meetingPair(t, kind)
+		a, b := devices(t)
 		if mode == "withdraw" {
 			err = source.StopSharing(ctx, id, p.Name)
 			if err != nil {
@@ -77,7 +90,7 @@ func TestSTO002IsolatedBlock(t *testing.T) {
 		}
 		done := make(chan error, 1)
 		go func() {
-			done <- host.ServeBlock(ctx, func(ctx context.Context, req []byte) ([]byte, error) {
+			done <- host.ServeBlock(ctx, b, func(ctx context.Context, req []byte) ([]byte, error) {
 				raw, err := source.BlockReply(ctx, p.Name, req)
 				if mode == "alter" {
 					raw[len(raw)-1] ^= 1
@@ -85,7 +98,7 @@ func TestSTO002IsolatedBlock(t *testing.T) {
 				return raw, err
 			})
 		}()
-		reply, err := client.RequestBlock(ctx, request)
+		reply, err := client.RequestBlock(ctx, a, request)
 		serving := <-done
 		if mode == "cut" || mode == "withdraw" {
 			if err != ErrLink || serving != ErrLink || reply != nil {
@@ -108,8 +121,8 @@ func TestSTO002IsolatedBlock(t *testing.T) {
 		} else if err != nil || !bytes.Equal(data, p.RSS) {
 			t.Fatal("lost block")
 		}
-		_, err = client.RequestBlock(ctx, request)
-		if err != ErrLink || host.ServeBlock(ctx, nil) != ErrLink {
+		_, err = client.RequestBlock(ctx, a, request)
+		if err != ErrLink || host.ServeBlock(ctx, b, nil) != ErrLink {
 			t.Fatal("reused")
 		}
 	}
@@ -117,23 +130,32 @@ func TestSTO002IsolatedBlock(t *testing.T) {
 
 func TestNET002BlockBoundary(t *testing.T) {
 	ctx := t.Context()
-	_, err := new(Circuit).requestStream(nil, false)
+	_, err := new(Circuit).RequestBlock(ctx, BlockPeer{}, make([]byte, 45))
 	if err != ErrLink {
 		t.Fatal("unjoined stream")
 	}
-	for _, mode := range []string{"destination", "disconnect", "short"} {
+	for _, mode := range []string{"destination", "disconnect", "short", "wrong"} {
 		kind := "reject"
-		if mode == "short" {
+		if mode == "short" || mode == "wrong" {
 			kind = "block"
 		}
 		client, host := meetingPair(t, kind)
+		a, b := devices(t)
 		done := make(chan error, 1)
 		go func() {
-			done <- host.ServeBlock(ctx, func(context.Context, []byte) ([]byte, error) {
+			done <- host.ServeBlock(ctx, b, func(context.Context, []byte) ([]byte, error) {
 				t.Error("unexpected dispatch")
 				return nil, ErrLink
 			})
 		}()
+		if mode == "wrong" {
+			a.Expected = pub(makeKey(t))
+			_, err = client.RequestBlock(ctx, a, make([]byte, 45))
+			if err != ErrLink || <-done != ErrLink {
+				t.Fatal("wrong peer")
+			}
+			continue
+		}
 		target := blockPort
 		if mode == "destination" {
 			target = "localhost:4001\x00"
@@ -147,7 +169,7 @@ func TestNET002BlockBoundary(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			err = sendRelay(client.link.conn, client.id, client.layers, 1, 2, []byte{1})
+			err = sendRelay(client.link.conn, client.id, client.layers, 1, 2, []byte{1, 2, 3, 4, 5})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -155,5 +177,27 @@ func TestNET002BlockBoundary(t *testing.T) {
 		if <-done != ErrLink {
 			t.Fatal("unsafe stream")
 		}
+	}
+}
+
+func TestRES001StreamBounds(t *testing.T) {
+	for _, bad := range [][]byte{nil, {0}, {128, 0}, {128, 128, 128}, {1}, {255, 255, 127}} {
+		_, err := readFrame(bytes.NewReader(bad))
+		if err != ErrLink {
+			t.Fatal("bad frame")
+		}
+	}
+	s := &blockStream{readCells: 49, writtenCells: 49}
+	_, err := s.Read(nil)
+	if err != ErrLink {
+		t.Fatal("read limit")
+	}
+	_, err = s.Write([]byte{1})
+	if err != ErrLink {
+		t.Fatal("write limit")
+	}
+	_, err = new(Circuit).RequestBlock(t.Context(), BlockPeer{}, nil)
+	if err != ErrLink {
+		t.Fatal("bad request")
 	}
 }

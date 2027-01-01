@@ -122,7 +122,7 @@ func TestNET002DirectoryLimits(t *testing.T) {
 		return nil
 	})
 	closed.link.Close()
-	_, err = closed.requestStream(nil, true)
+	_, err = closed.directoryStream(nil)
 	if err != ErrLink {
 		t.Fatal("closed write")
 	}

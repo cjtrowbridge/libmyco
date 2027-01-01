@@ -3,13 +3,8 @@
 package myco
 
 import (
-	"bytes"
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"crypto/tls"
-	"crypto/x509"
-	"encoding/asn1"
 	"errors"
 	"io"
 	"net"
@@ -17,6 +12,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/ipfs"
 )
 
 func TestID002PeerRestart(t *testing.T) {
@@ -60,58 +57,6 @@ func TestID002PeerRestart(t *testing.T) {
 	}
 }
 
-func TestSEC001PeerProof(t *testing.T) {
-	pub, key, err := ed25519.GenerateKey(rand.Reader)
-	requireOK(t, err)
-	now := time.Now()
-	pair, err := peerCert(key, now)
-	requireOK(t, err)
-	raw := pair.Certificate[0]
-	check := func(change func(*tls.ConnectionState), want error) {
-		t.Helper()
-		cert, err := x509.ParseCertificate(bytes.Clone(raw))
-		requireOK(t, err)
-		state := tls.ConnectionState{PeerCertificates: []*x509.Certificate{cert}, Version: tls.VersionTLS13, NegotiatedProtocol: "libp2p"}
-		if change != nil {
-			change(&state)
-		}
-		if verifyPeer(state, AccountID(pub), now) != want {
-			t.Fatal("unexpected peer proof")
-		}
-	}
-	check(nil, nil)
-	for _, change := range []func(*tls.ConnectionState){
-		func(s *tls.ConnectionState) {
-			s.NegotiatedProtocol = "http"
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates = nil
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates[0].NotAfter = now
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates[0].Signature[0] ^= 1
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates[0].UnhandledCriticalExtensions = []asn1.ObjectIdentifier{{1, 2, 3}}
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates[0].Extensions = nil
-		},
-		func(s *tls.ConnectionState) {
-			s.PeerCertificates[0].Extensions[0].Value = nil
-		},
-		func(s *tls.ConnectionState) {
-			c := s.PeerCertificates[0]
-			c.RawSubjectPublicKeyInfo = bytes.Clone(c.RawSubjectPublicKeyInfo)
-			c.RawSubjectPublicKeyInfo[1] ^= 1
-		},
-	} {
-		check(change, errPeer)
-	}
-}
-
 func TestDSC001PeerTLS(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 	defer cancel()
@@ -142,7 +87,7 @@ func TestDSC001PeerTLS(t *testing.T) {
 				t.Fatal("different peer")
 			}
 			requireOK(t, <-done)
-		} else if err != errPeer || conn != nil || <-done == nil {
+		} else if err != ipfs.ErrPeer || conn != nil || <-done == nil {
 			t.Fatal("accepted wrong peer", err)
 		}
 		client.Close()
@@ -161,7 +106,7 @@ func TestDSC001PeerTLS(t *testing.T) {
 			a.peerTLS(ctx, client, ka, second, false)
 		}
 		client.Close()
-		if <-done != errPeer {
+		if <-done != ipfs.ErrPeer {
 			t.Fatal("unauthenticated client")
 		}
 	}
