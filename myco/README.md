@@ -31,3 +31,6 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `peers_test.go`: Check introduction scope, withdrawal, expiry, canonical formatting and resource bounds.
 - `exchange_linux.go`: Encode one-CID Bitswap messages and limit replies to approved publication blocks.
 - `exchange_test.go`: Check wire bytes, grant scope, partial frames, mismatches, retry and quotas.
+- `device_linux.go`: Protect and reopen independent installation keys for onion and IPFS identity.
+- `peer_linux.go`: Authenticate an expected Ed25519 Peer ID with a single-use libp2p TLS certificate.
+- `peer_test.go`: Check mutual device proofs, substitution, expiration, role separation and cancellation.

@@ -360,6 +360,11 @@ isolation. Report observed configurations and limits of the guarantee.
 
 ## Introduction tests
 
+Use `TestID002PeerRestart`, `TestSEC001PeerProof` and `TestDSC001PeerTLS`
+for [device authentication](../journal/peer-authentication.md). Check the
+wrong installation, altered extension, invalid self-signature, missing
+client certificate, expiration and interruption on a socket-free stream.
+
 Run `TestDSC003PublicHints`, `TestNET002PeerDenial` and the isolated stream
 fixture for the [offline RSS profile](../journal/peer-feed.md). Verify empty,
 full and withdrawn lists in addition to malformed inputs and shutdown.

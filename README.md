@@ -15,7 +15,7 @@ and live calls within that network boundary is an open question.
 node, generates publishing credentials, reopens them offline and restores
 an encrypted export into a separate installation. It can store and verify
 [raw IPFS blocks](docs/ARCHITECTURE.md#local-blocks) across restarts and check a separate
-v3 onion address across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
+v3 onion address and [IPFS Peer ID](docs/ARCHITECTURE.md#account-model) across restarts. An internal [directory verifier](docs/ARCHITECTURE.md#offline-directory-trust)
 checks authority certificates, consensus signatures, relay references and advertised keys
 and samples initial guards. The node can initialize and refresh an encrypted
 directory checkpoint offline using independently supplied pins and signed documents. [Link authentication](docs/ARCHITECTURE.md#offline-link-authentication)

@@ -37,6 +37,18 @@ an onion address locates a service and a Tox ID invites contact. No public
 device identifier is required in the feed. Avoid advertising a common endpoint
 across personas without explaining the link it creates.
 
+`CreateIPFSIdentity` generates a separate installation Ed25519 key.
+`IPFSPeerID` returns its authenticated inline Peer ID as a base36 CID.
+Supply a host protection key to each operation. An internal
+[libp2p TLS](https://github.com/libp2p/specs/blob/master/tls/tls.md)
+trial pins both identities and requires TLS 1.3 with libp2p ALPN and a
+single current self-signed Ed25519 certificate capped at 4 KiB after
+parsing. A fresh certificate key has a device signature over the
+domain-separated public key. No Web PKI, resumption or DNS. Each side
+has ten seconds to authenticate. No application data on rejection.
+The trial uses supplied in-memory streams. Other certificate algorithms,
+protocol negotiation and integration with onion circuits remain open.
+
 M02 creates only an explicitly requested Ed25519 publishing identity.
 Generate remaining keys lazily when their protocols land. Scope the IPFS
 peer and Tor service to the installation and Tox identity to the account.

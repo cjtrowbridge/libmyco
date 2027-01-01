@@ -1,7 +1,7 @@
 # External consumer
 
 - `main.go`: Open an offline node, observe its lifetime, close it and check shutdown.
-- `credentials.go`: Exercise generation, restart, lock and portable restoration, installation-specific v3 addresses and temporary public introductions.
+- `credentials.go`: Exercise generation, restart, lock and portable restoration, installation-specific Peer IDs, v3 addresses and temporary public introductions.
 - `blocks.go`: Check raw CID addressing, mismatch rejection and persistent block access.
 - `publication.go`: Verify signed revision handoff, grants, pinning, quota and historical reads across isolated directories.
 - `replicas.go`: Check one-CID frames, public XML and signed provenance after successive offline transfers.

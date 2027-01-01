@@ -40,6 +40,11 @@ func credentials() {
 	check(err)
 	second, err := n.GenerateCredentials(ctx, local)
 	check(err)
+	device, err := n.CreateIPFSIdentity(ctx, local)
+	check(err)
+	if device == first.Name() || device == second.Name() {
+		panic("peer key reused")
+	}
 	address, err := n.CreateOnionIdentity(ctx, local)
 	check(err)
 	if len(address) != 62 {
@@ -75,6 +80,11 @@ func credentials() {
 	if n.LoadAccount(ctx, first, recovery) == nil {
 		panic("wrong key accepted")
 	}
+	peer, err := n.IPFSPeerID(ctx, local)
+	check(err)
+	if peer != device {
+		panic("peer changed")
+	}
 	again, err := n.OnionAddress(ctx, local)
 	check(err)
 	if again != address {
@@ -97,6 +107,8 @@ func credentials() {
 	check(err)
 	defer restored.Close()
 	rand.Read(local)
+	other, err := restored.CreateIPFSIdentity(ctx, local)
+	check(err)
 	_, err = restored.ImportCredentials(ctx, bundle, local, local)
 	if err == nil {
 		panic("wrong recovery key accepted")
@@ -113,6 +125,11 @@ func credentials() {
 	check(err)
 	if id != first || len(ids) != 1 || ids[0] != first {
 		panic("unexpected restored identity")
+	}
+	peer, err = restored.IPFSPeerID(ctx, local)
+	check(err)
+	if peer != other || peer == device {
+		panic("restored peer changed")
 	}
 	_, err = restored.OnionAddress(ctx, local)
 	if !os.IsNotExist(err) {
