@@ -584,6 +584,14 @@ until verifying the device, root block, `FeedBlock` leaf and full publication.
 `ForgetProvider` clears a local listing. Revocation at a source stops serving
 immediately while other nodes may retain prior responses.
 
+In the isolated channel trial, one query traverses each fresh
+mutually authenticated Kademlia stream. Accept only a 49-byte IPNS
+GET_VALUE or 39-byte GET_PROVIDERS frame with the supported key
+prefix. Reject unrelated operations before consulting the local cache.
+A successful connection authenticates a routing peer. Still verify
+the publisher signature and separately authenticate the advertised
+device when fetching a replica. No referral can trigger a dial.
+
 The consumer simulates known authenticated senders and exact delivery to
 device/address pairs. It starts with independent routing caches, never
 a provider supplied to the reader. No claim of a live DHT, iterative

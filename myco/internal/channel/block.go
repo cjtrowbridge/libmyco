@@ -1,8 +1,9 @@
-// Require a mutually authenticated device before a one-block exchange.
+// Require a mutually authenticated device before one Bitswap or Kademlia request.
 // Service streams require an empty address. Clients use a pinned route.
 package channel
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"encoding/binary"
@@ -44,7 +45,7 @@ type BlockPeer struct {
 	Expected [32]byte
 }
 
-func (c *Circuit) blockSession(ctx context.Context, peer BlockPeer, work func(io.ReadWriter) error) error {
+func (c *Circuit) ipfsService(ctx context.Context, peer BlockPeer, protocol string, work func(io.ReadWriter) error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.layers) != 4 || c.role != 36 {
@@ -56,7 +57,7 @@ func (c *Circuit) blockSession(ctx context.Context, peer BlockPeer, work func(io
 		if c.openPort(true, blockPort) != nil {
 			return ErrLink
 		}
-		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, true, ipfs.Bitswap)
+		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, true, protocol)
 		if err != nil {
 			return ErrLink
 		}
@@ -65,12 +66,28 @@ func (c *Circuit) blockSession(ctx context.Context, peer BlockPeer, work func(io
 }
 
 func (r *Route) RequestBlock(ctx context.Context, c *Circuit, peer BlockPeer, request []byte) ([]byte, error) {
-	if len(request) != 45 {
+	return r.request(ctx, c, peer, ipfs.Bitswap, request)
+}
+
+func (r *Route) Query(ctx context.Context, c *Circuit, peer BlockPeer, request []byte) ([]byte, error) {
+	return r.request(ctx, c, peer, ipfs.Kademlia, request)
+}
+
+func query(protocol string, request []byte) bool {
+	if protocol == ipfs.Bitswap {
+		return len(request) == 45
+	}
+	return len(request) == 49 && bytes.HasPrefix(request, []byte("\x30\x08\x01\x12\x2c/ipns/\x00\x24\x08\x01\x12\x20")) ||
+		len(request) == 39 && bytes.HasPrefix(request, []byte("\x26\x08\x03\x12\x22\x12\x20"))
+}
+
+func (r *Route) request(ctx context.Context, c *Circuit, peer BlockPeer, protocol string, request []byte) ([]byte, error) {
+	if !query(protocol, request) {
 		return nil, ErrLink
 	}
 	var reply []byte
 	err := r.client(ctx, c, blockPort, peer.Expected, func(stream *shortStream) error {
-		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, false, ipfs.Bitswap)
+		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, false, protocol)
 		if err != nil {
 			return ErrLink
 		}
@@ -88,16 +105,29 @@ func (r *Route) RequestBlock(ctx context.Context, c *Circuit, peer BlockPeer, re
 }
 
 func (c *Circuit) ServeBlock(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
+	return c.serveIPFS(ctx, peer, ipfs.Bitswap, lookup)
+}
+
+func (c *Circuit) ServeQuery(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
+	return c.serveIPFS(ctx, peer, ipfs.Kademlia, lookup)
+}
+
+func (c *Circuit) serveIPFS(ctx context.Context, peer BlockPeer, protocol string, lookup func(context.Context, []byte) ([]byte, error)) error {
 	if lookup == nil {
 		return ErrLink
 	}
-	return c.blockSession(ctx, peer, func(conn io.ReadWriter) error {
-		var request [45]byte
-		_, err := io.ReadFull(conn, request[:])
-		if err != nil {
+	return c.ipfsService(ctx, peer, protocol, func(conn io.ReadWriter) error {
+		var request [49]byte
+		_, err := io.ReadFull(conn, request[:1])
+		size := int(request[0]) + 1
+		if err != nil || size > len(request) {
 			return ErrLink
 		}
-		reply, err := lookup(ctx, request[:])
+		_, err = io.ReadFull(conn, request[1:size])
+		if err != nil || !query(protocol, request[:size]) {
+			return ErrLink
+		}
+		reply, err := lookup(ctx, request[:size])
 		if err != nil || len(reply) == 0 || len(reply) > maxReply {
 			return ErrLink
 		}

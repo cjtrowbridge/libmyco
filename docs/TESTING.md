@@ -413,6 +413,11 @@ data, suspend a device and reconnect. Repeat with stale and empty introductions.
 Use only owned peers and modest traffic for live trials. Keep load testing in
 isolation. Report observed configurations and limits of the guarantee.
 
+The [onion routing trial](../journal/onion-routing.md) sends IPNS and
+provider requests on separate authenticated circuits after publisher
+shutdown. Test a damaged signed answer, invalid query shapes, provider
+withdrawal and byte equality of the independently held XML.
+
 ## Introduction tests
 
 Use `TestID002PeerRestart`, `TestSEC001PeerProof` and `TestDSC001PeerTLS`

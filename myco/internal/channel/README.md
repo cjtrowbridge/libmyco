@@ -38,3 +38,4 @@ peers and disposable identities. There is no dialer or relay mode.
 - `route_test.go`: Check policy, onion pinning, denied destinations, retry limits, expiry and operation roles.
 - `client.go`: Require a dedicated circuit and pinned destination before starting an authenticated client protocol.
 - `client_test.go`: Simulate third-party stream replies for IPFS and Tox under a signed directory with no sockets.
+- `routing_test.go`: Resolve a signed name and locate its willing replica over authenticated Kademlia streams.
