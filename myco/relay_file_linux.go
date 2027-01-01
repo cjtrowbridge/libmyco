@@ -1,11 +1,15 @@
-// Send one file chunk after the recipient approves the exact offer.
-// The relay sees a fixed pair of extra frames even on a clean refusal.
+// Send bounded file chunks after the recipient approves the exact offer.
+// Advance only on authenticated cumulative receipts.
 package myco
 
-import "context"
+import (
+	"context"
 
-// MaxRelayFile caps a one-chunk transfer over the paired relay.
-const MaxRelayFile = fileChunk
+	"github.com/cjtrowbridge/libmyco/myco/internal/tox"
+)
+
+// MaxRelayFile caps a short transfer over the paired relay.
+const MaxRelayFile = tox.MaxChunks * fileChunk
 
 // StartRelayFile opens a dedicated file exchange. The initiator supplies
 // a label and bytes, the recipient an empty label and nil. Pass frames to
@@ -58,12 +62,23 @@ type relayFile struct {
 	declined bool
 }
 
+func (f *relayFile) budget() tox.Exchange {
+	size := len(f.data)
+	if f.label == "" {
+		size = f.expected.Size
+	}
+	if size < 0 || size > MaxRelayFile {
+		return tox.MaxChunks + 1
+	}
+	return tox.Exchange(max(1, (size+fileChunk-1)/fileChunk))
+}
+
 func (f *relayFile) valid(sender bool) bool {
 	if f.declined {
 		return false
 	}
 	if sender {
-		return f.expected == (FileOffer{}) && fileLabel(f.label) && len(f.data) <= fileChunk && (!reservedClip(f.label) || validClip(f.label, f.data))
+		return f.expected == (FileOffer{}) && fileLabel(f.label) && len(f.data) <= MaxRelayFile && (!reservedClip(f.label) || validClip(f.label, f.data))
 	}
 	return f.label == "" && f.data == nil && f.expected == (FileOffer{})
 }
@@ -104,10 +119,14 @@ func (s *session) fileStep(e ChatEvent) (RelayEvent, error) {
 		}
 		out, _, err := s.nextChunk()
 		return RelayEvent{Packet: out.Packet}, err
-	case 8:
+	default:
 		if r.sending() {
-			if s.acked != s.sent || e.Reply != nil || s.file != nil {
+			if s.acked != s.sent || e.Reply != nil || s.sent == 0 {
 				return RelayEvent{}, ErrSession
+			}
+			if s.file != nil {
+				out, _, err := s.nextChunk()
+				return RelayEvent{Packet: out.Packet}, err
 			}
 			return RelayEvent{Done: true, Canceled: f.declined}, nil
 		}
@@ -117,9 +136,15 @@ func (s *session) fileStep(e ChatEvent) (RelayEvent, error) {
 			ack.Canceled = true
 			return ack, nil
 		}
-		if e.File != nil && s.acked == 1 && !f.declined {
+		if s.acked != 1 || f.declined || e.Reply == nil || s.received != uint32(r.step-6) {
+			return RelayEvent{}, ErrTransfer
+		}
+		if e.File != nil {
 			return RelayEvent{Done: true, Packet: e.Reply, File: e.File}, nil
 		}
+		if s.file == nil || !s.file.accepted || s.file.offset != fileChunk*(r.step-7) {
+			return RelayEvent{}, ErrTransfer
+		}
+		return RelayEvent{Packet: e.Reply}, nil
 	}
-	return RelayEvent{}, ErrTransfer
 }

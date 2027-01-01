@@ -1019,6 +1019,15 @@ local refusal, receipt damage, sender reservation failure, close and
 failed wrapping. Only the receiver may see the verified file. Require
 the sender to reject a damaged final receipt.
 
+Run `TestAV001PublishedClips`, `TestMSG004RelayProgress`,
+`TestMSG004RelayStop` and `TestNET002ExcessRelayBudget` for
+[bounded recordings](../journal/relay-clips.md). Keep the original
+49-cell and 15-second limits. Compare the maximum WAVE payload and
+two YUV frames after verified delivery. Reject a fifteenth chunk, missing
+progress and a duplicate. Interrupt after the first nonzero chunk and
+inspect the cleared buffer and both node reservations. Exercise explicit
+decoding and interrupted delivery through the compiled consumer too.
+
 The [recording trial](../journal/media-clips.md) checks delayed access
 to synthetic clips, format rejection and independent decoding.
 

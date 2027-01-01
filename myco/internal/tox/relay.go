@@ -107,20 +107,21 @@ func (l *link) open(raw []byte) ([]byte, error) {
 	return plain, nil
 }
 
-// Exchange is selected locally by both participants and the relay.
-// Only File permits one extra encrypted packet in each direction.
-type Exchange bool
+// Exchange fixes the extra packet pairs locally before registration.
+// Fourteen full chunks consume the receiving arm's remaining 42 cells.
+type Exchange byte
 
 const (
-	Text Exchange = false
-	File Exchange = true
+	Text      Exchange = 0
+	File      Exchange = 1
+	MaxChunks          = 14
 )
 
 func (m Exchange) Packets() byte {
-	if m == File {
-		return 5
+	if m > MaxChunks {
+		return 0
 	}
-	return 4
+	return 4 + byte(m)
 }
 
 // Client carries one route, bound to the expected relay and peer DHT keys.
@@ -132,7 +133,7 @@ type Client struct {
 }
 
 func (m Exchange) Start(secret, relay, peer [32]byte) (*Client, []byte, error) {
-	if relay == peer || !valid(secret, relay) || !valid(secret, peer) {
+	if m > MaxChunks || relay == peer || !valid(secret, relay) || !valid(secret, peer) {
 		return nil, nil, ErrRelay
 	}
 	c := &Client{mode: m, relay: relay, peer: peer}
@@ -268,10 +269,10 @@ func (l *link) register(conn io.ReadWriter, secret, expected, peer [32]byte) err
 }
 
 // Pair requires two independently authorized streams with deadlines. Only
-// the locally selected text or one-chunk file budget is available.
+// the locally selected text or bounded file budget is available.
 // The caller owns both streams and closes both on return.
 func (m Exchange) Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]byte) error {
-	if peers[0] == peers[1] {
+	if m > MaxChunks || peers[0] == peers[1] {
 		return ErrRelay
 	}
 	var links [2]link
@@ -288,8 +289,11 @@ func (m Exchange) Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]b
 			return err
 		}
 	}
-	codes := [10]byte{24, 25, 26, 26, 27, 27, 27, 27, 27, 27}
-	for i, code := range codes[:2*m.Packets()] {
+	for i := range int(m.Packets()) * 2 {
+		code := byte(27)
+		if i < 4 {
+			code = [4]byte{24, 25, 26, 26}[i]
+		}
 		from := i % 2
 		frame, err := ReadFrame(streams[from])
 		if err != nil {

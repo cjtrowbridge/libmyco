@@ -63,7 +63,18 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 	t.Helper()
 	host, relay := r.node, r.pin
 	fileMode := strings.HasPrefix(mode, "file-")
-	success := mode == "text" || mode == "file-accept" || mode == "file-decline"
+	success := mode == "text" || fileMode && mode != "file-block"
+	var send, receive *relayFile
+	budget := tox.Text
+	if fileMode {
+		send = trialPayload(t, mode)
+		budget = send.budget()
+		offer := FileOffer{Name: send.label, Size: len(send.data), Digest: sha256.Sum256(send.data)}
+		if mode == "file-decline" {
+			offer.Digest[0] ^= 1
+		}
+		receive = &relayFile{expected: offer}
+	}
 	local := bytes.Clone(r.local)
 	first, err := x.node.ToxDHTKey(ctx, a)
 	requireOK(t, err)
@@ -80,7 +91,7 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 		return local, nil
 	}
 	run := func(open torlink.GuardStream) error {
-		err := host.runRelay(ctx, unlock, r.docs, open, r.secret, peers, tox.Exchange(fileMode))
+		err := host.runRelay(ctx, unlock, r.docs, open, r.secret, peers, budget)
 		if !success {
 			if err == nil {
 				return ErrSession
@@ -95,15 +106,8 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 		}
 		prefix := fmt.Sprintf("%x", randomKey())
 		text := prefix + strings.Repeat("z", MaxText-len(prefix))
-		var send, receive *relayFile
 		if fileMode {
 			text = ""
-			send = &relayFile{label: "test.bin", data: bytes.Repeat([]byte{17}, fileChunk)}
-			offer := FileOffer{Name: send.label, Size: fileChunk, Digest: sha256.Sum256(send.data)}
-			if mode == "file-decline" {
-				offer.Digest[0] ^= 1
-			}
-			receive = &relayFile{expected: offer}
 		}
 		type outcome struct {
 			event RelayEvent
@@ -135,7 +139,8 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 			if x.node.fileBytes != 0 || y.node.fileBytes != 0 {
 				t.Fatal("unreleased file buffers")
 			}
-			if mode == "file-accept" {
+			if success && mode != "file-decline" {
+				checkTrialClip(t, mode, got.File)
 				if got.File == nil || got.File.FileOffer != receive.expected || !bytes.Equal(got.File.Data, send.data) || sent.event.Canceled || got.Canceled {
 					t.Fatal("file mismatch")
 				}
@@ -177,11 +182,11 @@ func TestNET002RelayApproval(t *testing.T) {
 	unlock := func(context.Context) ([]byte, error) {
 		return randomKey(), nil
 	}
-	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, false) != ErrDirectory {
+	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, tox.Text) != ErrDirectory {
 		t.Fatal("uninitialized directory")
 	}
 	pair[1] = pair[0]
-	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, false) != ErrSession {
+	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, tox.Text) != ErrSession {
 		t.Fatal("duplicate peer")
 	}
 	_, err := x.relayText(ctx, relay, "hello", nil, nil, refuse)

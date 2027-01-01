@@ -95,18 +95,38 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 	file := strings.HasPrefix(mode, "file-")
 	damage := strings.HasSuffix(mode, "damage")
 	text := "new message after an uncertain delivery"
+	label := "transfer.bin"
 	var one, two, body []byte
 	kinds := []byte{24, 25, 26, 26, 27, 27, 27, 27}
 	if file {
-		body = make([]byte, myco.MaxRelayFile)
-		rand.Read(body)
+		switch mode {
+		case "file-voice":
+			label = myco.VoiceName
+			samples := make([]int16, myco.VoiceRate/2)
+			samples[10] = 123
+			body, err = myco.VoiceClip(samples)
+			check(err)
+		case "file-video":
+			label = myco.VideoName
+			body, err = myco.VideoClip([][]byte{make([]byte, myco.VideoFrameBytes), bytes.Repeat([]byte{43}, myco.VideoFrameBytes)})
+			check(err)
+		default:
+			body = make([]byte, myco.MaxRelayFile)
+			rand.Read(body)
+		}
 		input := bytes.Clone(body)
-		one, err = x.StartRelayFile(ctx, *pub, "transfer.bin", input)
+		one, err = x.StartRelayFile(ctx, *pub, label, input)
 		check(err)
 		clear(input)
 		two, err = y.StartRelayFile(ctx, *pub, "", nil)
 		check(err)
-		kinds = append(kinds, 27, 27)
+		count := (len(body) + 1370) / 1371
+		if mode == "file-decline" {
+			count = 1
+		}
+		for range count {
+			kinds = append(kinds, 27, 27)
+		}
 	} else {
 		if damage {
 			text = "private relay delivery with a damaged receipt"
@@ -147,7 +167,16 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 		event, err := to.client.RelayStep(ctx, frame)
 		check(err)
 		if file {
-			checkRelayFile(ctx, to.client, &event, body, i, mode == "file-decline")
+			checkRelayFile(ctx, to.client, &event, label, body, i, len(kinds), mode == "file-decline")
+			if mode == "file-stop" && i == 8 {
+				check(y.Close())
+				check(x.Close())
+				_, err = x.RelayStep(ctx, event.Packet)
+				if err == nil {
+					panic("closed sender continued")
+				}
+				return
+			}
 			events[1-i%2] = event
 			continue
 		}
@@ -162,11 +191,11 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 	}
 }
 
-func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEvent, body []byte, i int, decline bool) {
-	if event.Text != "" || event.Done != (i >= 8) || event.Canceled != (i >= 8 && decline) || (event.Offer != nil) != (i == 6) || (event.File != nil) != (i == 8 && !decline) {
+func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEvent, label string, body []byte, i, total int, decline bool) {
+	if event.Text != "" || event.Done != (i >= total-2) || event.Canceled != (i >= total-2 && decline) || (event.Offer != nil) != (i == 6) || (event.File != nil) != (i == total-2 && !decline) {
 		panic("unexpected file state")
 	}
-	expected := myco.FileOffer{Name: "transfer.bin", Size: len(body), Digest: sha256.Sum256(body)}
+	expected := myco.FileOffer{Name: label, Size: len(body), Digest: sha256.Sum256(body)}
 	if i == 6 {
 		if *event.Offer != expected || event.Packet != nil {
 			panic("premature reply")
@@ -191,7 +220,21 @@ func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEv
 	if event.File != nil && (event.File.FileOffer != expected || !bytes.Equal(event.File.Data, body)) {
 		panic("file changed")
 	}
-	if (event.Packet == nil) != (i == 9) {
+	if event.File != nil && label == myco.VoiceName {
+		samples, err := event.File.Voice()
+		check(err)
+		if len(samples) != myco.VoiceRate/2 || samples[10] != 123 {
+			panic("corrupt voice")
+		}
+	}
+	if event.File != nil && label == myco.VideoName {
+		frames, err := event.File.Video()
+		check(err)
+		if len(frames) != 2 || frames[1][0] != 43 {
+			panic("corrupt video")
+		}
+	}
+	if (event.Packet == nil) != (i == total-1) {
 		panic("missing relay response")
 	}
 }

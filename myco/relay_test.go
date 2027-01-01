@@ -94,7 +94,7 @@ func TestMSG004RelayBounds(t *testing.T) {
 	defer y.Close()
 	pin := public([32]byte{4})
 	for _, f := range []relayFile{
-		{label: "../escape"}, {label: "one", data: make([]byte, fileChunk+1)},
+		{label: "../escape"}, {label: "one", data: make([]byte, MaxRelayFile+1)},
 		{label: VoiceName, data: []byte{1}}, {label: "one", declined: true},
 		{expected: FileOffer{Name: "two", Size: fileChunk + 1}},
 	} {

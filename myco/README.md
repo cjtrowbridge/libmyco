@@ -83,7 +83,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `mail_linux.go`: Enforce one-use delayed message grants, receipts and voluntary memory storage.
 - `mail_test.go`: Verify delayed receipt, revocation, interrupted acceptance and volunteer limits.
 - `relay_linux.go`: Bind one private text and its acknowledgment to a pinned Tox TCP relay.
-- `relay_file_linux.go`: Reserve a one-chunk relay transfer and require an explicit decision on the authenticated offer.
+- `relay_file_linux.go`: Reserve a short relay transfer and require an explicit decision on the authenticated offer.
+- `relay_clip_test.go`: Verify short recordings and the cell ceiling on two published relay arms.
 - `onion_chat_linux.go`: Publish a bounded paired relay and consume approved sessions on pinned onion paths.
 - `onion_chat_test.go`: Test ordered Tox delivery over a published relay with no IPFS identity.
 - `withdrawal_test.go`: Replace a scheduled relay, reject stale routing credentials and verify recovery with a fresh peer key.

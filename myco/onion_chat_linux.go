@@ -15,7 +15,7 @@ import (
 // client introductions and use only the primary guard of the signed epoch.
 func (n *Node) runRelay(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream, secret [32]byte, peers [2][32]byte, mode tox.Exchange) error {
 	defer clear(secret[:])
-	if unlock == nil || open == nil || !tox.AllowedPair(secret, peers) {
+	if mode.Packets() == 0 || unlock == nil || open == nil || !tox.AllowedPair(secret, peers) {
 		return ErrSession
 	}
 	ctx, err := n.beginService(ctx)
@@ -51,11 +51,16 @@ func (h *ToxSession) relayExchange(ctx context.Context, relay Introduction, text
 	onion, _ := onionKey(relay.Onion)
 	ctx, cancel := context.WithDeadline(ctx, time.Unix(relay.Expires, 0))
 	defer cancel()
+	mode := tox.Text
 	var hello []byte
 	var err error
 	if file == nil {
 		hello, err = h.StartRelay(ctx, key, text)
 	} else {
+		mode = file.budget()
+		if mode.Packets() == 0 {
+			return RelayEvent{}, ErrTransfer
+		}
 		hello, err = h.StartRelayFile(ctx, key, file.label, file.data)
 	}
 	if err != nil {
@@ -78,7 +83,7 @@ func (h *ToxSession) relayExchange(ctx context.Context, relay Introduction, text
 		return RelayEvent{}, err
 	}
 	var event RelayEvent
-	err = c.SendRelay(ctx, sub, key, hello, tox.Exchange(file != nil), func(raw []byte) ([]byte, error) {
+	err = c.SendRelay(ctx, sub, key, hello, mode, func(raw []byte) ([]byte, error) {
 		step, err := h.RelayStep(ctx, raw)
 		if err != nil {
 			return nil, err

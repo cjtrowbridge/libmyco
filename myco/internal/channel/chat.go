@@ -48,7 +48,7 @@ func (r *Route) RelayText(ctx context.Context, c *Circuit, relay [32]byte, hello
 }
 
 func (r *Route) relay(ctx context.Context, c *Circuit, relay [32]byte, hello []byte, mode tox.Exchange, step func([]byte) ([]byte, error)) error {
-	if len(hello) != 128 || step == nil {
+	if mode.Packets() == 0 || len(hello) != 128 || step == nil {
 		return ErrLink
 	}
 	return r.client(ctx, c, chatPort, relay, func(stream *shortStream) error {

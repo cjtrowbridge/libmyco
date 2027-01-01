@@ -11,7 +11,7 @@ import (
 func TestNET002ChatStream(t *testing.T) {
 	ctx := t.Context()
 	var c Circuit
-	if c.openPort(true, "example.org:33445\x00") != ErrLink || new(Route).RelayText(ctx, &c, [32]byte{}, nil, nil) != ErrLink || RelayPair(ctx, &c, &c, [32]byte{}, [2][32]byte{}, false) != ErrLink {
+	if c.openPort(true, "example.org:33445\x00") != ErrLink || new(Route).RelayText(ctx, &c, [32]byte{}, nil, nil) != ErrLink || RelayPair(ctx, &c, &c, [32]byte{}, [2][32]byte{}, 0) != ErrLink {
 		t.Fatal("unsafe target")
 	}
 	if c.chatStream(ctx, nil) != ErrLink {
@@ -47,7 +47,7 @@ func (s *failedWrite) Write(raw []byte) (int, error) {
 func TestNET003ChatFailure(t *testing.T) {
 	for i := range 3 {
 		r := &failedWrite{bytes.NewReader(make([]byte, 96)), i}
-		err := relayFrames(r, make([]byte, 128), false, func([]byte) ([]byte, error) {
+		err := relayFrames(r, make([]byte, 128), 0, func([]byte) ([]byte, error) {
 			return []byte{1}, nil
 		})
 		if err != ErrLink {

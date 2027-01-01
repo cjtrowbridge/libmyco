@@ -1342,8 +1342,8 @@ For text the server accepts only eight alternating frames, covering the cookie
 exchange, authenticated session, confirmation, one encrypted data packet
 and its acknowledgment. It checks visible packet types and size up to
 1,419 framed bytes. Only the endpoints can check inner encrypted content.
-A separate locally selected file mode permits exactly two more encrypted
-data frames. A remote packet cannot expand the allowance. The relay sees
+A separate locally selected file mode permits one additional encrypted
+packet pair per planned chunk, up to fourteen pairs. A remote packet cannot expand the allowance. The relay sees
 traffic lengths, timing and the chosen budget.
 The caller closes both streams on any error. No address selection,
 outbound connection, public relay registration or general tunnel exists.
@@ -1437,10 +1437,10 @@ new offer. No automatic saving, seek, pause, resume or unsolicited fetch.
 
 In the [public packet API](../journal/relay-decision.md) both sides
 call `StartRelayFile` with the independently approved relay key. The sender
-passes a safe label and up to `MaxRelayFile` bytes (1,371), copied and
+passes a safe label and up to `MaxRelayFile` bytes (19,194), copied and
 charged immediately against the file budget. The receiver passes an
-empty label and nil. Process the initial relay response and seven framed
-messages with `RelayStep`. On `RelayEvent.Offer` pause. Ask the user
+empty label and nil. Process the initial relay response and subsequent framed messages
+with `RelayStep` until completion. On `RelayEvent.Offer` pause. Ask the user
 or apply a previously approved exact policy. Call `DecideRelayFile`
 with the unchanged offer, explicit acceptance or refusal and a local
 byte limit. A budget error permits a refusal. Forward the resulting
@@ -1453,18 +1453,25 @@ those bytes even after the final acknowledgment is lost. Close on
 interruption. Use named fields when constructing `RelayEvent` values
 because this experimental structure gained fields.
 
-The private [one-chunk relay trial](../journal/relay-file.md) requires
-a prearranged transfer. Both endpoints and the relay choose the file
-budget locally. The recipient must have independently approved the exact
-label, size, SHA-256 digest and first transfer number before starting.
-After mutual confirmation the sender offers metadata. A matching offer
-earns an authenticated acceptance. Only then may the sender release up
-to 1,371 bytes. Complete with a cumulative receipt. A mismatch sends
-cancellation and exchanges receipts without sending a chunk. A completed
-exchange can therefore report a refusal. Check the outcome separately.
-Session closure clears reserved buffers. The host retains only verified
-results. Larger transfers and real-time user decisions inside the short
-rendezvous window remain open.
+The private [one-chunk trial](../journal/relay-file.md) now extends to
+[short recordings](../journal/relay-clips.md). Both endpoints and the
+relay select a local packet budget before starting. The scheduled
+receiver must independently approve the label, size, SHA-256 digest
+and transfer number. A mismatch sends cancellation without any data.
+The public packet caller may refuse after inspecting the offer. Treat
+a shorter exchange than the scheduled budget as a possible interruption
+even if a refusal was delivered. Never fill the remaining allowance with
+unrelated work. Interrupt a partial file by closing the session and
+transport. Start any new attempt from a new offer.
+
+The sender releases at most 1,371 bytes after each authenticated
+acceptance or cumulative receipt. Require a full chunk of progress until
+the final chunk and verify length and digest. Fourteen full chunks use
+42 cells plus seven setup and offer cells toward the receiver. This fits
+the short stream's 49-cell limit with the tested framing. More
+fragmentation can exhaust it earlier. Zero bytes still require one data
+packet. The 15-second deadline remains in force. Larger transfers and
+real-time user decisions within this window remain open.
 
 ### Recorded clips
 

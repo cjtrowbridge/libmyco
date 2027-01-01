@@ -273,3 +273,11 @@ func TestNET002RelayCounts(t *testing.T) {
 		}
 	}
 }
+
+func TestNET002ExcessRelayBudget(t *testing.T) {
+	bad := Exchange(MaxChunks + 1)
+	_, _, err := bad.Start(series(1), public(series(2)), public(series(3)))
+	if err != ErrRelay || bad.Packets() != 0 || bad.Pair([2]io.ReadWriter{}, series(1), [2][32]byte{{1}, {2}}) != ErrRelay {
+		t.Fatal("unbounded relay")
+	}
+}

@@ -49,7 +49,7 @@ func contacts() {
 	if err != myco.ErrSession || len(first) != 128 {
 		panic("relay reflected its handshake")
 	}
-	for _, mode := range []string{"damage", "text", "file-damage", "file-decline", "file-accept"} {
+	for _, mode := range []string{"damage", "text", "file-damage", "file-decline", "file-stop", "file-accept", "file-voice", "file-video"} {
 		relayExchange(ctx, node, other, a, b, mode)
 	}
 	x, y := connectChat(ctx, node, other, a, b)

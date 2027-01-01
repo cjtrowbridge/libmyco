@@ -48,7 +48,11 @@ func (h *ToxSession) startRelay(ctx context.Context, relay [32]byte, text string
 	if s.relay != nil || s.stage != 0 && s.stage != 24 || file == nil && (s.stage == 0) != (text != "") || len(text) > MaxText || text != "" && !validMessage([]byte(text)) || relay == h.owner || relay == h.peer {
 		return nil, ErrSession
 	}
-	client, first, err := tox.Exchange(file != nil).Start(c.dht, relay, s.remoteDHT)
+	mode := tox.Text
+	if file != nil {
+		mode = tox.MaxChunks
+	}
+	client, first, err := mode.Start(c.dht, relay, s.remoteDHT)
 	if err != nil {
 		return nil, ErrSession
 	}
