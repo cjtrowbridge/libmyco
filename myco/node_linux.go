@@ -21,6 +21,7 @@ type Config struct {
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
+	suspended     bool
 	mail          heldMail
 	fileBytes     int
 	mu            sync.Mutex
@@ -80,9 +81,7 @@ func (n *Node) Close() error {
 	n.once.Do(func() {
 		n.mu.Lock()
 		defer n.mu.Unlock()
-		n.introductions = nil
-		n.providers = nil
-		n.routes = nil
+		n.clearRoutes()
 		n.mail = heldMail{}
 		for id := range n.chats {
 			n.dropChat(id)

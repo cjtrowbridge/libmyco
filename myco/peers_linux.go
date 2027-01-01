@@ -95,6 +95,9 @@ func (n *Node) SetPublicIntroductions(ctx context.Context, peers []Introduction)
 	if err != nil {
 		return err
 	}
+	if n.suspended && len(peers) > 0 {
+		return ErrSuspended
+	}
 	if !uniquePeers(peers, time.Now().Unix()) {
 		return ErrIntroduction
 	}
@@ -117,7 +120,7 @@ func peerRSS(peers []Introduction, now int64) []byte {
 func (n *Node) peerDocument(ctx context.Context) (Document, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	err := n.check(ctx)
+	err := n.serving(ctx)
 	if err != nil {
 		return Document{}, err
 	}

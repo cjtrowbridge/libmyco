@@ -117,6 +117,9 @@ func (n *Node) OpenToxSession(ctx context.Context, owner, peer string, remoteDHT
 	if err != nil {
 		return nil, err
 	}
+	if n.suspended {
+		return nil, ErrSuspended
+	}
 	if c.contacts[key] != Approved {
 		return nil, ErrContact
 	}

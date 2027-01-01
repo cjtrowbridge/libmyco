@@ -187,6 +187,9 @@ func (n *Node) HoldMail(ctx context.Context, packet []byte, until time.Time) err
 	if err != nil {
 		return err
 	}
+	if n.suspended {
+		return ErrSuspended
+	}
 	if !mailSize(packet) || !mailDeadline(time.Now(), until) {
 		return ErrMail
 	}
@@ -211,6 +214,9 @@ func (n *Node) HeldMail(ctx context.Context, discard bool) ([]byte, error) {
 	if discard {
 		n.mail = heldMail{}
 		return nil, nil
+	}
+	if n.suspended {
+		return nil, ErrSuspended
 	}
 	if n.mail.packet == nil {
 		return nil, ErrMail

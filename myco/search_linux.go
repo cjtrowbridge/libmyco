@@ -53,6 +53,9 @@ func (n *Node) SetRoutingPeers(ctx context.Context, peers []Introduction) error 
 		return err
 	}
 	now := time.Now().Unix()
+	if n.suspended && len(peers) > 0 {
+		return ErrSuspended
+	}
 	if !uniquePeers(peers, now) {
 		return ErrIntroduction
 	}

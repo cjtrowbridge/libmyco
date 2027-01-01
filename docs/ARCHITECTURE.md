@@ -633,6 +633,22 @@ live joins, automatic routing-table growth, quorum or sustained operation.
 
 ## Active participation
 
+For directory-backed nodes, `Participation` returns suspension state,
+unexpired counts of public introductions, routing referrals and provider
+listings, and the number of account grants. This is local policy. It
+cannot establish reachability. The initial offline state is unsuspended.
+
+`SetSuspended(ctx, true)` serializes with node operations. It retires
+Tox sessions, drops the three temporary lists and rejects new sessions,
+public reads, routing replies, new listings and mailbox service. It leaves
+credentials, local packet preparation, the unlocked identity's DHT key,
+consent, unexpired stored mail and verified local reads available. Local
+withdrawal, revocation and mailbox discard remain possible. Resume with
+`false` and revalidate introductions, routes and sessions. It neither
+starts networking nor resurrects prior sessions. The host must discard
+pending packets and cancel independent lookup contexts. Previously
+returned bytes are outside the node's control.
+
 While a networked app is open and connected, every node automatically helps
 with discovery, bootstrap introductions and supported Myco forwarding for
 each active protocol. No volunteer setting is required. Use reachable onion

@@ -74,6 +74,23 @@ func replicas() {
 		for _, router := range routers {
 			check(router.RememberProvider(ctx, name, peers[i-1].PeerID, ad))
 		}
+		if i == 1 {
+			router := routers[0]
+			policy, err := router.Participation(ctx)
+			check(err)
+			if policy.Providers != 1 {
+				panic("missing provider policy")
+			}
+			check(router.SetSuspended(ctx, true))
+			check(router.SetSuspended(ctx, false))
+			ask, err := myco.ValueRequest(name)
+			check(err)
+			_, err = router.RoutingReply(ctx, ask)
+			if err != myco.ErrUnavailable {
+				panic("stale provider after resume")
+			}
+			check(router.RememberProvider(ctx, name, peers[i-1].PeerID, ad))
+		}
 		if i == 2 {
 			check(routers[0].Close())
 			routers = routers[1:]

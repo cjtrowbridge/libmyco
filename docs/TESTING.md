@@ -257,6 +257,13 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+For [suspension](../journal/participation.md), run `TestDSC003Suspend` and
+`TestNET003SuspendRace`. Confirm session invalidation, refusal of forwarding,
+cancellation, local withdrawals and concurrent shutdown. In the compiled
+consumer check a pinned read, revocation while suspended and fresh provider
+registration after resume. Repeat against actual transport workers when
+available, including pending packet cancellation and route revalidation.
+
 The [offline launcher](../scripts/offline.py) uses host libseccomp
 and [Linux seccomp](https://man7.org/linux/man-pages/man2/seccomp.2.html).
 After source governance, the [socket gate](../journal/socket-gate.md)

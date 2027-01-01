@@ -4,6 +4,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 
 - `node_linux.go`: Open a node, claim an optional directory and signal shutdown.
 - `node_test.go`: Check lifecycle, cancellation, contention, cleanup and allocations.
+- `participation_linux.go`: Pause participant operations while retaining local access and policy state.
+- `participation_test.go`: Check suspension, revocation, route removal and lifecycle races.
 - `credentials_linux.go`: Generate, load, lock and transfer protected publishing keys.
 - `storage_linux.go`: List and install credential records under the directory lock.
 - `credentials_test.go`: Exercise offline recovery, key validation, corruption and shutdown.

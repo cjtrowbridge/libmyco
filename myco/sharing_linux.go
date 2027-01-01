@@ -57,7 +57,7 @@ func (n *Node) granted(name string, seq uint64) bool {
 func (n *Node) SharedPublication(ctx context.Context, name string) (Publication, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	err := n.check(ctx)
+	err := n.serving(ctx)
 	if err != nil {
 		return Publication{}, err
 	}

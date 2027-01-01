@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-28-56 | plans/past/2026-12-31-17-26-38_participation.md | Suspend node participation and invalidate transient routes | M03b, M04c and M13. Cover NET-003, DSC-003, PRV-002 and API-002 while keeping offline storage available.
 2026-12-31-17-26-24 | plans/past/2026-12-31-17-25-00_consumer-relay.md | Verify relay recovery in the compiled consumer | M13 and M09b, API-002 and MSG-002. Exercise successful Tox relay steps through public operations after failed sessions.
 2026-12-31-17-24-46 | plans/past/2026-12-31-17-22-21_guard-retry.md | Bound primary guard retries | M03a and NET-001. Reuse saved guard order across signed updates and isolate first hop failures.
 2026-12-31-17-21-46 | plans/past/2026-12-31-17-18-58_tox-withdrawal.md | Separate Tox relay replacement from cold discovery | M09c, M04c and M09b, DSC-004, INT-002 and NET-002. Test a replacement relay with the same contacts, then check the missing routing-key case.

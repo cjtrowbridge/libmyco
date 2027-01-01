@@ -292,6 +292,13 @@ files are written. A busy directory fails immediately. The context applies
 to setup. Call `Close` even if that context later expires. Multiple callers
 can close safely and observe completion via `Done`.
 
+For a directory-backed node, call `SetSuspended(ctx, true)` when the host
+suspends. Check `Participation(ctx)` for local policy and counts. Resume
+with `SetSuspended(ctx, false)` and supply fresh routes. Local reads and
+revocation still work during suspension. See the
+[participation contract](docs/ARCHITECTURE.md#active-participation).
+The current library opens no network connections.
+
 ### Offline publishing credentials
 
 See the [compiled example](tests/consumer/credentials.go) and

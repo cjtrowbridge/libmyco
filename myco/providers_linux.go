@@ -51,7 +51,7 @@ func (n *Node) Advertise(ctx context.Context, name string, device, onion []byte)
 func (n *Node) RememberProvider(ctx context.Context, name, sender string, a Advertisement) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	err := n.check(ctx)
+	err := n.serving(ctx)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (n *Node) ForgetProvider(ctx context.Context, name, sender string) error {
 func (n *Node) RoutingReply(ctx context.Context, request []byte) ([]byte, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	err := n.check(ctx)
+	err := n.serving(ctx)
 	if err != nil {
 		return nil, err
 	}

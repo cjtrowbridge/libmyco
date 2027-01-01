@@ -61,6 +61,30 @@ func publications() {
 	if shared.Root != first.Root {
 		panic("wrong approved copy")
 	}
+	check(reader.SetSuspended(ctx, true))
+	policy, err := reader.Participation(ctx)
+	check(err)
+	if !policy.Suspended || policy.SharingGrants != 1 {
+		panic("lost suspended policy")
+	}
+	_, err = reader.PublicDocument(ctx, "GET", "/ipns/"+name+"/")
+	if err != myco.ErrSuspended {
+		panic("served while suspended")
+	}
+	saved, err := reader.Revision(ctx, name, first.Sequence)
+	check(err)
+	if saved.Root != first.Root {
+		panic("lost offline revision")
+	}
+	check(reader.StopSharing(ctx, account, name))
+	check(reader.SetSuspended(ctx, false))
+	_, err = reader.SharedPublication(ctx, name)
+	if err != myco.ErrPrivate {
+		panic("resumed revoked grant")
+	}
+	check(reader.AllowSharing(ctx, account, name, first.Sequence))
+	_, err = reader.SharedPublication(ctx, name)
+	check(err)
 	_, err = reader.ImportPublication(ctx, name, first.Signed, first.RSS)
 	if err != myco.ErrRollback {
 		panic("accepted stale publication")
