@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-45-48 | plans/past/2026-12-31-16-43-55_private-group.md | Check fixed private groups over authenticated contacts | M12a and M13, MSG-005 and API-002. Trial a small opt-in mesh over Tox custom lossless packets. No native group claim.
 2026-12-31-16-43-21 | plans/past/2026-12-31-16-40-31_media-clips.md | Verify bounded recorded voice and video over private files | M11a, M11b and M13 partial for AV-001, AV-002, RES-001 and MSG-004.
 2026-12-31-16-40-17 | plans/past/2026-12-31-16-38-08_private-file.md | Transfer approved private files on the Tox message path | M10b and M13 partial for MSG-004, SEC-002, RES-001 and RES-002.
 2026-12-31-16-37-47 | plans/past/2026-12-31-16-35-25_tox-messages.md | Confirm isolated Tox sessions and exchange acknowledged text | M09b, M10a and M13 partial for MSG-002, MSG-003, INT-002, INT-004, RES-001 and API-002.

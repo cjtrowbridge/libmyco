@@ -15,4 +15,5 @@
 - [?] M04b and M04c. Offline RSS introductions verified. Native discovery, peer verification and forwarding pending.
 - [?] M09a, M09b, M10a and M10b. Independent Tox identities and durable blocking tested. Isolated session handshake passes. Encrypted text and opt-in indicators pass between isolated nodes. File acceptance, cancellation and verification pass.
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
+- [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.
 - [?] M03b. Socket-denied tests pass. Verify route policy, outage and retry behavior before any public traffic. Never enable local exit operation.

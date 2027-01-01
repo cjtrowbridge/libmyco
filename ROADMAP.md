@@ -43,7 +43,7 @@ a study can establish a limit without delivering a feature.
 | M10b | `[?]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | [Private file trial](journal/private-file.md) · isolated |
 | M11a | `[?]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Partial · [Clip trials](journal/media-clips.md) |
 | M11b | `[?]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
-| M12a | `[ ]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
+| M12a | `[?]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional · [Fixed roster trial](journal/private-group.md) |
 | M12b | `[ ]` Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
 | M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) · [Chat](tests/consumer/chat.go) |
 | M14 | `[ ]` Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |

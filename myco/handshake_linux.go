@@ -20,6 +20,7 @@ import (
 var ErrSession = errors.New("myco: invalid or inactive Tox session")
 
 type session struct {
+	group    *Group
 	file     *transfer
 	nextFile uint16
 	delivery
@@ -41,6 +42,14 @@ type ToxSession struct {
 func (c *chat) endSession(peer [32]byte) {
 	s := c.sessions[peer]
 	if s != nil {
+		if s.group != nil && !s.group.retired {
+			s.group.retired = true
+			for _, p := range s.group.peers {
+				if p.peer != peer && c.sessions[p.peer] != nil && c.sessions[p.peer].group == s.group {
+					c.endSession(p.peer)
+				}
+			}
+		}
 		s.releaseFile()
 		clear(s.pending)
 		*s = session{}

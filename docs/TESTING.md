@@ -581,6 +581,9 @@ repeated final data and crossing cancellation with a pending chunk.
 The [recording trial](../journal/media-clips.md) checks delayed access
 to synthetic clips, format rejection and independent decoding.
 
+The [four-member trial](../journal/private-group.md) uses separate stores,
+removes a partitioned participant and requires fresh sessions for rejoin.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

@@ -37,6 +37,7 @@ type Outbound struct {
 // ChatEvent has no text on acknowledgments or repeated delivery.
 // Return Reply to the same session only. Never treat receipt as a read event.
 type ChatEvent struct {
+	Group        *Group
 	Offer        *FileOffer
 	File         *ReceivedFile
 	Canceled     bool
@@ -233,6 +234,8 @@ func (h *ToxSession) Receive(ctx context.Context, packet []byte) (ChatEvent, err
 
 func (s *session) dispatch(data []byte, event *ChatEvent) error {
 	switch data[0] {
+	case groupPacket:
+		return s.groupText(data, event)
 	case 0x50, 0x51, 0x52:
 		return s.filePacket(data, event)
 	case 0x40:

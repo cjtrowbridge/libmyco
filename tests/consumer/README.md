@@ -9,3 +9,4 @@
 - `chat.go`: Exercise independent Tox identity, approval, handshake, text retry, typing, blocking and restart without publishing.
 - `file.go`: Require explicit acceptance and check private file transfer and interruption.
 - `recording.go`: Send synthetic audio and video and compare decoded buffers after disconnection.
+- `group.go`: Exercise four-party private text, departure and fresh rejoin.

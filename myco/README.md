@@ -49,3 +49,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `file_test.go`: Exercise transfer grants, delivery loss, invalid controls, digest failure and memory release.
 - `clip_linux.go`: Pack and validate fixed PCM voice and planar video clips with explicit readback.
 - `clip_test.go`: Check recording limits, format mutation, playback integrity and malformed transfer rejection.
+- `group_linux.go`: Bind a fixed private roster to confirmed Tox sessions and queue ordered text.
+- `group_test.go`: Verify group consent, backpressure, removal and stale packet rejection.

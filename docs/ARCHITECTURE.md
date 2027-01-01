@@ -965,6 +965,31 @@ which the host must keep immutable. Neither opens devices or players.
   uses progressive 96×64 planar 4:2:0 video at 5 fps for up to 10 seconds
   without audio. These deliberately small profiles need no external codec.
 
+### Experimental private group text
+
+`JoinGroup` requires three to eight consenting contacts including the
+local participant. Each host independently approves the full roster,
+shares the same fresh random 32-byte invitation privately and establishes
+a fresh confirmed session with each other participant. The trial assumes
+that provisioning has already occurred. No directory or public invitation.
+
+The [Tox custom lossless range](https://github.com/TokTok/c-toxcore/blob/master/toxcore/tox.h)
+allows type 191. Within those pair sessions only, use that type, the
+SHA-256 digest of `libmyco group v1`, a zero byte, the invitation and
+sorted roster public keys, then up to 1,340 UTF-8 text bytes. This is
+a libmyco extension. It does not implement native Tox groups. Reserve
+the sessions for the group and always distinguish `ChatEvent.Group`
+from direct messages. The receiving session identifies the author.
+
+`Group.Send` queues for every member or none. Transport, retries and
+acknowledgments remain per recipient. Ordering is per author. A slow
+member can stall the group. Closing or blocking any session retires
+the entire local group. For leave or removal, each remaining participant
+must call `Leave` and form a new group with fresh sessions and invitation.
+An isolated participant may continue using the old roster until informed.
+Removal protects new group traffic only. It cannot erase old copies or
+prevent redistribution by current members.
+
 ### Compatibility
 
 Evaluate Tox on three levels.
