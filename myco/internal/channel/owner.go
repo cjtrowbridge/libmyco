@@ -91,6 +91,10 @@ func (o *Owner) expire(epoch *directory.Consensus) {
 func (o *Owner) Guard(epoch *directory.Consensus) (int, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	return o.guard(epoch)
+}
+
+func (o *Owner) guard(epoch *directory.Consensus) (int, error) {
 	if epoch == nil || epoch != o.epoch || o.building || len(o.links) >= maxLinks {
 		return -1, ErrLink
 	}
@@ -133,4 +137,17 @@ func (o *Owner) Build(ctx context.Context, conn net.Conn, epoch *directory.Conse
 		return nil, ErrLink
 	}
 	return c, err
+}
+
+// Introductions selects both endpoints locally before requesting a stream.
+func (o *Owner) Introductions(epoch *directory.Consensus, docs map[[32]byte][]byte) (int, [2]int, error) {
+	o.mu.Lock()
+	guard, err := o.guard(epoch)
+	s := o.snapshot
+	o.mu.Unlock()
+	if err != nil {
+		return -1, [2]int{}, err
+	}
+	pair, err := s.Introductions(time.Now(), guard, docs)
+	return guard, pair, err
 }

@@ -15,7 +15,7 @@ import (
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
-func acceptDescriptor(delivered chan<- []byte) func(*torlab.Terminal) error {
+func receiveDescriptor(delivered chan<- []byte, reject bool) func(*torlab.Terminal) error {
 	return func(p *torlab.Terminal) error {
 		p.Stream = 1
 		begin, err := p.Read(13)
@@ -47,7 +47,11 @@ func acceptDescriptor(delivered chan<- []byte) func(*torlab.Terminal) error {
 			return torlab.ErrLink
 		}
 		delivered <- doc
-		err = p.Send(2, []byte("HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n"))
+		status := "200 OK"
+		if reject {
+			status = "503 Busy"
+		}
+		err = p.Send(2, []byte("HTTP/1.0 "+status+"\r\nContent-Length: 0\r\n\r\n"))
 		if err != nil {
 			return err
 		}
@@ -138,7 +142,7 @@ func TestNET001ServiceRestart(t *testing.T) {
 				guard, err := n.transport.Guard(n.directory)
 				requireOK(t, err)
 				delivered := make(chan []byte, 1)
-				conn := lab.Stream(t, index, acceptDescriptor(delivered))
+				conn := lab.Stream(t, index, receiveDescriptor(delivered, false))
 				requireOK(t, batch.Post(ctx, conn, guard, lab.Docs))
 				doc := <-delivered
 				if replica == 0 {

@@ -105,6 +105,10 @@ func (s *Synthetic) answer(req []byte) ([]byte, error) {
 }
 
 func Simulate(conn *tls.Conn, peers [3]Synthetic, mode string, cancel context.CancelFunc, control func(*tls.Conn, [4]byte, [3]Synthetic) error) error {
+	return simulate(conn, peers, mode, cancel, nil, control)
+}
+
+func simulate(conn *tls.Conn, peers [3]Synthetic, mode string, cancel context.CancelFunc, candidates []Synthetic, control func(*tls.Conn, [4]byte, [3]Synthetic) error) error {
 	var id [4]byte
 	for i := range 3 {
 		var cell [514]byte
@@ -134,8 +138,16 @@ func Simulate(conn *tls.Conn, peers [3]Synthetic, mode string, cancel context.Ca
 			if digest != [4]byte(sum[:]) || body[0] != 14 || binary.BigEndian.Uint16(body[9:]) != 198 {
 				return ErrLink
 			}
-			h := peers[i].Hop
 			spec := body[11:80]
+			if i == 2 {
+				for _, candidate := range candidates {
+					if candidate.Hop.Identity == [20]byte(spec[11:31]) {
+						peers[i] = candidate
+						break
+					}
+				}
+			}
+			h := peers[i].Hop
 			if !bytes.Equal(spec[:3], []byte{3, 0, 6}) || !bytes.Equal(spec[3:7], h.Endpoint.Addr().AsSlice()) || binary.BigEndian.Uint16(spec[7:9]) != h.Endpoint.Port() ||
 				!bytes.Equal(spec[9:11], []byte{2, 20}) || [20]byte(spec[11:31]) != h.Identity || !bytes.Equal(spec[31:33], []byte{3, 32}) ||
 				[32]byte(spec[33:65]) != h.Ed25519 || !bytes.Equal(spec[65:], []byte{0, 3, 0, 129}) {

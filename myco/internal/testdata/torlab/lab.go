@@ -9,6 +9,7 @@ import (
 	"hash"
 	"io"
 	"net"
+	"net/netip"
 	"testing"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
@@ -88,6 +89,9 @@ func New(t *testing.T) *Lab {
 			h := &f.peers[i].Hop
 			h.Identity[0] = byte(i + 1)
 			h.HSDir = i >= 4
+			if i == 3 {
+				h.Endpoint = netip.MustParseAddrPort("198.18.0.1:9003")
+			}
 			// Give every endpoint zero middle weight in the signed fixture.
 			h.IPFSClient = true
 		}
@@ -103,11 +107,17 @@ func New(t *testing.T) *Lab {
 
 func (f *Lab) Stream(t *testing.T, index int, act func(*Terminal) error) net.Conn {
 	a, b := net.Pipe()
-	peers := [3]Synthetic{f.peers[0], f.peers[1], f.peers[index]}
+	peers := [3]Synthetic{f.peers[0], f.peers[1]}
+	var candidates []Synthetic
+	if index < 0 {
+		candidates = f.peers[2:]
+	} else {
+		peers[2] = f.peers[index]
+	}
 	done := make(chan error, 1)
 	go func() {
 		err := Server(b, f.leaf, f.Hello, func(conn *tls.Conn) error {
-			return Simulate(conn, peers, "success", nil, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
+			return simulate(conn, peers, "success", nil, candidates, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
 				return act(NewTerminal(c, id, s))
 			})
 		})

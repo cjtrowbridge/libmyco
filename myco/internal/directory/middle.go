@@ -58,3 +58,48 @@ func (s Snapshot) pathTo(now time.Time, sample GuardSample, first, last int, doc
 	}
 	return Path{}, ErrFormat
 }
+
+// Introductions draws two separate service endpoints by signed bandwidth.
+// Keep the first guard fixed. Full path validation follows in PathTo.
+func (s Snapshot) Introductions(now time.Time, guard int, docs map[[32]byte][]byte) ([2]int, error) {
+	var pair [2]int
+	if guard < 0 || guard >= len(s.Relays) || len(s.Relays) > maxRelays {
+		return pair, ErrFormat
+	}
+	first := s.Relays[guard]
+	root, err := s.Keys(guard, docs[first.Descriptor], now)
+	if err != nil {
+		return pair, err
+	}
+	weights := make([]uint64, len(s.Relays))
+	var total uint64
+	for i, r := range s.Relays {
+		if i != guard && !r.NoEdConsensus && len(docs[r.Descriptor]) > 0 && r.eligible(true) && supports(r.protocols, "HSIntro", 4) {
+			weights[i] = uint64(r.Bandwidth)
+			total += weights[i]
+		}
+	}
+	var previous Keys
+	found := false
+	for attempts := 0; attempts < 32 && total > 0; attempts++ {
+		i, err := draw(rand.Reader, weights, &total)
+		if err != nil {
+			return [2]int{}, err
+		}
+		r := s.Relays[i]
+		k, err := s.Keys(i, docs[r.Descriptor], now)
+		if err != nil || related(first, r, root, k) || related(r, first, k, root) {
+			continue
+		}
+		if !found {
+			pair[0], previous, found = i, k, true
+			continue
+		}
+		other := s.Relays[pair[0]]
+		if !related(other, r, previous, k) && !related(r, other, k, previous) {
+			pair[1] = i
+			return pair, nil
+		}
+	}
+	return [2]int{}, ErrFormat
+}

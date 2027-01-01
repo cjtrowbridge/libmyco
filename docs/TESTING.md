@@ -322,6 +322,14 @@ revision advance after restart, day rollover, damaged state, invalid key,
 overflow, missing state and concurrent writers. Confirm a missing signed
 rotation or a suspended node cannot upgrade the identity.
 
+Run `TestNET001ServiceWorker`, `TestNET003WorkerCleanup` and
+`TestNET003IntroductionSeparation` for [automatic publication](../journal/service-worker.md).
+Let the fixture identify each terminal from the actual extension.
+Refuse missing credentials, incomplete descriptors and related candidates.
+Cancel before upload, pause and resume dispatch, return one 503, then
+check both sets of eight destinations plus one retry of the rejected
+destination. Check failed registration, build, signing and closure.
+
 Run `TestNET001ServiceRestart` in the parent package to check
 [publication across restart](../journal/service-restart.md). Inspect the
 actual bytes delivered to the synthetic directories and verify signatures,

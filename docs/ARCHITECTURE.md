@@ -378,7 +378,7 @@ and multiply bandwidth by Wmm, Wmg, Wme or Wmd according to the Guard
 and usable Exit flags. Sample cached candidates without replacement.
 Reject an invalid path and try up to 32 candidates without changing
 either endpoint. A sparse cache biases selection. Complete directory
-acquisition, service-side introduction selection, rendezvous endpoint selection,
+acquisition, rendezvous endpoint selection,
 and network-specific parameters remain open.
 
 `channel.Build` checks expiry, authenticates the first hop and uses two
@@ -465,7 +465,18 @@ circuit owner to post both periods. Simulated directories see the same
 bytes at each replica in a period. A failed preparation consumes its
 counters before the next successful batch.
 
-This serial internal scheduler has no automatic worker. Retaining old introductions across snapshot changes, timer
+The [isolated service worker](../journal/service-worker.md) checks the local
+credential before opening a stream. It draws two HSIntro 4 relays without
+replacement by signed bandwidth, with up to 32 draws. Apply the family,
+identity, key and /16 exclusions across both introductions and the guard.
+This is an experimental selection policy. Each path still needs a weighted
+middle and full verification. Only the primary guard index reaches the
+private stream source. Neither the caller nor a remote relay supplies an
+upload destination. A failed start closes both registrations. After
+preparation the owner must retain the batch across interrupted dispatch
+and explicitly close it on retirement.
+
+Retaining old introductions across snapshot changes, timer
 dispatch, independent compatibility and live operation remain open.
 
 ### Isolated onion service setup

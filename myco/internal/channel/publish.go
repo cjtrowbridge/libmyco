@@ -161,3 +161,38 @@ func (o *Owner) UploadPeriods(epoch *directory.Consensus) ([2]uint64, error) {
 	periods, _, err := o.snapshot.Periods(time.Now())
 	return periods, err
 }
+
+// Close retires both registrations, including after an uncertain upload.
+func (p *Publication) Close() {
+	for _, slot := range p.periods {
+		slot.intro.Close()
+	}
+}
+
+// Dispatch consumes a finite upload budget, leaving introductions available
+// until the worker explicitly closes them. Source errors pause the batch.
+func (p *Publication) Dispatch(ctx context.Context, docs map[[32]byte][]byte, open func(context.Context, int) (net.Conn, error)) (time.Time, error) {
+	ctx, cancel := context.WithDeadline(ctx, p.until)
+	defer cancel()
+	for {
+		err := ctx.Err()
+		if err != nil {
+			return time.Time{}, err
+		}
+		_, renew, err := p.Next()
+		if err != nil || !renew.IsZero() {
+			return renew, err
+		}
+		guard, err := p.owner.Guard(p.epoch)
+		if err != nil {
+			return time.Time{}, err
+		}
+		conn, err := open(ctx, guard)
+		if err != nil {
+			return time.Time{}, err
+		}
+		// Post advances the cursor even when the directory rejects an upload.
+		// Next checks retirement and retries each missing receipt at most once.
+		_ = p.Post(ctx, conn, guard, docs)
+	}
+}
