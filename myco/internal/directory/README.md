@@ -14,3 +14,5 @@ bytes and independently pinned identities. The result contains relay metadata on
 - `guard_test.go`: Check sampling boundaries, missing weights and updates without replacement.
 - `path.go`: Validate a stable three-hop path from descriptor, guard, protocol and network constraints.
 - `path_test.go`: Exercise path binding, expiry, unsupported protocol ranges and related relays.
+- `ring.go`: Bind shared randomness to the signed clock and select v3 descriptor directory candidates.
+- `ring_test.go`: Verify replica order, period changes, missing keys and ambiguous input.

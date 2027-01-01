@@ -337,9 +337,20 @@ from the public onion identity. Reject noncanonical and small-order
 identities. A separate descriptor signing key receives a short type 8
 certificate from the blinded signer with an embedded period public key.
 Expiration rounds down to a UTC hour. Verify using Go's Ed25519 package.
-No arbitrary blinded signing operation is exposed. Deriving the correct
-overlapping periods from consensus parameters and obtaining independent
-review are still required.
+No arbitrary blinded signing operation is exposed. Independent review is still required.
+
+`Snapshot.Periods` uses the authenticated valid-after time to select
+[overlapping periods](https://spec.torproject.org/rend-spec/deriving-keys.html)
+for the default hourly voting profile. The client uses yesterday's period
+and previous shared randomness until noon UTC, then today's period and
+current randomness. Services prepare both. Require both signed
+[shared random values](https://spec.torproject.org/dir-spec/consensus-formats.html)
+and default [placement parameters](https://spec.torproject.org/param-spec.html).
+`Snapshot.Directories` needs all flagged HSDir microdescriptors, up to
+16 MiB total, with version 2 support and unique Ed25519 identities.
+It returns two disjoint sets of three fetch or four upload indices.
+A missing descriptor blocks placement. No partial ring, disaster mode,
+random client choice, scheduling or network request is implemented here.
 
 ### Signed service descriptors
 

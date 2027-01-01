@@ -23,7 +23,7 @@ type Relay struct {
 	Endpoint                            netip.AddrPort
 	Descriptor                          [32]byte
 	Guard, Running, Valid, Stable, Fast bool
-	V2Dir, NoEdConsensus                bool
+	V2Dir, HSDir, NoEdConsensus         bool
 }
 
 // Matches checks the digest of the exact microdescriptor bytes. It does
@@ -33,7 +33,8 @@ func (r Relay) Matches(raw []byte) bool {
 }
 
 type Snapshot struct {
-	weights guardWeights
+	weights  guardWeights
+	rotation rotation
 	Consensus
 	Relays []Relay
 }
@@ -71,7 +72,7 @@ func Authenticate(doc []byte, trusted []string, certificates map[string][]byte, 
 	if err != nil {
 		return Snapshot{}, err
 	}
-	return Snapshot{weights, c, relays}, nil
+	return Snapshot{weights, readRotation(signed), c, relays}, nil
 }
 
 func decodeID(out []byte, text string) bool {
@@ -165,6 +166,8 @@ func parseRelays(data []byte) ([]Relay, error) {
 					r.MiddleOnly = true
 				case "NoEdConsensus":
 					r.NoEdConsensus = true
+				case "HSDir":
+					r.HSDir = true
 				case "V2Dir":
 					r.V2Dir = true
 				case "Guard":

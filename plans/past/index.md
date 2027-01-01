@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-08-41 | plans/past/2026-12-31-16-07-02_descriptor-ring.md | Locate v3 descriptor replicas from signed directory data | M03a offline HSDir selection for NET-001, SEC-001 and RES-001.
 2026-12-31-16-06-22 | plans/past/2026-12-31-16-01-55_guard-checkpoint.md | Retain the authenticated directory checkpoint and guard sample | M03a restart continuity for NET-001, NET-003, SEC-001 and PRV-001.
 2026-12-31-16-01-24 | plans/past/2026-12-31-15-59-55_service-descriptor.md | Verify a signed encrypted service descriptor | M03a first offline public v3 service descriptor profile under NET-001, SEC-001 and RES-001.
 2026-12-31-15-58-23 | plans/past/2026-12-31-15-56-43_descriptor-period.md | Derive Tor descriptor-period credentials | M03a period key and subcredential derivation for NET-001 and SEC-001 with an explicit dependency review.

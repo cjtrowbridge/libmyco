@@ -247,7 +247,8 @@ Verify method-specific framing, signed key binding, expired state,
 families and oversized lines. Passing synthetic descriptors alone does
 not qualify a relay or demonstrate a completed circuit.
 
-Exercise signed updates, restart, interruption and rollback in the channel chain
+`TestNET001Replicas` checks both sides of the noon rotation against independent
+[placement calculations](../journal/descriptor-ring.md). Exercise signed updates, restart, interruption and rollback in the channel chain
 fixture and [checkpoint tests](../journal/guard-checkpoint.md).
 Use `TestNET001GuardWeights` and `TestRES001SampleLimits` for the first
 draw. Check every ticket in a small unequal-weight fixture, missing
