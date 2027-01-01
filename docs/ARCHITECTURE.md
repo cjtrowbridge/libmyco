@@ -1338,10 +1338,13 @@ Issue a route assignment and wait for both reciprocal requests before
 notifying either client of a connection. Only one route per stream.
 Refuse any third key, address, out-of-band request or unsolicited route.
 
-The server accepts only eight alternating frames, covering the cookie
+For text the server accepts only eight alternating frames, covering the cookie
 exchange, authenticated session, confirmation, one encrypted data packet
 and its acknowledgment. It checks visible packet types and size up to
 1,419 framed bytes. Only the endpoints can check inner encrypted content.
+A separate locally selected file mode permits exactly two more encrypted
+data frames. A remote packet cannot expand the allowance. The relay sees
+traffic lengths, timing and the chosen budget.
 The caller closes both streams on any error. No address selection,
 outbound connection, public relay registration or general tunnel exists.
 No keepalives, reconnection or Tox onion routing in this short trial.
@@ -1431,6 +1434,19 @@ must choose its own destination and avoid overwriting existing files.
 outstanding, retire the session to stop retries. Disconnect, block and
 lock clear partial buffers. An interrupted transfer starts again with a
 new offer. No automatic saving, seek, pause, resume or unsolicited fetch.
+
+The private [one-chunk relay trial](../journal/relay-file.md) requires
+a prearranged transfer. Both endpoints and the relay choose the file
+budget locally. The recipient must have independently approved the exact
+label, size, SHA-256 digest and first transfer number before starting.
+After mutual confirmation the sender offers metadata. A matching offer
+earns an authenticated acceptance. Only then may the sender release up
+to 1,371 bytes. Complete with a cumulative receipt. A mismatch sends
+cancellation and exchanges receipts without sending a chunk. A completed
+exchange can therefore report a refusal. Check the outcome separately.
+Session closure clears reserved buffers. The host retains only verified
+results. Larger transfers and interactive decisions inside the short
+rendezvous window remain open. Public relay calls still support text only.
 
 ### Recorded clips
 

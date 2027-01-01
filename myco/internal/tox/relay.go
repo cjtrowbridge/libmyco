@@ -107,18 +107,35 @@ func (l *link) open(raw []byte) ([]byte, error) {
 	return plain, nil
 }
 
+// Exchange is selected locally by both participants and the relay.
+// Only File permits one extra encrypted packet in each direction.
+type Exchange bool
+
+const (
+	Text Exchange = false
+	File Exchange = true
+)
+
+func (m Exchange) Packets() byte {
+	if m == File {
+		return 5
+	}
+	return 4
+}
+
 // Client carries one route, bound to the expected relay and peer DHT keys.
 type Client struct {
+	mode Exchange
 	link
 	relay, peer, temp            [32]byte
 	stage, route, sent, received byte
 }
 
-func Start(secret, relay, peer [32]byte) (*Client, []byte, error) {
+func (m Exchange) Start(secret, relay, peer [32]byte) (*Client, []byte, error) {
 	if relay == peer || !valid(secret, relay) || !valid(secret, peer) {
 		return nil, nil, ErrRelay
 	}
-	c := &Client{relay: relay, peer: peer}
+	c := &Client{mode: m, relay: relay, peer: peer}
 	rand.Read(c.temp[:])
 	rand.Read(c.send[:])
 	var n [24]byte
@@ -175,7 +192,7 @@ func packet(raw []byte) bool {
 }
 
 func (c *Client) Wrap(raw []byte) ([]byte, error) {
-	if c.stage != 3 || c.sent >= 4 || !packet(raw) {
+	if c.stage != 3 || c.sent >= c.mode.Packets() || !packet(raw) {
 		return nil, ErrRelay
 	}
 	c.sent++
@@ -183,7 +200,7 @@ func (c *Client) Wrap(raw []byte) ([]byte, error) {
 }
 
 func (c *Client) Unwrap(raw []byte) ([]byte, error) {
-	if c.stage != 3 || c.received >= 4 {
+	if c.stage != 3 || c.received >= c.mode.Packets() {
 		return nil, ErrRelay
 	}
 	plain, err := c.open(raw)
@@ -251,9 +268,9 @@ func (l *link) register(conn io.ReadWriter, secret, expected, peer [32]byte) err
 }
 
 // Pair requires two independently authorized streams with deadlines. Only
-// cookie, handshake, confirmation and one acknowledged data packet fit.
+// the locally selected text or one-chunk file budget is available.
 // The caller owns both streams and closes both on return.
-func Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]byte) error {
+func (m Exchange) Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]byte) error {
 	if peers[0] == peers[1] {
 		return ErrRelay
 	}
@@ -271,7 +288,8 @@ func Pair(streams [2]io.ReadWriter, secret [32]byte, peers [2][32]byte) error {
 			return err
 		}
 	}
-	for i, code := range []byte{24, 25, 26, 26, 27, 27, 27, 27} {
+	codes := [10]byte{24, 25, 26, 26, 27, 27, 27, 27, 27, 27}
+	for i, code := range codes[:2*m.Packets()] {
 		from := i % 2
 		frame, err := ReadFrame(streams[from])
 		if err != nil {

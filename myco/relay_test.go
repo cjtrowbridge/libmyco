@@ -86,3 +86,62 @@ func TestMSG002InnerFailure(t *testing.T) {
 		t.Fatal("false receipt")
 	}
 }
+
+func TestMSG004RelayBounds(t *testing.T) {
+	ctx := t.Context()
+	x, y, _, _ := sessionPair(t)
+	defer x.Close()
+	defer y.Close()
+	pin := public([32]byte{4})
+	for _, f := range []relayFile{
+		{label: "../escape"}, {label: "one", data: make([]byte, fileChunk+1)},
+		{label: VoiceName, data: []byte{1}}, {label: "one", declined: true},
+		{expected: FileOffer{Name: "two", Size: fileChunk + 1}},
+	} {
+		for _, h := range []*ToxSession{x, y} {
+			_, err := h.startRelay(ctx, pin, "", &f)
+			if err != ErrTransfer {
+				t.Fatal("invalid file mode")
+			}
+		}
+	}
+	s := session{relay: &routeState{step: 6, file: new(relayFile)}}
+	reject := func() {
+		t.Helper()
+		e, err := s.fileStep(ChatEvent{})
+		if err == nil || e.Done || e.Packet != nil {
+			t.Fatal("unearned receipt")
+		}
+	}
+	reject()
+	s.relay.step = 7
+	reject()
+	s.relay.file.label = "one"
+	reject()
+	s.acked = 1
+	reject()
+	s.relay.step = 8
+	reject()
+	s.relay.file.label = ""
+	reject()
+}
+
+func TestMSG004RelayInterrupted(t *testing.T) {
+	x, y, _, _ := sessionPair(t)
+	confirmPair(t, x, y)
+	c := x.node.chats[x.owner]
+	s := c.sessions[x.peer]
+	other := y.node.chats[y.owner].sessions[y.peer]
+	s.relay = &routeState{client: new(tox.Client), step: 6, file: &relayFile{label: "test", data: []byte{1}}}
+	_, err := s.relayPayload(c, other.encrypt([]byte{1}, 0))
+	requireOK(t, err)
+	if x.node.fileBytes != 1 {
+		t.Fatal("missing sender reserve")
+	}
+	s.relay.step = 7
+	// A cancel without an acknowledgment retires the session during dispatch.
+	_, err = s.relayPayload(c, other.encrypt([]byte{0x51, 1, 0, 2}, 0))
+	if err != ErrSession || x.node.fileBytes != 0 || len(c.sessions) != 0 {
+		t.Fatal("canceled session survived")
+	}
+}

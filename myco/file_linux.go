@@ -73,6 +73,11 @@ func (h *ToxSession) OfferFile(ctx context.Context, label string, data []byte) (
 	if err != nil {
 		return Outbound{}, err
 	}
+	return s.offerFile(label, data)
+}
+
+func (s *session) offerFile(label string, data []byte) (Outbound, error) {
+	h := s.handle
 	if s.file != nil || s.nextFile >= 256 {
 		return Outbound{}, ErrTransfer
 	}
@@ -100,6 +105,11 @@ func (h *ToxSession) AcceptFile(ctx context.Context, offer FileOffer, limit int)
 	if err != nil {
 		return Outbound{}, err
 	}
+	return s.acceptFile(offer, limit)
+}
+
+func (s *session) acceptFile(offer FileOffer, limit int) (Outbound, error) {
+	h := s.handle
 	f := s.file
 	if f == nil || f.sending || f.accepted || f.FileOffer != offer {
 		return Outbound{}, ErrTransfer
@@ -126,6 +136,10 @@ func (h *ToxSession) NextFileChunk(ctx context.Context) (Outbound, bool, error) 
 	if err != nil {
 		return Outbound{}, false, err
 	}
+	return s.nextChunk()
+}
+
+func (s *session) nextChunk() (Outbound, bool, error) {
 	f := s.file
 	if f == nil || !f.sending || !f.accepted || f.finished {
 		return Outbound{}, false, ErrTransfer
@@ -151,6 +165,11 @@ func (h *ToxSession) CancelFile(ctx context.Context) (Outbound, error) {
 	if err != nil {
 		return Outbound{}, err
 	}
+	return s.cancelFile()
+}
+
+func (s *session) cancelFile() (Outbound, error) {
+	h := s.handle
 	f := s.file
 	if f == nil {
 		return Outbound{}, ErrTransfer

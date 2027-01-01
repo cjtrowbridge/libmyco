@@ -1002,6 +1002,15 @@ Use `TestMSG004PrivateFile`, `TestSEC002FileControl` and
 Exercise zero, exact chunk, multiple chunks, quota, forged completion,
 repeated final data and crossing cancellation with a pending chunk.
 
+Run `TestMSG004PublishedRelay`, `TestMSG004RelayBounds`,
+`TestMSG004RelayInterrupted` and `TestNET002RelayCounts` for
+[one-chunk delivery](../journal/relay-file.md). Compare a full chunk with
+the exact authorized offer. Change only the digest and require both sides
+to observe refusal. Block during setup, cancel without a receipt while
+the sender has reserved bytes, and verify cleanup. Reject unsafe labels,
+oversize input, invalid voice data, premature decisions and false receipts.
+Exhaust text and file allowances separately.
+
 The [recording trial](../journal/media-clips.md) checks delayed access
 to synthetic clips, format rejection and independent decoding.
 

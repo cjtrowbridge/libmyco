@@ -9,6 +9,7 @@ import (
 )
 
 type routeState struct {
+	file   *relayFile
 	client *tox.Client
 	step   int
 	text   string
@@ -26,20 +27,27 @@ type RelayEvent struct {
 // The initiator supplies one text, the receiver an empty string. Close
 // the session on interruption. Never use the returned bytes outside Tor.
 func (h *ToxSession) StartRelay(ctx context.Context, relay [32]byte, text string) ([]byte, error) {
+	return h.startRelay(ctx, relay, text, nil)
+}
+
+func (h *ToxSession) startRelay(ctx context.Context, relay [32]byte, text string, file *relayFile) ([]byte, error) {
 	h.node.mu.Lock()
 	defer h.node.mu.Unlock()
 	c, s, err := h.active(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if s.relay != nil || s.stage != 0 && s.stage != 24 || (s.stage == 0) != (text != "") || len(text) > MaxText || text != "" && !validMessage([]byte(text)) || relay == h.owner || relay == h.peer {
+	if file != nil && (text != "" || !file.valid(s.stage == 0)) {
+		return nil, ErrTransfer
+	}
+	if s.relay != nil || s.stage != 0 && s.stage != 24 || file == nil && (s.stage == 0) != (text != "") || len(text) > MaxText || text != "" && !validMessage([]byte(text)) || relay == h.owner || relay == h.peer {
 		return nil, ErrSession
 	}
-	client, first, err := tox.Start(c.dht, relay, s.remoteDHT)
+	client, first, err := tox.Exchange(file != nil).Start(c.dht, relay, s.remoteDHT)
 	if err != nil {
 		return nil, ErrSession
 	}
-	s.relay = &routeState{client: client, text: text}
+	s.relay = &routeState{client: client, text: text, file: file}
 	return first, nil
 }
 
@@ -70,7 +78,7 @@ func (s *session) advance(c *chat, raw []byte) (RelayEvent, error) {
 	r.step++
 	if r.step <= 3 {
 		out, err := r.client.Advance(c.dht, raw)
-		if err != nil || r.step != 3 || r.text == "" {
+		if err != nil || r.step != 3 || !r.sending() {
 			return RelayEvent{Packet: out}, err
 		}
 		raw = nil
@@ -106,6 +114,12 @@ func (s *session) relayPayload(c *chat, raw []byte) (RelayEvent, error) {
 	e, err := s.receivePacket(raw)
 	if err != nil {
 		return RelayEvent{}, err
+	}
+	if s.relay != r {
+		return RelayEvent{}, ErrSession
+	}
+	if r.file != nil {
+		return s.fileStep(e)
 	}
 	if r.step == 6 {
 		if !s.confirmed || e.Reply != nil {

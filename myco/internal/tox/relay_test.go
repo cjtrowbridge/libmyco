@@ -46,7 +46,7 @@ func TestINT002RelayVector(t *testing.T) {
 func TestNET002RelayDenial(t *testing.T) {
 	a, b := series(2), series(48)
 	for _, peer := range [][32]byte{{}, public(a), public(b), {31: 128}} {
-		_, _, err := Start(a, public(b), peer)
+		_, _, err := Text.Start(a, public(b), peer)
 		if err != ErrRelay {
 			t.Fatal("key acceptance")
 		}
@@ -107,14 +107,14 @@ func TestNET002RelayDenial(t *testing.T) {
 		t.Fatal("bad ciphertext")
 	}
 	var streams [2]io.ReadWriter
-	if Pair(streams, a, [2][32]byte{}) != ErrRelay {
+	if Text.Pair(streams, a, [2][32]byte{}) != ErrRelay {
 		t.Fatal("same peer")
 	}
 }
 
 func participant(conn net.Conn, i int, secret, relay, peer [32]byte, mode string) error {
 	defer conn.Close()
-	c, raw, err := Start(secret, relay, peer)
+	c, raw, err := Text.Start(secret, relay, peer)
 	if err != nil {
 		return err
 	}
@@ -229,7 +229,7 @@ func TestDSC003Pair(t *testing.T) {
 		if mode == "wrong" {
 			pins[0] = public(series(5))
 		}
-		err := Pair(streams, relay, pins)
+		err := Text.Pair(streams, relay, pins)
 		for _, s := range streams {
 			s.(net.Conn).Close()
 		}
@@ -240,6 +240,36 @@ func TestDSC003Pair(t *testing.T) {
 			}
 		} else if err != ErrRelay {
 			t.Fatal(mode, err)
+		}
+	}
+}
+
+func TestNET002RelayCounts(t *testing.T) {
+	for _, mode := range []Exchange{Text, File} {
+		c := Client{stage: 3, mode: mode, route: 16}
+		raw := make([]byte, 28)
+		raw[0] = 27
+		count := 4
+		if mode == File {
+			count = 5
+		}
+		for range count {
+			packet, err := c.Wrap(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = c.Unwrap(packet)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err := c.Wrap(raw)
+		if err != ErrRelay {
+			t.Fatal("excess frame")
+		}
+		_, err = c.Unwrap(nil)
+		if err != ErrRelay {
+			t.Fatal("excess receive")
 		}
 	}
 }

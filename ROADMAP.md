@@ -40,7 +40,7 @@ a study can establish a limit without delivering a feature.
 | M09b | `[?]` Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | [Encrypted packet trial](journal/tox-messages.md) · [Onion trial](journal/onion-chat.md) · [Published relay](journal/published-relay.md) · live transport pending |
 | M09c | `[?]` Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | [Relay replacement](journal/tox-withdrawal.md) · [Scheduled withdrawal](journal/scheduled-withdrawal.md) · cold discovery open |
 | M10a | `[?]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | [Transient indicators](journal/tox-messages.md) · isolated |
-| M10b | `[?]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | [Private file trial](journal/private-file.md) · isolated |
+| M10b | `[?]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | [Private file trial](journal/private-file.md) · [One-chunk relay](journal/relay-file.md) · isolated |
 | M11a | `[?]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Partial · [Clip trials](journal/media-clips.md) |
 | M11b | `[?]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Partial · [Clip trials](journal/media-clips.md) |
 | M12a | `[?]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional · [Fixed roster trial](journal/private-group.md) |

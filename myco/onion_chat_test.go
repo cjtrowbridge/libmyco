@@ -5,6 +5,7 @@ package myco
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"net"
@@ -15,6 +16,7 @@ import (
 
 	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
+	"github.com/cjtrowbridge/libmyco/myco/internal/tox"
 )
 
 func TestMSG002PublishedRelay(t *testing.T) {
@@ -60,6 +62,8 @@ func newTrialRelay(t *testing.T, ctx context.Context, lab *torlab.Lab) trialRela
 func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab, mode string, x, y *ToxSession, a, b string, left, right map[[32]byte][]byte) {
 	t.Helper()
 	host, relay := r.node, r.pin
+	fileMode := strings.HasPrefix(mode, "file-")
+	success := mode == "text" || mode == "file-accept" || mode == "file-decline"
 	local := bytes.Clone(r.local)
 	first, err := x.node.ToxDHTKey(ctx, a)
 	requireOK(t, err)
@@ -76,8 +80,8 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 		return local, nil
 	}
 	run := func(open torlink.GuardStream) error {
-		err := host.runRelay(ctx, unlock, r.docs, open, r.secret, peers)
-		if mode != "text" {
+		err := host.runRelay(ctx, unlock, r.docs, open, r.secret, peers, tox.Exchange(fileMode))
+		if !success {
 			if err == nil {
 				return ErrSession
 			}
@@ -91,13 +95,23 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 		}
 		prefix := fmt.Sprintf("%x", randomKey())
 		text := prefix + strings.Repeat("z", MaxText-len(prefix))
+		var send, receive *relayFile
+		if fileMode {
+			text = ""
+			send = &relayFile{label: "test.bin", data: bytes.Repeat([]byte{17}, fileChunk)}
+			offer := FileOffer{Name: send.label, Size: fileChunk, Digest: sha256.Sum256(send.data)}
+			if mode == "file-decline" {
+				offer.Digest[0] ^= 1
+			}
+			receive = &relayFile{expected: offer}
+		}
 		type outcome struct {
 			event RelayEvent
 			err   error
 		}
 		done := make(chan outcome, 1)
 		go func() {
-			e, err := x.relayText(ctx, relay, text, new(torlink.Contact), left, open)
+			e, err := x.relayExchange(ctx, relay, text, send, new(torlink.Contact), left, open)
 			done <- outcome{e, err}
 		}()
 		select {
@@ -110,14 +124,26 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 		calls := 0
 		guard := func(ctx context.Context, index int) (net.Conn, error) {
 			calls++
-			if mode == "blocked" && calls == 3 {
+			if (mode == "blocked" || mode == "file-block") && calls == 3 {
 				requireOK(t, y.node.SetContact(ctx, b, a, Blocked))
 			}
 			return open(ctx, index)
 		}
-		got, err := y.relayText(ctx, relay, "", new(torlink.Contact), right, guard)
+		got, err := y.relayExchange(ctx, relay, "", receive, new(torlink.Contact), right, guard)
 		sent := <-done
-		if mode == "text" {
+		if fileMode {
+			if x.node.fileBytes != 0 || y.node.fileBytes != 0 {
+				t.Fatal("unreleased file buffers")
+			}
+			if mode == "file-accept" {
+				if receive.received == nil || receive.received.FileOffer != receive.expected || !bytes.Equal(receive.received.Data, send.data) || send.declined || receive.declined {
+					t.Fatal("file mismatch")
+				}
+			} else if receive.received != nil || mode == "file-decline" && (!send.declined || !receive.declined) {
+				t.Fatal("file released without authorization")
+			}
+		}
+		if success {
 			requireOK(t, sent.err)
 			requireOK(t, err)
 			if !got.Done || !sent.event.Done || got.Text != text || sent.event.Text != "" || got.Packet != nil || sent.event.Packet != nil {
@@ -151,11 +177,11 @@ func TestNET002RelayApproval(t *testing.T) {
 	unlock := func(context.Context) ([]byte, error) {
 		return randomKey(), nil
 	}
-	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair) != ErrDirectory {
+	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, false) != ErrDirectory {
 		t.Fatal("uninitialized directory")
 	}
 	pair[1] = pair[0]
-	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair) != ErrSession {
+	if x.node.runRelay(ctx, unlock, nil, refuse, secret, pair, false) != ErrSession {
 		t.Fatal("duplicate peer")
 	}
 	_, err := x.relayText(ctx, relay, "hello", nil, nil, refuse)
@@ -170,5 +196,13 @@ func TestNET002RelayApproval(t *testing.T) {
 	_, err = y.relayText(ctx, relay, "", nil, nil, refuse)
 	if err != ErrIntroduction || calls != 0 {
 		t.Fatal("invalid route")
+	}
+}
+
+func TestMSG004PublishedRelay(t *testing.T) {
+	for _, mode := range []string{"file-accept", "file-decline", "file-block"} {
+		t.Run(mode, func(t *testing.T) {
+			publishedRelay(t, mode)
+		})
 	}
 }

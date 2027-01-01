@@ -97,7 +97,7 @@ func deliverChat(t *testing.T, ctx context.Context, sessions [2]*myco.ToxSession
 	}
 	done := make(chan error, 1)
 	go func() {
-		err := channel.RelayPair(ctx, hosts[0], hosts[1], [32]byte(secret.Bytes()), peers)
+		err := channel.RelayPair(ctx, hosts[0], hosts[1], [32]byte(secret.Bytes()), peers, tox.Text)
 		hosts[0].Close()
 		hosts[1].Close()
 		done <- err
@@ -256,7 +256,7 @@ func TestNET001RemoteChat(t *testing.T) {
 			t.Fatal("missing BEGIN")
 		}
 	}
-	err := tox.Pair(pair, [32]byte(secret.Bytes()), peers)
+	err := tox.Text.Pair(pair, [32]byte(secret.Bytes()), peers)
 	if err != nil {
 		t.Fatal(err)
 	}

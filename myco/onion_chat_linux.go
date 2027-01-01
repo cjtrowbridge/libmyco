@@ -13,7 +13,7 @@ import (
 
 // runRelay is one locally scheduled operation. All openings precede
 // client introductions and use only the primary guard of the signed epoch.
-func (n *Node) runRelay(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream, secret [32]byte, peers [2][32]byte) error {
+func (n *Node) runRelay(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream, secret [32]byte, peers [2][32]byte, mode tox.Exchange) error {
 	defer clear(secret[:])
 	if unlock == nil || open == nil || !tox.AllowedPair(secret, peers) {
 		return ErrSession
@@ -32,12 +32,16 @@ func (n *Node) runRelay(ctx context.Context, unlock serviceKey, docs map[[32]byt
 	if err != nil {
 		return err
 	}
-	return batch.ServePair(ctx, docs, open, secret, peers)
+	return batch.ServePair(ctx, docs, open, secret, peers, mode)
 }
 
 // relayText consumes the session on every outcome. The caller supplies
 // an independently authorized relay and current peer DHT key at session setup.
 func (h *ToxSession) relayText(ctx context.Context, relay Introduction, text string, contact *torlink.Contact, docs map[[32]byte][]byte, open torlink.GuardStream) (RelayEvent, error) {
+	return h.relayExchange(ctx, relay, text, nil, contact, docs, open)
+}
+
+func (h *ToxSession) relayExchange(ctx context.Context, relay Introduction, text string, file *relayFile, contact *torlink.Contact, docs map[[32]byte][]byte, open torlink.GuardStream) (RelayEvent, error) {
 	defer h.Close()
 	if relay.Protocol != "tox" || relay.Port != 33445 || !relay.valid(time.Now().Unix()) {
 		return RelayEvent{}, ErrIntroduction
@@ -47,7 +51,7 @@ func (h *ToxSession) relayText(ctx context.Context, relay Introduction, text str
 	onion, _ := onionKey(relay.Onion)
 	ctx, cancel := context.WithDeadline(ctx, time.Unix(relay.Expires, 0))
 	defer cancel()
-	hello, err := h.StartRelay(ctx, key, text)
+	hello, err := h.startRelay(ctx, key, text, file)
 	if err != nil {
 		return RelayEvent{}, err
 	}
@@ -68,7 +72,7 @@ func (h *ToxSession) relayText(ctx context.Context, relay Introduction, text str
 		return RelayEvent{}, err
 	}
 	var event RelayEvent
-	err = c.SendRelay(ctx, sub, key, hello, func(raw []byte) ([]byte, error) {
+	err = c.SendRelay(ctx, sub, key, hello, tox.Exchange(file != nil), func(raw []byte) ([]byte, error) {
 		step, err := h.RelayStep(ctx, raw)
 		if err != nil {
 			return nil, err

@@ -157,7 +157,7 @@ func TestNET003RelayShutdown(t *testing.T) {
 			}
 			pair := [2][32]byte{public([32]byte(randomKey())), public([32]byte(randomKey()))}
 			start := time.Now()
-			err := host.runRelay(t.Context(), unlock, lab.Docs, open, [32]byte(randomKey()), pair)
+			err := host.runRelay(t.Context(), unlock, lab.Docs, open, [32]byte(randomKey()), pair, false)
 			if err == nil || host.serviceCancel != nil || [32]byte(local) != [32]byte{} {
 				t.Fatal("failed cleanup", err)
 			}

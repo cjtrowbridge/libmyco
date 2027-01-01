@@ -30,13 +30,13 @@ func (c *Circuit) chatStream(ctx context.Context, work func(io.ReadWriter) error
 }
 
 // RelayPair binds two inbound circuits to a reciprocal pair of DHT keys.
-func RelayPair(ctx context.Context, a, b *Circuit, secret [32]byte, peers [2][32]byte) error {
+func RelayPair(ctx context.Context, a, b *Circuit, secret [32]byte, peers [2][32]byte, mode tox.Exchange) error {
 	if a == nil || b == nil || a == b {
 		return ErrLink
 	}
 	return a.chatStream(ctx, func(first io.ReadWriter) error {
 		return b.chatStream(ctx, func(second io.ReadWriter) error {
-			return tox.Pair([2]io.ReadWriter{first, second}, secret, peers)
+			return mode.Pair([2]io.ReadWriter{first, second}, secret, peers)
 		})
 	})
 }
@@ -44,15 +44,19 @@ func RelayPair(ctx context.Context, a, b *Circuit, secret [32]byte, peers [2][32
 // RelayText exchanges one handshake and six encrypted replies. The step
 // function authenticates each packet and releases only Tox relay frames.
 func (r *Route) RelayText(ctx context.Context, c *Circuit, relay [32]byte, hello []byte, step func([]byte) ([]byte, error)) error {
+	return r.relay(ctx, c, relay, hello, tox.Text, step)
+}
+
+func (r *Route) relay(ctx context.Context, c *Circuit, relay [32]byte, hello []byte, mode tox.Exchange, step func([]byte) ([]byte, error)) error {
 	if len(hello) != 128 || step == nil {
 		return ErrLink
 	}
 	return r.client(ctx, c, chatPort, relay, func(stream *shortStream) error {
-		return relayFrames(stream, hello, step)
+		return relayFrames(stream, hello, mode, step)
 	})
 }
 
-func relayFrames(stream io.ReadWriter, hello []byte, step func([]byte) ([]byte, error)) error {
+func relayFrames(stream io.ReadWriter, hello []byte, mode tox.Exchange, step func([]byte) ([]byte, error)) error {
 	_, err := stream.Write(hello)
 	if err != nil {
 		return ErrLink
@@ -63,7 +67,7 @@ func relayFrames(stream io.ReadWriter, hello []byte, step func([]byte) ([]byte, 
 		return ErrLink
 	}
 	frame := reply[:]
-	for i := range 7 {
+	for i := range 3 + mode.Packets() {
 		if i != 0 {
 			frame, err = tox.ReadFrame(stream)
 			if err != nil {
