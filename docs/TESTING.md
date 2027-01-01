@@ -773,6 +773,15 @@ with independently discovered onion sources when available.
 
 ## Objects and feeds
 
+Run `TestSTO002PublishedBlock`, `TestNET002BlockApproval` and
+`TestNET002BlockPort` for [scheduled transfer](../journal/published-block.md).
+Start both nodes from separate protected identities and directory caches.
+Use the posted descriptor and a locally selected feed CID. Check the bytes
+after import. Withdraw after posting and substitute each device separately.
+Each denial must leave the block absent. Reject the disabled port, a nonempty
+address, a different stream ID and any missing service pin. Wrong credentials,
+expired routes and invalid targets must not open a guard connection.
+
 Run `TestSTO002Frames`, `TestSEC002BlockGrants`, `TestSTO002IsolatedBlock`
 and `TestNET002BlockBoundary`. Exercise [mutual TLS inside the onion stream](../journal/authenticated-block.md)
 with synthetic device credentials. Verify a wrong device cannot reach

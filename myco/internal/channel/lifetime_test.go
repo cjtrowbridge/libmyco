@@ -74,7 +74,7 @@ func idleService(t *testing.T, f *publishFixture, retire bool) {
 		return nil, false
 	}
 	go func() {
-		done <- f.owner.serveSlots(ctx, p, f.docs, open, lookup, tick)
+		done <- f.owner.serveSlots(ctx, p, f.docs, open, Resources{Document: lookup}, tick)
 	}()
 	for i := range 3 {
 		select {

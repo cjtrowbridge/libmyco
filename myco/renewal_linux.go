@@ -35,6 +35,10 @@ func (n *Node) endService() {
 }
 
 func (n *Node) runService(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream) error {
+	return n.runPublication(ctx, unlock, docs, open, torlink.Resources{Document: n.lookupDocument})
+}
+
+func (n *Node) runPublication(ctx context.Context, unlock serviceKey, docs map[[32]byte][]byte, open torlink.GuardStream, local torlink.Resources) error {
 	if unlock == nil || open == nil || len(docs) == 0 {
 		return ErrDirectory
 	}
@@ -57,7 +61,7 @@ func (n *Node) runService(ctx context.Context, unlock serviceKey, docs map[[32]b
 		next, dispatchErr := batch.Dispatch(ctx, docs, open)
 		// A directory can store a descriptor even if its reply was lost.
 		// ServeDocuments refuses batches without any attempt.
-		err = n.serveDocuments(ctx, batch, docs, open)
+		err = n.transport.ServeDocuments(ctx, batch, docs, open, local)
 		batch.Close()
 		if ctx.Err() != nil {
 			return ctx.Err()

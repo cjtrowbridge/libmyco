@@ -33,7 +33,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `match_test.go`: Reject forged or replayed introductions before any guard extension.
 - `meeting.go`: Exchange introductions and install the authenticated end-to-end virtual layer.
 - `meeting_test.go`: Join four in-memory circuits and compare virtual keys in both directions.
-- `reader.go`: Serve one short XML response on the fixed local service port with no forwarding.
+- `reader.go`: Dispatch approved virtual ports and serve one short XML response without forwarding.
 - `reader_test.go`: Compare actual public feeds through isolated circuits and reject proxy requests.
 - `write_test.go`: Interrupt specific encrypted writes on isolated joined and directory circuits.
 - `period.go`: Derive blinded descriptor periods and sign only type 8 certificates.

@@ -63,18 +63,18 @@ func TestNET003DocumentWorker(t *testing.T) {
 		t.Error("unauthenticated lookup")
 		return nil, false
 	}
-	if f.owner.ServeDocuments(ctx, p, f.docs, nil, lookup) != ErrLink || f.owner.Join(ctx, p, 0, first, f.docs) != ErrLink {
+	if f.owner.ServeDocuments(ctx, p, f.docs, nil, Resources{Document: lookup}) != ErrLink || f.owner.Join(ctx, p, 0, first, f.docs) != ErrLink {
 		t.Fatal("unpublished service or reused introduction")
 	}
 	p.cursor = 1
 	foreign := new(Owner)
-	if foreign.ServeDocuments(ctx, p, f.docs, nil, lookup) != ErrLink || f.owner.Join(ctx, p, -1, first, f.docs) != ErrLink {
+	if foreign.ServeDocuments(ctx, p, f.docs, nil, Resources{Document: lookup}) != ErrLink || f.owner.Join(ctx, p, -1, first, f.docs) != ErrLink {
 		t.Fatal("foreign owner or invalid period")
 	}
 	failed := func(context.Context, int) (net.Conn, error) {
 		return nil, ErrLink
 	}
-	if f.owner.ServeDocuments(ctx, p, f.docs, failed, lookup) != ErrLink {
+	if f.owner.ServeDocuments(ctx, p, f.docs, failed, Resources{Document: lookup}) != ErrLink {
 		t.Fatal("missing guard")
 	}
 	opened := make(chan int, 4)
@@ -89,7 +89,7 @@ func TestNET003DocumentWorker(t *testing.T) {
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- f.owner.serveSlots(trial, p, f.docs, open, lookup, tick)
+		done <- f.owner.serveSlots(trial, p, f.docs, open, Resources{Document: lookup}, tick)
 	}()
 	for range 2 {
 		select {

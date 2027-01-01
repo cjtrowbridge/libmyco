@@ -47,14 +47,18 @@ func xmlHeader(size int, style bool) string {
 // ServeFeed consumes the service circuit. Stay below the first stream-level
 // flow-control threshold. Require a dedicated onion stream on virtual port 80.
 func (c *Circuit) ServeFeed(ctx context.Context, lookup Lookup) error {
+	return c.serve(ctx, Resources{Document: lookup})
+}
+
+func (c *Circuit) serve(ctx context.Context, local Resources) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.role != 36 || len(c.layers) != 4 || lookup == nil {
+	if c.role != 36 || len(c.layers) != 4 || local.Document == nil && local.Block == nil {
 		return ErrLink
 	}
 	c.role = 0
 	return c.once(ctx, func() error {
-		return c.serve(ctx, lookup)
+		return c.acceptRequest(ctx, local)
 	})
 }
 
@@ -79,15 +83,20 @@ func (c *Circuit) once(ctx context.Context, work func() error) error {
 	return err
 }
 
-func (c *Circuit) serve(ctx context.Context, lookup Lookup) error {
+func (c *Circuit) acceptRequest(ctx context.Context, local Resources) error {
 	conn := c.link.conn
 	cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
-	if err != nil || cmd != 1 || id == 0 || string(data) != ":80\x00" {
+	httpPort := string(data) == ":80\x00" && local.Document != nil
+	native := string(data) == blockPort && id == 1 && local.Block != nil
+	if err != nil || cmd != 1 || id == 0 || !httpPort && !native {
 		return ErrLink
 	}
 	err = sendRelay(conn, c.id, c.layers, id, 4, nil)
 	if err != nil {
 		return ErrLink
+	}
+	if native {
+		return c.serveIPFS(ctx, local)
 	}
 	var request []byte
 	for range 20 {
@@ -99,7 +108,7 @@ func (c *Circuit) serve(ctx context.Context, lookup Lookup) error {
 		if !bytes.Contains(request, []byte("\r\n\r\n")) {
 			continue
 		}
-		result := response(ctx, request, lookup)
+		result := response(ctx, request, local.Document)
 		err = c.writeData(id, result)
 		if err != nil {
 			return err

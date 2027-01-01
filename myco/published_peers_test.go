@@ -47,6 +47,10 @@ func replyDescriptor(period torlink.Period, doc []byte) func(*torlab.Terminal) e
 }
 
 func TestDSC003PublishedPeers(t *testing.T) {
+	publishedPair(t, "peers")
+}
+
+func publishedPair(t *testing.T, mode string) {
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 	lab := torlab.New(t)
@@ -184,11 +188,23 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		offers <- raw
 		return p.Send(40, []byte{0, 0, 0})
 	}
+	unlock := func(context.Context) ([]byte, error) {
+		return local, nil
+	}
+	var blocks blockTrial
+	if mode != "peers" {
+		blocks = prepareBlocks(t, host, reader, address)
+		if mode == "wrong-reader" {
+			blocks.readerID = AccountID{7}.Name()
+		}
+	}
 	done := make(chan error, 1)
 	go func() {
-		done <- host.runService(ctx, func(context.Context) ([]byte, error) {
-			return local, nil
-		}, hostDocs, publish)
+		if mode == "peers" {
+			done <- host.runService(ctx, unlock, hostDocs, publish)
+			return
+		}
+		done <- host.runBlocks(ctx, unlock, hostDocs, publish, blocks.hostKey, blocks.readerID, blocks.feed.Name)
 	}()
 	select {
 	case <-ready:
@@ -235,23 +251,28 @@ func TestDSC003PublishedPeers(t *testing.T) {
 			return nil, torlink.ErrLink
 		}
 	}
-	var contact torlink.Contact
-	got, err := reader.discoverPeers(ctx, address, &contact, docs, open)
-	requireOK(t, err)
+	if mode != "peers" {
+		blocks.check(t, ctx, mode, host, reader, docs, open)
+	} else {
+		var contact torlink.Contact
+		got, err := reader.discoverPeers(ctx, address, &contact, docs, open)
+		requireOK(t, err)
+
+		_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, docs, open)
+		if err != torlink.ErrLink {
+			t.Fatal("switched contact")
+		}
+		if !slices.Equal(got, want) {
+			t.Fatal("peer feed changed")
+		}
+		doc, err := reader.PublicDocument(ctx, "GET", "/peers")
+		requireOK(t, err)
+		if !bytes.Equal(doc.Body, peerRSS(nil, 0)) {
+			t.Fatal("hints automatically republished")
+		}
+	}
 	if calls != 3 {
 		t.Fatal("unexpected client budget")
-	}
-	_, err = reader.discoverPeers(ctx, onionAddress([32]byte{9}), &contact, docs, open)
-	if err != torlink.ErrLink {
-		t.Fatal("switched contact")
-	}
-	if !slices.Equal(got, want) {
-		t.Fatal("peer feed changed")
-	}
-	doc, err := reader.PublicDocument(ctx, "GET", "/peers")
-	requireOK(t, err)
-	if !bytes.Equal(doc.Body, peerRSS(nil, 0)) {
-		t.Fatal("hints automatically republished")
 	}
 	requireOK(t, host.SetSuspended(ctx, true))
 	select {

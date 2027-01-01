@@ -12,6 +12,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `storage_test.go`: Force filesystem errors and cancellation during account operations.
 - `onion_linux.go`: Create and authenticate a separate offline v3 onion identity.
 - `service_linux.go`: Register service introductions, prepare publication and read isolated peer RSS.
+- `onion_block_linux.go`: Bind installed IPFS device credentials and block grants to scheduled service and client operations.
+- `onion_block_test.go`: Exercise published blocks, device substitution, authorization and outages.
 - `renewal_linux.go`: Schedule document generations while the signed directory remains current.
 - `renewal_test.go`: Exercise credential ownership and interrupted worker startup.
 - `renewal_clock_test.go`: Run through the real renewal deadline with Go virtual time.

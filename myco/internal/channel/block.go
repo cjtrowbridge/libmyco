@@ -45,24 +45,24 @@ type BlockPeer struct {
 	Expected [32]byte
 }
 
-func (c *Circuit) ipfsService(ctx context.Context, peer BlockPeer, protocol string, work func(io.ReadWriter) error) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if len(c.layers) != 4 || c.role != 36 {
-		return ErrLink
+// Resources are supplied only by the local owner. A missing handler
+// disables the corresponding virtual port. Both native protocols use
+// the same port and must be selected independently of the wire request.
+type Resources struct {
+	Document Lookup
+	Peer     BlockPeer
+	Block    func(context.Context, []byte) ([]byte, error)
+	query    bool
+}
+
+// FetchBlock binds one approved device to its authenticated onion meeting.
+// The route cannot be changed to public TCP.
+func (c *Circuit) FetchBlock(ctx context.Context, onion [32]byte, peer BlockPeer, request []byte) ([]byte, error) {
+	r, err := plan(LocalPeer{Key: peer.Expected, Onion: onion, Pinned: true}, blockPort)
+	if err != nil {
+		return nil, err
 	}
-	c.role = 0
-	return c.once(ctx, func() error {
-		stream := &shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
-		if c.openPort(true, blockPort) != nil {
-			return ErrLink
-		}
-		conn, err := ipfs.Negotiate(ctx, stream, peer.Host, peer.Expected, true, protocol)
-		if err != nil {
-			return ErrLink
-		}
-		return work(conn)
-	})
+	return r.RequestBlock(ctx, c, peer, request)
 }
 
 func (r *Route) RequestBlock(ctx context.Context, c *Circuit, peer BlockPeer, request []byte) ([]byte, error) {
@@ -105,36 +105,40 @@ func (r *Route) request(ctx context.Context, c *Circuit, peer BlockPeer, protoco
 }
 
 func (c *Circuit) ServeBlock(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
-	return c.serveIPFS(ctx, peer, ipfs.Bitswap, lookup)
+	return c.serve(ctx, Resources{Peer: peer, Block: lookup})
 }
 
 func (c *Circuit) ServeQuery(ctx context.Context, peer BlockPeer, lookup func(context.Context, []byte) ([]byte, error)) error {
-	return c.serveIPFS(ctx, peer, ipfs.Kademlia, lookup)
+	return c.serve(ctx, Resources{Peer: peer, Block: lookup, query: true})
 }
 
-func (c *Circuit) serveIPFS(ctx context.Context, peer BlockPeer, protocol string, lookup func(context.Context, []byte) ([]byte, error)) error {
-	if lookup == nil {
+func (c *Circuit) serveIPFS(ctx context.Context, local Resources) error {
+	protocol := ipfs.Bitswap
+	if local.query {
+		protocol = ipfs.Kademlia
+	}
+	stream := &shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
+	conn, err := ipfs.Negotiate(ctx, stream, local.Peer.Host, local.Peer.Expected, true, protocol)
+	if err != nil {
 		return ErrLink
 	}
-	return c.ipfsService(ctx, peer, protocol, func(conn io.ReadWriter) error {
-		var request [49]byte
-		_, err := io.ReadFull(conn, request[:1])
-		size := int(request[0]) + 1
-		if err != nil || size > len(request) {
-			return ErrLink
-		}
-		_, err = io.ReadFull(conn, request[1:size])
-		if err != nil || !query(protocol, request[:size]) {
-			return ErrLink
-		}
-		reply, err := lookup(ctx, request[:size])
-		if err != nil || len(reply) == 0 || len(reply) > maxReply {
-			return ErrLink
-		}
-		_, err = conn.Write(reply)
-		if err != nil {
-			return ErrLink
-		}
-		return nil
-	})
+	var request [49]byte
+	_, err = io.ReadFull(conn, request[:1])
+	size := int(request[0]) + 1
+	if err != nil || size > len(request) {
+		return ErrLink
+	}
+	_, err = io.ReadFull(conn, request[1:size])
+	if err != nil || !query(protocol, request[:size]) {
+		return ErrLink
+	}
+	reply, err := local.Block(ctx, request[:size])
+	if err != nil || len(reply) == 0 || len(reply) > maxReply {
+		return ErrLink
+	}
+	_, err = conn.Write(reply)
+	if err != nil {
+		return ErrLink
+	}
+	return nil
 }

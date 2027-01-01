@@ -1011,6 +1011,23 @@ additional streams. Application selection must match Bitswap 1.2.0 or
 Kademlia 1.0.0 as chosen locally. No automatic downgrade. This profile
 does not implement arbitrary multiplexing, ping or a sustained session.
 
+The [scheduled block exchange](../journal/published-block.md) adds an
+explicitly authorized IPFS service on a separate virtual port. Sharing
+this onion links the IPFS device to the document service. Document-only
+operation refuses that port. For this experiment bind one approved
+reader device and one publication to a worker. Unlock the host device
+locally before startup, keep its signing key available for mutual TLS
+while the worker runs and clear it after both slots settle. The disposable
+onion unlock buffer remains separate. Check the live grant through
+`BlockReply` after authentication, including on a previously approved path.
+
+The initiating node requires a locally approved, unexpired IPFS onion,
+device identity, virtual port 4001 and expected CID. Limit the operation
+to the introduction lifetime. The client authenticates the onion and
+device separately. An error ends this attempt without public fallback.
+Verify the response against the original CID before storing anything.
+Receiving a hint cannot start a connection or authorize sharing.
+
 The isolated block trial uses a dedicated joined onion circuit on
 virtual port 4001 or the separately authorized compatibility path.
 Require negotiation before grant lookup. Limit the entire session

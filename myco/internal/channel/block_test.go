@@ -93,9 +93,43 @@ func TestRES001StreamBounds(t *testing.T) {
 
 // The isolated onion fixtures already pin their period subcredential.
 func (c *Circuit) RequestBlock(ctx context.Context, peer BlockPeer, request []byte) ([]byte, error) {
-	route, err := plan(LocalPeer{Key: peer.Expected, Onion: c.onion, Pinned: true}, blockPort)
-	if err != nil {
-		return nil, err
+	return c.FetchBlock(ctx, c.onion, peer, request)
+}
+
+func TestNET002BlockPort(t *testing.T) {
+	ctx := t.Context()
+	peer, other := devices(t)
+	var empty Circuit
+	_, err := empty.FetchBlock(ctx, [32]byte{}, peer, make([]byte, 45))
+	if err != ErrLink {
+		t.Fatal("missing service pin")
 	}
-	return route.RequestBlock(ctx, c, peer, request)
+	for _, mode := range []string{"disabled", "destination", "stream"} {
+		client, host := meetingPair(t, "reject")
+		local := Resources{Document: func(context.Context, string) ([]byte, bool) {
+			t.Error("block reached document service")
+			return nil, false
+		}}
+		port, id := blockPort, uint16(1)
+		if mode != "disabled" {
+			local.Peer = other
+			local.Block = func(context.Context, []byte) ([]byte, error) {
+				t.Error("unauthorized block lookup")
+				return nil, ErrLink
+			}
+			if mode == "destination" {
+				port = "127.0.0.1" + blockPort
+			} else {
+				id = 2
+			}
+		}
+		done := make(chan error, 1)
+		go func() {
+			done <- host.serve(ctx, local)
+		}()
+		err := sendRelay(client.link.conn, client.id, client.layers, id, 1, []byte(port))
+		if err != nil || <-done != ErrLink {
+			t.Fatal(mode, err)
+		}
+	}
 }
