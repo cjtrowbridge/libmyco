@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-20-23 | plans/past/2026-12-31-19-16-55_service-rollover.md | Restart isolated XML hosting after verified directory changes | M03a M03b M04c NET-001 NET-003 DSC-003 RES-002. Keep a single local document worker reservation across signed directory changes. Require fresh local guard bindings and cache before signing. Revoke on suspension and shutdown.
 2026-12-31-19-16-36 | plans/past/2026-12-31-19-13-51_guard-process.md | Verify isolated guard sessions across processes | M03a M03b NET-001 NET-003 TST-002. Put synthetic link and circuit responders behind inherited anonymous pipes. Exercise authenticated reservation and fail closed under interruption.
 2026-12-31-19-13-16 | plans/past/2026-12-31-19-09-31_publication-notice.md | Notify headless consumers of verified publication changes | M07a M13 API-001 API-002 REP-001 TST-002 RES-002. Broadcast one lazy edge on durable publication changes, with no payload queue or extra goroutine. Recheck through public reads after slow consumption.
 2026-12-31-19-09-17 | plans/past/2026-12-31-19-05-54_published-relay.md | Pair two pinned Tox clients through one published onion relay | M03b M04c M09b M09c NET-002 NET-003 MSG-002 INT-004. Publish a dedicated one-shot relay with two locally prepared paths before accepting introductions. Bind both sides to ordered routing keys, a verified relay identity and contact grants.

@@ -93,6 +93,8 @@ func SnapshotFixture(t *testing.T, hops []directory.Hop, check func(*testing.T, 
 	refresh := signDoc(strings.Replace(doc, "valid-after "+stamp(-time.Minute), "valid-after "+stamp(-30*time.Second), 1))
 	if len(hops) == 12 {
 		previous := strings.Replace(doc, "valid-after "+now.Truncate(time.Hour).Format("2006-01-02 15:04:05"), "valid-after "+now.Truncate(time.Hour).Add(-time.Hour).Format("2006-01-02 15:04:05"), 1)
+		hour := now.Truncate(time.Hour)
+		previous = strings.Replace(previous, "fresh-until "+hour.Add(time.Hour).Format("2006-01-02 15:04:05"), "fresh-until "+hour.Format("2006-01-02 15:04:05"), 1)
 		previous = strings.Replace(previous, "r Test0 ", strings.Repeat("x-test "+strings.Repeat("a", 1000)+"\n", 32)+"r Test0 ", 1)
 		refresh = signDoc(previous)
 	}

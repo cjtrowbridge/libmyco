@@ -554,10 +554,21 @@ Cancellation reaches a pending credential request. An unchanged signed
 snapshot preserves the worker. A replacement cancels it, as do suspension,
 shutdown and expiry. A host must honor cancellation while obtaining keys.
 
+The private [document supervisor](../journal/service-rollover.md) can
+keep the service slot across a verified directory replacement. Finish
+cleanup before requesting the next local cache and guard source. Bind
+the source to the new signed digest because relay indices belong to a
+single snapshot. Recheck every eligible descriptor locally before asking
+for another disposable key. Stop on missing data, cancellation or error
+within one directory. Suspension revokes the entire invocation even if
+the host resumes before old work unwinds. Other service roles require a
+fresh local start. This path neither selects a network destination from
+an incoming request nor fetches a missing cache automatically.
+
 After any dispatch attempt, keep both introductions for uncertain readers
 while service is healthy. A dispatch failure cannot schedule a new unlock.
-Only an acknowledged batch reaching its local deadline permits another
-generation. Close the old slots before signing again. Overlap across
+Within one directory only an acknowledged batch reaching its local
+deadline permits another generation. Close the old slots before signing again. Overlap across
 rotations, independent compatibility and live operation remain open.
 
 ### Isolated onion service setup

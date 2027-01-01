@@ -70,6 +70,7 @@ func (n *Node) clearRoutes() {
 		n.update.cancel()
 	}
 	if n.serviceCancel != nil {
+		n.serviceRevoked = true
 		n.serviceCancel()
 	}
 	if n.bootstrapCancel != nil {

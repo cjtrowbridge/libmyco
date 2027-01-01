@@ -24,8 +24,9 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `advertisement_test.go`: Deliver and reject provider listings through dedicated admission sessions.
 - `onion_routing_test.go`: Check pinned directory steps, expiration and both lookup phases while the publisher is offline.
 - `onion_block_test.go`: Exercise published blocks, device substitution, authorization and outages.
-- `renewal_linux.go`: Schedule document generations while the signed directory remains current.
+- `renewal_linux.go`: Schedule document generations and replace the local source when a signed directory changes.
 - `renewal_test.go`: Exercise credential ownership and interrupted worker startup.
+- `rollover_test.go`: Check signed directory replacement, source binding and revocation during document publication.
 - `renewal_clock_test.go`: Run through the real renewal deadline with Go virtual time.
 - `service_test.go`: Verify primary-only stream selection, cancellation and retries.
 - `published_peers_test.go`: Follow a verified descriptor from upload through the isolated peer RSS exchange.

@@ -411,6 +411,15 @@ Inspect two complete dispatches, refusal to unlock again and a source
 failure both before the first attempt and after the first upload.
 A partial batch must keep both slots available until cancellation.
 
+Run `TestNET001DocumentRollover` and `TestNET003DocumentSource` for
+[replacement](../journal/service-rollover.md). Refresh with the same
+signed input while a guard acquisition is pending and check it stays
+alive. Install the successor and check the old acquisition is canceled.
+Count sixteen uploads per generation. Verify each signed period,
+strictly increasing revisions for repeated periods and eight identical
+replica bodies. Omit a non-guard descriptor, cancel or suspend and
+immediately resume. None may authorize a second unlock.
+
 Run `TestNET001ServiceWorker`, `TestNET003WorkerCleanup` and
 `TestNET003IntroductionSeparation` for [automatic publication](../journal/service-worker.md).
 Let the fixture identify each terminal from the actual extension.
