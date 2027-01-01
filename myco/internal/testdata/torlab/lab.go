@@ -136,3 +136,44 @@ func (f *Lab) Stream(t *testing.T, index int, act func(*Terminal) error) net.Con
 	})
 	return a
 }
+
+func MoveCell(src, dst *Terminal) error {
+	var cell [514]byte
+	_, err := io.ReadFull(src.Conn, cell[:])
+	if err != nil || cell[4] != 3 || [4]byte(cell[:]) != src.ID {
+		return ErrLink
+	}
+	for _, hop := range src.Hops {
+		hop.Read.XORKeyStream(cell[5:], cell[5:])
+	}
+	copy(cell[:4], dst.ID[:])
+	for i := 2; i >= 0; i-- {
+		dst.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
+	}
+	_, err = dst.Conn.Write(cell[:])
+	return err
+}
+
+func Bridge(client, service *Terminal, cut bool) error {
+	done := make(chan struct{})
+	pump := func(a, b *Terminal, limit int) {
+		defer a.Conn.NetConn().Close()
+		defer b.Conn.NetConn().Close()
+		for range limit {
+			if MoveCell(a, b) != nil {
+				return
+			}
+		}
+	}
+	go func() {
+		defer close(done)
+		pump(client, service, 51)
+	}()
+	limit := 51
+	if cut {
+		limit = 12
+	}
+	pump(service, client, limit)
+	<-done
+	return nil
+}

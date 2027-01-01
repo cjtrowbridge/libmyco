@@ -493,6 +493,13 @@ for [device authentication](../journal/peer-authentication.md). Check the
 wrong installation, altered extension, invalid self-signature, missing
 client certificate, expiration and interruption on a socket-free stream.
 
+Run `TestDSC003PublishedPeers` and `TestNET002PeerFeedBoundary` for the
+[isolated peer exchange](../journal/published-peers.md). Fetch the actual
+posted descriptor at a selected replica. Check foreign ownership, wrong
+service identity, invalid period slot, late listing changes, suspension
+and absence of automatic republication. Reject XSLT, missing and
+oversized responses and circuit reuse.
+
 Run `TestDSC003PublicHints`, `TestNET002PeerDenial` and the isolated stream
 fixture for the [offline RSS profile](../journal/peer-feed.md). Verify empty,
 full and withdrawn lists in addition to malformed inputs and shutdown.

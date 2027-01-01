@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-01-41 | plans/past/2026-12-31-17-58-37_published-peers.md | Read authorized peer hints through a published onion service | M03a M03b M04c NET-001 NET-002 NET-003 DSC-003. Connect a published introduction to pre-established isolated circuits and serve the local XML policy.
 2026-12-31-17-58-07 | plans/past/2026-12-31-17-55-12_service-worker.md | Automate isolated service publication | M03a M03b NET-001 NET-003 SEC-001. Select independent introductions from the signed snapshot and publish using isolated primary streams.
 2026-12-31-17-54-31 | plans/past/2026-12-31-17-49-37_service-restart.md | Verify durable descriptor publication through the node | M03a and M13. NET-001, NET-003, ID-002 and SEC-001. Join the protected storage and isolated service tests using one disposable Tor fixture.
 2026-12-31-17-48-35 | plans/past/2026-12-31-17-45-42_onion-revisions.md | Reserve onion publication revisions before signing | M03a and M13, NET-001, ID-002, SEC-001 and API-002. Persist separate monotonic revisions for the two active descriptor periods with the existing protected onion identity.

@@ -766,6 +766,16 @@ node, with an empty RSS channel when there are no public entries.
 Pass nil to withdraw all. Shutdown clears the list. Never auto-publish
 an imported hint. Automatic population by active protocols remains pending.
 
+The [isolated exchange](../journal/published-peers.md) uses a replica
+selected by the client, the published registration and a rendezvous
+circuit independently built before delivery. Bind the registration and
+service circuit to the same node and directory. Use `PublicDocument`
+on receipt of the request. The client checks the expected period
+subcredential and requests only `/peers` on virtual port 80. Accept the
+canonical Myco XML envelope once, with no redirect or compression.
+Parse the hints separately. Their receipt changes no trust or route state.
+The two parties still need a prearranged rendezvous relay in this trial.
+
 Use at most 32 entries, a 16 KiB document and 24 hours of remaining
 validity. Each RSS item contains one `myco:bootstrap` element in
 `urn:libmyco:peers:1`. Its attributes carry protocol (`ipfs` or `tox`),

@@ -6,31 +6,11 @@ import (
 	"bytes"
 	"context"
 	"testing"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
-func blockBridge(client, service *terminal, cut bool) error {
-	done := make(chan struct{})
-	pump := func(a, b *terminal, limit int) {
-		defer a.Conn.NetConn().Close()
-		defer b.Conn.NetConn().Close()
-		for range limit {
-			if moveCell(a, b) != nil {
-				return
-			}
-		}
-	}
-	go func() {
-		defer close(done)
-		pump(client, service, 51)
-	}()
-	limit := 51
-	if cut {
-		limit = 12
-	}
-	pump(service, client, limit)
-	<-done
-	return nil
-}
+var blockBridge = torlab.Bridge
 
 func devices(t *testing.T) (BlockPeer, BlockPeer) {
 	a, b := makeKey(t), makeKey(t)

@@ -81,6 +81,11 @@ func (c *Circuit) directoryStream(request []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	return c.readReply()
+}
+
+func (c *Circuit) readReply() ([]byte, error) {
+	conn := c.link.conn
 	var response []byte
 	// Stay below the first stream SENDME threshold, including fragmented data.
 	for range 50 {

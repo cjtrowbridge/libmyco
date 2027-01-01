@@ -33,12 +33,15 @@ func response(ctx context.Context, request []byte, lookup Lookup) []byte {
 	if len(body) == 0 || len(body) > maxReply {
 		return []byte(empty)
 	}
+	return append([]byte(xmlHeader(len(body), style)), body...)
+}
+
+func xmlHeader(size int, style bool) string {
 	media := "application/xml"
 	if style {
 		media = "text/xsl"
 	}
-	head := "HTTP/1.1 200 OK\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Type: " + media + "; charset=utf-8\r\nContent-Length: " + strconv.Itoa(len(body)) + "\r\n\r\n"
-	return append([]byte(head), body...)
+	return "HTTP/1.1 200 OK\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Type: " + media + "; charset=utf-8\r\nContent-Length: " + strconv.Itoa(size) + "\r\n\r\n"
 }
 
 // ServeFeed consumes the service circuit. Stay below the first stream-level
@@ -116,4 +119,45 @@ func (c *Circuit) writeData(id uint16, data []byte) error {
 		data = data[size:]
 	}
 	return nil
+}
+
+// PeerFeed consumes one authenticated service circuit for one fixed request.
+// Accept only our canonical XML envelope, with no redirects or compression.
+func (c *Circuit) PeerFeed(ctx context.Context, expected [32]byte) ([]byte, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.role != 37 || len(c.layers) != 4 || expected == [32]byte{} || c.onion != expected {
+		return nil, ErrLink
+	}
+	c.role = 0
+	var body []byte
+	err := c.once(ctx, func() error {
+		conn := c.link.conn
+		err := sendRelay(conn, c.id, c.layers, 1, 1, []byte(":80\x00"))
+		if err != nil {
+			return ErrLink
+		}
+		cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
+		if err != nil || cmd != 4 || id != 1 || len(data) != 0 {
+			return ErrLink
+		}
+		err = c.writeData(1, []byte("GET /peers HTTP/1.0\r\n\r\n"))
+		if err != nil {
+			return err
+		}
+		raw, err := c.readReply()
+		if err != nil {
+			return err
+		}
+		_, payload, ok := bytes.Cut(raw, []byte("\r\n\r\n"))
+		if !ok || len(payload) == 0 || len(payload) > 16<<10 || !bytes.HasPrefix(raw, []byte(xmlHeader(len(payload), false))) {
+			return ErrLink
+		}
+		body = payload
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return body, nil
 }

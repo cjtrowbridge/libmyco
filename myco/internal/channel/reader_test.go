@@ -5,28 +5,14 @@ package channel
 import (
 	"bytes"
 	"context"
-	"io"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
-func moveCell(src, dst *terminal) error {
-	var cell [514]byte
-	_, err := io.ReadFull(src.Conn, cell[:])
-	if err != nil || cell[4] != 3 || [4]byte(cell[:]) != src.ID {
-		return ErrLink
-	}
-	for _, hop := range src.Hops {
-		hop.Read.XORKeyStream(cell[5:], cell[5:])
-	}
-	copy(cell[:4], dst.ID[:])
-	for i := 2; i >= 0; i-- {
-		dst.Hops[i].Write.XORKeyStream(cell[5:], cell[5:])
-	}
-	_, err = dst.Conn.Write(cell[:])
-	return err
-}
+var moveCell = torlab.MoveCell
 
 // The two endpoints exchange BEGIN and CONNECTED, two request fragments
 // and a bounded response. Only a virtual-layer endpoint can read content.
@@ -164,6 +150,44 @@ func TestNET003ReaderCancel(t *testing.T) {
 		cancel()
 		if mode == "closed" && err != ErrLink || mode != "closed" && err != context.Canceled {
 			t.Fatal(mode, err)
+		}
+	}
+}
+
+func TestNET002PeerFeedBoundary(t *testing.T) {
+	ctx := t.Context()
+	for _, mode := range []string{"style", "large", "missing", "ok"} {
+		client, host := meetingPair(t, "block")
+		done := make(chan error, 1)
+		go func() {
+			done <- host.ServeFeed(ctx, func(_ context.Context, path string) ([]byte, bool) {
+				if path != "/peers" {
+					t.Error("wrong request")
+				}
+				switch mode {
+				case "missing":
+					return nil, false
+				case "large":
+					return make([]byte, 16385), false
+				}
+				return []byte("<rss/>"), mode == "style"
+			})
+		}()
+		body, err := client.PeerFeed(ctx, client.onion)
+		if mode == "ok" {
+			if err != nil || string(body) != "<rss/>" {
+				t.Fatal(mode, err)
+			}
+		} else if err != ErrLink || body != nil {
+			t.Fatal("unexpected response", mode, err)
+		}
+		err = <-done
+		if err != nil {
+			t.Fatal("service", err)
+		}
+		_, err = client.PeerFeed(ctx, client.onion)
+		if err != ErrLink {
+			t.Fatal("reused circuit")
 		}
 	}
 }
