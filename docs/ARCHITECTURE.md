@@ -582,6 +582,22 @@ acceptance requires the matching one-use meeting state and service proof.
 The extra layer uses opposite send and receive directions on each side.
 No incoming message selects a local connection or egress destination.
 
+### Document worker
+
+The [isolated worker](../journal/document-worker.md) accepts both
+descriptor periods after an upload attempt, including uncertain delivery.
+Prepare one dedicated first hop per registration, then serve at most
+one request per slot concurrently. An idle INTRODUCE2 read may wait
+until the signed directory expires. Active control exchanges retain
+their 15-second limit. A spent or rejected request cannot request a
+replacement. Only a local 15-second maintenance tick can replenish a
+vacant slot. No periodic traffic is needed while both are occupied.
+The worker keeps no long-term signing key. Stop at the earlier of the
+renewal deadline and directory expiry, on lost registrations, caller
+cancellation, suspension or shutdown. Cancel and join outstanding work.
+The owner closes the batch and decides when to replace it. Automatic
+renewal and continuous availability across rotations remain open.
+
 ### Restricted service stream
 
 The offline test uses [onion stream framing](https://spec.torproject.org/rend-spec/managing-streams.html).

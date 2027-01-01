@@ -136,7 +136,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 			return ctx.Err()
 		}
 	}
-	conn := lab.Stream(t, -1, func(p *torlab.Terminal) error {
+	hostReply := func(p *torlab.Terminal) error {
 		data, err := p.Read(36)
 		if err != nil {
 			return err
@@ -151,12 +151,24 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		case <-ctx.Done():
 			return ctx.Err()
 		}
-	})
-	server, err := host.transport.Prepare(ctx, conn, host.directory, 0, hostDocs)
-	requireOK(t, err)
-	defer server.Close()
-	if reader.transport.Join(ctx, batch, current, server, hostDocs) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server, hostDocs) != torlink.ErrLink {
-		t.Fatal("foreign circuit or invalid period")
+	}
+	prepared := 0
+	ready := make(chan struct{})
+	prepare := func(_ context.Context, index int) (net.Conn, error) {
+		slot := prepared
+		prepared++
+		if index != 0 || slot >= 2 {
+			return nil, torlink.ErrLink
+		}
+		var act func(*torlab.Terminal) error
+		if slot == current {
+			act = hostReply
+		}
+		conn := lab.Stream(t, -1, act)
+		if prepared == 2 {
+			close(ready)
+		}
+		return conn, nil
 	}
 	deliver := func(p *torlab.Terminal) error {
 		raw, err := p.Read(34)
@@ -168,8 +180,15 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		done <- host.serveDocument(ctx, batch, current, server, hostDocs)
+		done <- host.serveDocuments(ctx, batch, hostDocs, prepare)
 	}()
+	select {
+	case <-ready:
+	case err := <-done:
+		t.Fatal("worker failed", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
 	// The service must resolve the latest grant after publication.
 	want := []Introduction{
 		{"ipfs", address, 4001, AccountID{3}.Name(), time.Now().Unix() + 600},
@@ -207,7 +226,6 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	if err != torlink.ErrLink {
 		t.Fatal("switched contact")
 	}
-	requireOK(t, <-done)
 	if !slices.Equal(got, want) {
 		t.Fatal("peer feed changed")
 	}
@@ -217,8 +235,13 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		t.Fatal("hints automatically republished")
 	}
 	requireOK(t, host.SetSuspended(ctx, true))
-	if host.transport.Join(ctx, batch, current, server, hostDocs) != torlink.ErrLink {
-		t.Fatal("suspended service accepted meeting")
+	select {
+	case err := <-done:
+		if err == nil || prepared != 2 {
+			t.Fatal("worker did not retire", err)
+		}
+	case <-ctx.Done():
+		t.Fatal("service still active")
 	}
 }
 

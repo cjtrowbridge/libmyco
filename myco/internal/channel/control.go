@@ -86,7 +86,7 @@ func (c *Circuit) control(ctx context.Context, command, ack byte, data []byte) (
 	}
 	defer clear(c.nonce[:])
 	conn := c.link.conn
-	err = conn.SetDeadline(time.Now().Add(15 * time.Second))
+	err = conn.SetDeadline(c.controlDeadline(time.Now(), command, ack))
 	if err != nil {
 		c.link.Close()
 		return nil, ErrLink
@@ -104,4 +104,13 @@ func (c *Circuit) control(ctx context.Context, command, ack byte, data []byte) (
 		return nil, ErrLink
 	}
 	return reply, nil
+}
+
+// Only an idle registered introduction can wait through the directory
+// lifetime. Context cancellation still closes the stream immediately.
+func (c *Circuit) controlDeadline(now time.Time, command, ack byte) time.Time {
+	if command == 0 && ack == 35 && c.role == 32 && !c.validUntil.IsZero() {
+		return c.validUntil
+	}
+	return now.Add(15 * time.Second)
 }

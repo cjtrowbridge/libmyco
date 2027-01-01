@@ -69,15 +69,10 @@ func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte
 	return batch, err
 }
 
-// serveDocument consumes a prepared primary circuit. Resolve the
-// local sharing decision when the request arrives, never at publication time.
-func (n *Node) serveDocument(ctx context.Context, batch *torlink.Publication, slot int, meeting *torlink.Circuit, docs map[[32]byte][]byte) error {
-	defer meeting.Close()
-	err := n.transport.Join(ctx, batch, slot, meeting, docs)
-	if err != nil {
-		return err
-	}
-	return meeting.ServeFeed(ctx, func(ctx context.Context, target string) ([]byte, bool) {
+// serveDocuments resolves sharing grants at request time. No signing
+// credential is needed to serve either period after publication.
+func (n *Node) serveDocuments(ctx context.Context, batch *torlink.Publication, docs map[[32]byte][]byte, open torlink.GuardStream) error {
+	return n.transport.ServeDocuments(ctx, batch, docs, open, func(ctx context.Context, target string) ([]byte, bool) {
 		doc, err := n.PublicDocument(ctx, "GET", target)
 		if err != nil {
 			return nil, false

@@ -533,6 +533,13 @@ for [device authentication](../journal/peer-authentication.md). Check the
 wrong installation, altered extension, invalid self-signature, missing
 client certificate, expiration and interruption on a socket-free stream.
 
+Run `TestNET003IdleDeadline`, `TestNET003DocumentWorker` and
+`TestDSC003PublishedPeers` for the [document worker](../journal/document-worker.md).
+Distinguish idle introduction deadlines from active control deadlines.
+Verify two initial preparations, no extra stream after a rejected message,
+one replacement on a local tick and joined shutdown. Read the canonical
+peer list through the active period while the other waits.
+
 Run `TestNET002ServiceMatch` and `TestNET003GuardPreparation` for
 [service matching](../journal/service-match.md). Observe the preauthenticated
 guard. Even one extension byte fails the negative test. Substitute an

@@ -26,6 +26,8 @@ peers and disposable identities. There is no dialer or relay mode.
 - `consensus.go`: Fetch bounded consensus and certificate responses through the primary with receive window acknowledgments.
 - `micro.go`: Fetch signed microdescriptor batches from a pinned seed or current primary.
 - `micro_test.go`: Verify exact directory requests and atomic rejection of incomplete responses.
+- `documents.go`: Maintain two prepared document slots and replenish on local timer ticks.
+- `documents_test.go`: Check idle deadlines, worker isolation and scheduled replenishment.
 - `match.go`: Authenticate one guard before matching a request to a signed rendezvous path.
 - `match_test.go`: Reject forged or replayed introductions before any guard extension.
 - `meeting.go`: Exchange introductions and install the authenticated end-to-end virtual layer.
