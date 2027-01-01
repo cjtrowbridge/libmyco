@@ -69,6 +69,8 @@ The library must reach [95% statement coverage](docs/TESTING.md#statement-covera
 before the benchmark, race tests and consumer build. Bootstrap rechecks
 source policy before compiling and running the static external consumer. The [commands](pipeline.yaml) also build an empty
 Go control. Compare their byte counts in the terminal or local run report.
+Bootstrap also runs an instrumented copy under socket denial to check
+[public operations](docs/TESTING.md#statement-coverage) in the consumer.
 
 | VS Code action | Command from the repository root | Effect |
 | --- | --- | --- |

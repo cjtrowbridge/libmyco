@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import shlex
 import sys
+import tempfile
 
 import yaml
 
@@ -49,6 +50,68 @@ def check_coverage(path, record):
         record("Library statements", f"{reached}/{size} ({reached / size:.2%}), minimum 95%")
         passed = passed and reached * 100 >= size * 95
     return passed
+
+
+PUBLIC = "github.com/cjtrowbridge/libmyco/myco"
+
+
+def exported_functions(data):
+    """Index public-package functions by file, line and name, including methods."""
+    entries = {}
+    for line in data.splitlines():
+        if not line.startswith(PUBLIC + "/"):
+            continue
+        local = line[len(PUBLIC) + 1:]
+        if "/" in local:
+            continue
+        parts = local.split()
+        if len(parts) != 3:
+            raise ValueError("Malformed function coverage")
+        position, name, score = parts
+        if not re.fullmatch(r"[^:]+\.go:[1-9][0-9]*:", position):
+            raise ValueError("Malformed function location")
+        if not re.fullmatch(r"(?:100\.0|[0-9]{1,2}\.[0-9])%", score):
+            raise ValueError("Malformed function score")
+        if name[0].isupper():
+            key = (position, name)
+            if key in entries:
+                raise ValueError("Duplicate function location")
+            entries[key] = score != "0.0%"
+    if not entries:
+        raise ValueError("No public function evidence")
+    return entries
+
+
+def check_exports(library, consumer, record):
+    expected = exported_functions(library)
+    observed = exported_functions(consumer)
+    missing = [key for key in expected if not observed.get(key)]
+    for position, name in missing:
+        record("Unexercised export", f"{position} {name}")
+    record("Consumer exports", f"{len(expected) - len(missing)}/{len(expected)}")
+    return not missing and expected.keys() == observed.keys()
+
+
+def probe_consumer(report, offline, record):
+    """Measure a separate binary so instrumentation cannot affect the size report."""
+    profile = (report / "consumer.out").resolve()
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        binary = str(root / "probe")
+        profiles = root / "profiles"
+        profiles.mkdir()
+        subprocess.run(["go", "-C", "tests", "build", "-cover",
+                        "-coverpkg=./consumer," + PUBLIC, "-o", binary, "./consumer"], check=True)
+        env = dict(os.environ, GOCOVERDIR=str(profiles))
+        subprocess.run(offline + [binary], env=env, check=True)
+        subprocess.run(["go", "tool", "covdata", "textfmt",
+                        "-i=" + str(profiles), "-o=" + str(profile)], check=True)
+    command = ["go", "tool", "cover", "-func=" + str(report / "coverage.out")]
+    reference = subprocess.check_output(command, text=True)
+    command = ["go", "-C", "tests", "tool", "cover", "-func=" + str(profile)]
+    observed = subprocess.check_output(command, text=True)
+    (report / "consumer-functions.txt").write_text(observed, encoding="utf-8")
+    return check_exports(reference, observed, record)
 
 
 def main():
@@ -112,6 +175,12 @@ def main():
                     record(stage, "failed")
                     return 1
                 record(stage, "passed")
+        stage = "Consumer API coverage"
+        record(stage, "running")
+        if not probe_consumer(report, offline, record):
+            record(stage, "failed")
+            return 1
+        record(stage, "passed")
         for name in ("empty", "consumer"):
             size = (Path("artifacts") / name).stat().st_size
             record(name, f"{size} bytes")
@@ -120,7 +189,7 @@ def main():
     except KeyboardInterrupt:
         record(stage, "interrupted")
         return 130
-    except (OSError, ValueError, yaml.YAMLError) as error:
+    except (OSError, ValueError, yaml.YAMLError, subprocess.CalledProcessError) as error:
         record(stage, f"failed ({type(error).__name__})")
         return 1
 

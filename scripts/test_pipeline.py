@@ -108,3 +108,40 @@ class CoverageTests(unittest.TestCase):
                 self.assertTrue(arg.startswith("-exec="))
                 self.assertEqual(pipeline.shlex.split(arg[6:]), commands[1][:-1])
             self.assertEqual(commands[-1], commands[1][:-1] + ["artifacts/consumer"])
+
+
+class ConsumerCoverageTests(unittest.TestCase):
+    def test_method_locations_and_child_evidence(self):
+        line = pipeline.PUBLIC + "/unit.go:8: Close 100.0%\n"
+        other = pipeline.PUBLIC + "/unit.go:15: Close 20.0%\n"
+        unrelated = pipeline.PUBLIC + "/internal/foo/foo.go:1: Close 0.0%\n"
+        private = pipeline.PUBLIC + "/unit.go:2: local 0.0%\n"
+        baseline = line + other + unrelated + private
+        events = []
+        record = lambda *e: events.append(e)
+        self.assertTrue(pipeline.check_exports(baseline, other + line, record))
+        self.assertIn(("Consumer exports", "2/2"), events)
+        self.assertFalse(pipeline.check_exports(baseline, line + unrelated, record))
+        self.assertFalse(pipeline.check_exports(baseline, line + other.replace("20.0", "0.0"), record))
+        self.assertIn(("Unexercised export", "unit.go:15: Close"), events)
+        self.assertFalse(pipeline.check_exports(line, other + line, record))
+
+    def test_invalid_exports(self):
+        row = pipeline.PUBLIC + "/file.go:1: Open 10.0%\n"
+        for bad in ["", row + row, row.replace("10.0%", "NaN"), row.replace(":1:", ":0:"),
+                    row.replace("Open", "open"), row.replace(" 10.0%", "")]:
+            with self.assertRaises(ValueError):
+                pipeline.exported_functions(bad)
+
+    def test_probe_is_offline_and_isolated(self):
+        row = pipeline.PUBLIC + "/unit.go:1: Open 90.0%\n"
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(pipeline.subprocess, "run") as run:
+                with patch.object(pipeline.subprocess, "check_output", return_value=row):
+                    ok = pipeline.probe_consumer(Path(root), ["offline"], lambda *_: None)
+            self.assertTrue(ok)
+            build, probe, merge = run.call_args_list
+            self.assertIn("-cover", build.args[0])
+            self.assertEqual(probe.args[0], ["offline", build.args[0][-2]])
+            self.assertIn("-i=" + probe.kwargs["env"]["GOCOVERDIR"], merge.args[0])
+            self.assertTrue(all(call.kwargs["check"] for call in run.call_args_list))

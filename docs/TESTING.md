@@ -64,6 +64,18 @@ malformed profiles fail the run. The race tests, lifecycle benchmark,
 Python tooling and external consumer are separate checks. They do not
 inflate this number or add instrumentation to the shipped library.
 
+The separate [consumer check](../journal/consumer-gate.md) builds a
+temporary program with Go coverage for `./consumer` and the public
+`myco` package. Run it through the same offline launcher and merge
+child process profiles with `go tool covdata textfmt`. Compare the
+public package's exported functions and methods against the library
+profile by file, line and name. Missing evidence, extra entries or a
+zero hit fail the stage. Inspect `consumer.out` and
+`consumer-functions.txt` in the run report directory. This is an
+execution check. It can count an indirect call and cannot establish
+that a result or an adverse case was checked. Keep scenario assertions
+and trace review separate. Measure binary size on the ordinary build.
+
 Inspect `reports/<timestamp>/coverage.out` and the uncovered ranges in
 `run.md`. For a function breakdown use `go tool cover -func=PATH` with the
 profile path. Review each missed block and document its cause, impact and
