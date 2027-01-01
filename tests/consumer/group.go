@@ -29,8 +29,8 @@ func groups() {
 	var links [4][4]*myco.ToxSession
 	var rooms [4]*myco.Group
 	join := func(roster []int) {
-		var invitation [32]byte
-		rand.Read(invitation[:])
+		var invitations [4][32]byte
+		rand.Read(invitations[0][:])
 		for _, i := range roster {
 			for _, j := range roster {
 				if i >= j {
@@ -38,6 +38,9 @@ func groups() {
 				}
 				check(nodes[i].SetContact(ctx, ids[i], ids[j], myco.Approved))
 				check(nodes[j].SetContact(ctx, ids[j], ids[i], myco.Approved))
+				if i == 0 {
+					invitations[j] = provision(ctx, nodes[i], nodes[j], ids[i], ids[j], "file-invite", invitations[0])
+				}
 				links[i][j], links[j][i] = connectChat(ctx, nodes[i], nodes[j], ids[i], ids[j])
 			}
 		}
@@ -48,7 +51,8 @@ func groups() {
 					peers = append(peers, links[i][j])
 				}
 			}
-			g, err := myco.JoinGroup(ctx, invitation, peers...)
+			g, err := myco.JoinGroup(ctx, invitations[i], peers...)
+			clear(invitations[i][:])
 			check(err)
 			rooms[i] = g
 		}

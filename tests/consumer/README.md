@@ -7,10 +7,10 @@
 - `replicas.go`: Discover willing sources through independent routing caches and check one-CID frames, public XML and signed provenance after successive offline transfers.
 - `directory.go`: Exercise synthetic directory initialization, restart, corruption and verified refresh.
 - `chat.go`: Exercise independent Tox identity, approval, handshake, text retry, typing, blocking and restart without publishing.
-- `relay.go`: Test independent relay framing, file decisions, interrupted transfers, short recordings, receipt damage and fresh session recovery.
+- `relay.go`: Test independent relay framing, file decisions, interrupted transfers, short recordings, approved provisioning, receipt damage and fresh session recovery.
 - `file.go`: Require explicit acceptance and check private file transfer and interruption.
 - `recording.go`: Send synthetic audio and video and compare decoded buffers after disconnection.
-- `group.go`: Exercise four-party private text, departure and fresh rejoin.
-- `mail.go`: Check delayed text and duplicate handling across separate node lifetimes.
+- `group.go`: Deliver private invitations and exercise four-party text, departure and fresh rejoin.
+- `mail.go`: Transfer a one-use grant, volunteer-held packet and retry receipt through distinct pair sessions.
 - `process.go`: Check publication wakeups and encrypted text between independent processes, then reopen offline.
 - `withdrawal.go`: Resolve and retrieve a new publication through native referrals after starter and publisher departure.

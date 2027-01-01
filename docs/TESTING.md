@@ -1049,6 +1049,14 @@ removes a partitioned participant and requires fresh sessions for rejoin.
 
 The [mail trial](../journal/private-mail.md) tests one-use authorization,
 separate node lifetimes, withdrawal and receipt recovery after restart.
+Run the compiled [private provisioning scenarios](../journal/private-provisioning.md).
+Check that only the approved roster receives a fresh invitation from the
+organizer. Require an authenticated pair for each invitation and grant,
+fresh group sessions and a separate volunteer identity. After provisioning,
+close the recipient before deposit, close the sender before pickup and
+drop the first receipt. Check altered ciphertext and receipt rejection,
+restart without duplicate display and verify the returned receipt against
+the original packet after the sender returns.
 
 Use `TestMSG002PublishedRelay`, `TestNET002RelayApproval` and
 `TestNET003RelayShutdown` for the [published relay](../journal/published-relay.md).

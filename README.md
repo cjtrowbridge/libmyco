@@ -26,8 +26,9 @@ Hosts can watch for verified feed changes without polling. The consumer
 also exercises [private messages, files and recordings](docs/ARCHITECTURE.md#private-communication)
 over isolated test paths. A host can [review a relay file offer](docs/ARCHITECTURE.md#private-files)
 before authorizing a bounded transfer. Experimental [groups](docs/ARCHITECTURE.md#experimental-private-group-text)
-and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) need
-private provisioning.
+and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) use
+approved pair sessions to deliver invitations and grants in the consumer.
+These trials still require prearranged contacts and routing keys.
 
 Internal tests run the transport on in-memory links and anonymous pipes
 with socket creation blocked. The tests check [signed directory state](docs/ARCHITECTURE.md#offline-directory-trust),

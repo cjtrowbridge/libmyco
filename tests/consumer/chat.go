@@ -50,7 +50,7 @@ func contacts() {
 		panic("relay reflected its handshake")
 	}
 	for _, mode := range []string{"damage", "text", "file-damage", "file-decline", "file-stop", "file-accept", "file-voice", "file-video"} {
-		relayExchange(ctx, node, other, a, b, mode)
+		relayExchange(ctx, node, other, a, b, mode, nil)
 	}
 	x, y := connectChat(ctx, node, other, a, b)
 	deliver(ctx, x, y)

@@ -78,7 +78,7 @@ func (r *testRoute) register(ctx context.Context, secret *[32]byte, hello []byte
 	}
 }
 
-func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mode string) {
+func relayExchange(ctx context.Context, left, right *myco.Node, a, b, mode string, body []byte) *myco.ReceivedFile {
 	l, err := left.ToxDHTKey(ctx, a)
 	check(err)
 	r, err := right.ToxDHTKey(ctx, b)
@@ -96,10 +96,12 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 	damage := strings.HasSuffix(mode, "damage")
 	text := "new message after an uncertain delivery"
 	label := "transfer.bin"
-	var one, two, body []byte
+	var one, two []byte
 	kinds := []byte{24, 25, 26, 26, 27, 27, 27, 27}
 	if file {
 		switch mode {
+		case "file-invite", "file-grant", "file-deposit", "file-pickup", "file-receipt":
+			label = mode + ".bin"
 		case "file-voice":
 			label = myco.VoiceName
 			samples := make([]int16, myco.VoiceRate/2)
@@ -151,7 +153,7 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 		from := &routes[i%2]
 		to := &routes[1-i%2]
 		data := from.read(events[i%2].Packet)
-		if len(data) < 2 || data[0] != from.id || data[1] != kind || bytes.Contains(data, []byte(text)) || file && bytes.Contains(data, body[:32]) {
+		if len(data) < 2 || data[0] != from.id || data[1] != kind || bytes.Contains(data, []byte(text)) || file && bytes.Contains(data, body[:min(32, len(body))]) {
 			panic("wrong relay payload")
 		}
 		data[0] = to.id
@@ -162,7 +164,7 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 			if err != myco.ErrSession || event.Done || event.Packet != nil || event.Text != "" || event.File != nil {
 				panic("corrupt acknowledgment accepted")
 			}
-			return
+			return nil
 		}
 		event, err := to.client.RelayStep(ctx, frame)
 		check(err)
@@ -175,7 +177,7 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 				if err == nil {
 					panic("closed sender continued")
 				}
-				return
+				return nil
 			}
 			events[1-i%2] = event
 			continue
@@ -189,6 +191,7 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mod
 		}
 		events[1-i%2] = event
 	}
+	return events[1].File
 }
 
 func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEvent, label string, body []byte, i, total int, decline bool) {
@@ -200,19 +203,20 @@ func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEv
 		if *event.Offer != expected || event.Packet != nil {
 			panic("premature reply")
 		}
-		changed := expected
+		offer := *event.Offer
+		changed := offer
 		changed.Digest[0] ^= 1
 		packet, err := h.DecideRelayFile(ctx, changed, true, len(body))
 		if err != myco.ErrTransfer || packet != nil {
 			panic("changed offer")
 		}
-		packet, err = h.DecideRelayFile(ctx, expected, true, len(body)-1)
+		packet, err = h.DecideRelayFile(ctx, offer, true, len(body)-1)
 		if err != myco.ErrBudget || packet != nil {
 			panic("file limit")
 		}
-		event.Packet, err = h.DecideRelayFile(ctx, expected, !decline, len(body))
+		event.Packet, err = h.DecideRelayFile(ctx, offer, !decline, len(body))
 		check(err)
-		packet, err = h.DecideRelayFile(ctx, expected, true, len(body))
+		packet, err = h.DecideRelayFile(ctx, offer, true, len(body))
 		if err != myco.ErrTransfer || packet != nil {
 			panic("repeated decision")
 		}
@@ -237,4 +241,16 @@ func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEv
 	if (event.Packet == nil) != (i == total-1) {
 		panic("missing relay response")
 	}
+}
+
+// Only a prearranged pair may exchange this single-use value. Never
+// interpret an unsolicited filename as a grant or a group invitation.
+func provision(ctx context.Context, from, to *myco.Node, a, b, purpose string, value [32]byte) [32]byte {
+	defer clear(value[:])
+	received := relayExchange(ctx, from, to, a, b, purpose, value[:])
+	if received == nil || len(received.Data) != 32 || received.Name != purpose+".bin" {
+		panic("incomplete provisioning")
+	}
+	defer clear(received.Data)
+	return [32]byte(received.Data)
 }

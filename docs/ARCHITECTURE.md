@@ -1502,8 +1502,11 @@ which the host must keep immutable. Neither opens devices or players.
 `JoinGroup` requires three to eight consenting contacts including the
 local participant. Each host independently approves the full roster,
 shares the same fresh random 32-byte invitation privately and establishes
-a fresh confirmed session with each other participant. The trial assumes
-that provisioning has already occurred. No directory or public invitation.
+a fresh confirmed session with each other participant. The consumer sends a fresh invitation
+as an approved private file to each member in a separate pair session.
+The host expects a specific sender, purpose and size before accepting
+the offer. The host supplies the roster separately. A filename never
+authorizes a join. No directory or public invitation.
 
 The [Tox custom lossless range](https://github.com/TokTok/c-toxcore/blob/master/toxcore/tox.h)
 allows type 191. Within those pair sessions only, use that type, the
@@ -1526,8 +1529,10 @@ prevent redistribution by current members.
 
 For a single approved sender, `GrantMail` generates a random 32-byte
 secret for at most 24 hours. Pass it privately to that sender before
-disconnecting. The trial assumes secure provisioning. It does not use a
-public key as a password or implement a Tox mailbox standard. One grant
+disconnecting. The consumer delivers it to the approved sender through a
+private file exchange while both are online. It still assumes pinned
+identities and prearranged routing keys. This trial uses no Tox mailbox
+standard. One grant
 per receiving identity, replaced on renewal. Revoke with zero time.
 Removing approval clears it. The local encrypted contact record grows by
 104 bytes for the peer, secret, accepted packet digest and deadline.
@@ -1543,6 +1548,14 @@ slot is released on the next operation on it or shutdown. The volunteer
 host authorizes deposit and pickup. It can observe length and timing,
 drop, delay or copy ciphertext. There is no forwarding or durability
 guarantee. Both deadlines assume trustworthy local clocks.
+
+The consumer tests a willing third participant with separate pair sessions
+for deposit and pickup. Only ciphertext goes into the volunteer slot.
+The first receipt is lost. After retry the host temporarily holds the
+opaque 28-byte receipt in memory and transfers it back in a new pair
+session. This is an explicit test action with all roles prearranged.
+It adds no automatic routing or receipt queue. The volunteer can link
+both contacts. A host must obtain consent before disclosing this link.
 
 `ReceiveMail` authenticates, checks approval and records one digest
 before returning text. Replays of the accepted packet return only a
