@@ -1435,6 +1435,24 @@ outstanding, retire the session to stop retries. Disconnect, block and
 lock clear partial buffers. An interrupted transfer starts again with a
 new offer. No automatic saving, seek, pause, resume or unsolicited fetch.
 
+In the [public packet API](../journal/relay-decision.md) both sides
+call `StartRelayFile` with the independently approved relay key. The sender
+passes a safe label and up to `MaxRelayFile` bytes (1,371), copied and
+charged immediately against the file budget. The receiver passes an
+empty label and nil. Process the initial relay response and seven framed
+messages with `RelayStep`. On `RelayEvent.Offer` pause. Ask the user
+or apply a previously approved exact policy. Call `DecideRelayFile`
+with the unchanged offer, explicit acceptance or refusal and a local
+byte limit. A budget error permits a refusal. Forward the resulting
+packet once. Further input while waiting for a decision retires the
+session. Never silently accept or extend the relay deadline.
+
+Forward a final packet even with `Done`. A refusal sets `Canceled` on
+completion. Only `File` carries verified bytes. A recipient may have
+those bytes even after the final acknowledgment is lost. Close on
+interruption. Use named fields when constructing `RelayEvent` values
+because this experimental structure gained fields.
+
 The private [one-chunk relay trial](../journal/relay-file.md) requires
 a prearranged transfer. Both endpoints and the relay choose the file
 budget locally. The recipient must have independently approved the exact
@@ -1445,8 +1463,8 @@ to 1,371 bytes. Complete with a cumulative receipt. A mismatch sends
 cancellation and exchanges receipts without sending a chunk. A completed
 exchange can therefore report a refusal. Check the outcome separately.
 Session closure clears reserved buffers. The host retains only verified
-results. Larger transfers and interactive decisions inside the short
-rendezvous window remain open. Public relay calls still support text only.
+results. Larger transfers and real-time user decisions inside the short
+rendezvous window remain open.
 
 ### Recorded clips
 

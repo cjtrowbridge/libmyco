@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-43-12 | plans/past/2026-12-31-19-39-05_relay-decision.md | Expose one-chunk relay offers and decisions to the headless consumer | M10b M13 API-002 MSG-004 RES-001. Let a host explicitly accept or decline an authenticated relay offer. Exercise real packet methods and preserve direct and relay session separation.
 2026-12-31-19-38-41 | plans/past/2026-12-31-19-34-29_relay-file.md | Transfer one approved file through a published Tox pair | M10b M09b MSG-004 MSG-001 NET-002 RES-001. Allow a prearranged single-chunk transfer on an independently pinned relay using the existing encrypted file offer and receipt machinery. No destination changes, extension of text sessions or local exits.
 2026-12-31-19-33-46 | plans/past/2026-12-31-19-30-43_guard-open.md | Account for early primary refusal and close failed bootstrap streams | M03a M03b NET-001 NET-003 PRV-001 RES-002. Apply retry accounting to a refused primary or guard opening timeout. Isolate seed failures, close partial connections and omit transport details from errors.
 2026-12-31-19-30-30 | plans/past/2026-12-31-19-26-48_follow-cycle.md | Own discovery and transfer under one cancellable follow operation | M07a M08a REP-001 DSC-002 NET-001 NET-003 PRV-002. Bind a locally approved router and source to one subscription job. Bound queries, never follow an unapproved referral and allow unsubscription during discovery.

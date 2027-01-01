@@ -6,7 +6,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
+	"strings"
 
 	"github.com/cjtrowbridge/libmyco/myco"
 	"golang.org/x/crypto/nacl/box"
@@ -76,7 +78,7 @@ func (r *testRoute) register(ctx context.Context, secret *[32]byte, hello []byte
 	}
 }
 
-func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, damage bool) {
+func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, mode string) {
 	l, err := left.ToxDHTKey(ctx, a)
 	check(err)
 	r, err := right.ToxDHTKey(ctx, b)
@@ -90,14 +92,30 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, dam
 	pub, secret, err := box.GenerateKey(rand.Reader)
 	check(err)
 	routes := [2]testRoute{{client: x, id: 33}, {client: y, id: 91}}
+	file := strings.HasPrefix(mode, "file-")
+	damage := strings.HasSuffix(mode, "damage")
 	text := "new message after an uncertain delivery"
-	if damage {
-		text = "private relay delivery with a damaged receipt"
+	var one, two, body []byte
+	kinds := []byte{24, 25, 26, 26, 27, 27, 27, 27}
+	if file {
+		body = make([]byte, myco.MaxRelayFile)
+		rand.Read(body)
+		input := bytes.Clone(body)
+		one, err = x.StartRelayFile(ctx, *pub, "transfer.bin", input)
+		check(err)
+		clear(input)
+		two, err = y.StartRelayFile(ctx, *pub, "", nil)
+		check(err)
+		kinds = append(kinds, 27, 27)
+	} else {
+		if damage {
+			text = "private relay delivery with a damaged receipt"
+		}
+		one, err = x.StartRelay(ctx, *pub, text)
+		check(err)
+		two, err = y.StartRelay(ctx, *pub, "")
+		check(err)
 	}
-	one, err := x.StartRelay(ctx, *pub, text)
-	check(err)
-	two, err := y.StartRelay(ctx, *pub, "")
-	check(err)
 	routes[0].register(ctx, secret, one, l, r)
 	routes[1].register(ctx, secret, two, r, l)
 	var events [2]myco.RelayEvent
@@ -109,25 +127,30 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, dam
 			panic("unexpected relay notification")
 		}
 	}
-	for i, kind := range []byte{24, 25, 26, 26, 27, 27, 27, 27} {
+	for i, kind := range kinds {
 		from := &routes[i%2]
 		to := &routes[1-i%2]
 		data := from.read(events[i%2].Packet)
-		if len(data) < 2 || data[0] != from.id || data[1] != kind || bytes.Contains(data, []byte(text)) {
+		if len(data) < 2 || data[0] != from.id || data[1] != kind || bytes.Contains(data, []byte(text)) || file && bytes.Contains(data, body[:32]) {
 			panic("wrong relay payload")
 		}
 		data[0] = to.id
 		frame := to.write(data)
-		if damage && i == 7 {
+		if damage && i == len(kinds)-1 {
 			frame[len(frame)-1] ^= 1
 			event, err := to.client.RelayStep(ctx, frame)
-			if err != myco.ErrSession || event.Done || event.Packet != nil || event.Text != "" {
+			if err != myco.ErrSession || event.Done || event.Packet != nil || event.Text != "" || event.File != nil {
 				panic("corrupt acknowledgment accepted")
 			}
 			return
 		}
 		event, err := to.client.RelayStep(ctx, frame)
 		check(err)
+		if file {
+			checkRelayFile(ctx, to.client, &event, body, i, mode == "file-decline")
+			events[1-i%2] = event
+			continue
+		}
 		want := ""
 		if i == 6 {
 			want = text
@@ -136,5 +159,39 @@ func relayExchange(ctx context.Context, left, right *myco.Node, a, b string, dam
 			panic("unexpected delivery state")
 		}
 		events[1-i%2] = event
+	}
+}
+
+func checkRelayFile(ctx context.Context, h *myco.ToxSession, event *myco.RelayEvent, body []byte, i int, decline bool) {
+	if event.Text != "" || event.Done != (i >= 8) || event.Canceled != (i >= 8 && decline) || (event.Offer != nil) != (i == 6) || (event.File != nil) != (i == 8 && !decline) {
+		panic("unexpected file state")
+	}
+	expected := myco.FileOffer{Name: "transfer.bin", Size: len(body), Digest: sha256.Sum256(body)}
+	if i == 6 {
+		if *event.Offer != expected || event.Packet != nil {
+			panic("premature reply")
+		}
+		changed := expected
+		changed.Digest[0] ^= 1
+		packet, err := h.DecideRelayFile(ctx, changed, true, len(body))
+		if err != myco.ErrTransfer || packet != nil {
+			panic("changed offer")
+		}
+		packet, err = h.DecideRelayFile(ctx, expected, true, len(body)-1)
+		if err != myco.ErrBudget || packet != nil {
+			panic("file limit")
+		}
+		event.Packet, err = h.DecideRelayFile(ctx, expected, !decline, len(body))
+		check(err)
+		packet, err = h.DecideRelayFile(ctx, expected, true, len(body))
+		if err != myco.ErrTransfer || packet != nil {
+			panic("repeated decision")
+		}
+	}
+	if event.File != nil && (event.File.FileOffer != expected || !bytes.Equal(event.File.Data, body)) {
+		panic("file changed")
+	}
+	if (event.Packet == nil) != (i == 9) {
+		panic("missing relay response")
 	}
 }

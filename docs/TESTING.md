@@ -1011,6 +1011,14 @@ the sender has reserved bytes, and verify cleanup. Reject unsafe labels,
 oversize input, invalid voice data, premature decisions and false receipts.
 Exhaust text and file allowances separately.
 
+Run `TestMSG004RelayDecision` and the [external relay client](../tests/consumer/relay.go).
+Change the original input after setup. Check that the displayed metadata
+and delivered bytes still agree. Refuse a changed digest, an allowance
+one byte short, input before the decision and a second reply. Exercise
+local refusal, receipt damage, sender reservation failure, close and
+failed wrapping. Only the receiver may see the verified file. Require
+the sender to reject a damaged final receipt.
+
 The [recording trial](../journal/media-clips.md) checks delayed access
 to synthetic clips, format rejection and independent decoding.
 

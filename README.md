@@ -24,7 +24,8 @@ recovers [credentials](docs/ARCHITECTURE.md#account-model), verifies
 [subscriptions, pins and sharing](docs/ARCHITECTURE.md#retention-and-consent).
 Hosts can watch for verified feed changes without polling. The consumer
 also exercises [private messages, files and recordings](docs/ARCHITECTURE.md#private-communication)
-over isolated test paths. Experimental [groups](docs/ARCHITECTURE.md#experimental-private-group-text)
+over isolated test paths. A host can [review a relay file offer](docs/ARCHITECTURE.md#private-files)
+before authorizing a single chunk. Experimental [groups](docs/ARCHITECTURE.md#experimental-private-group-text)
 and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) need
 private provisioning.
 

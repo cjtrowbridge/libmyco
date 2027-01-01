@@ -73,27 +73,37 @@ func (h *ToxSession) OfferFile(ctx context.Context, label string, data []byte) (
 	if err != nil {
 		return Outbound{}, err
 	}
-	return s.offerFile(label, data)
-}
-
-func (s *session) offerFile(label string, data []byte) (Outbound, error) {
-	h := s.handle
-	if s.file != nil || s.nextFile >= 256 {
-		return Outbound{}, ErrTransfer
-	}
-	if h.node.fileBytes+len(data) > fileBudget {
-		return Outbound{}, ErrBudget
-	}
-	offer := FileOffer{label, len(data), sha256.Sum256(data), byte(s.nextFile)}
-	body := binary.BigEndian.AppendUint64([]byte{0x50, offer.Number, 0, 0, 0, 0}, uint64(offer.Size))
-	body = append(body, offer.Digest[:]...)
-	out, err := s.queue(append(body, label...))
+	err = s.reserveOffer(label, data)
 	if err != nil {
 		return Outbound{}, err
 	}
-	s.nextFile++
+	return s.sendOffer()
+}
+
+func (s *session) reserveOffer(label string, data []byte) error {
+	h := s.handle
+	if s.file != nil || s.nextFile >= 256 {
+		return ErrTransfer
+	}
+	if h.node.fileBytes+len(data) > fileBudget {
+		return ErrBudget
+	}
+	offer := FileOffer{label, len(data), sha256.Sum256(data), byte(s.nextFile)}
 	s.file = &transfer{FileOffer: offer, sending: true, data: bytes.Clone(data)}
 	h.node.fileBytes += len(data)
+	return nil
+}
+
+func (s *session) sendOffer() (Outbound, error) {
+	offer := s.file.FileOffer
+	body := binary.BigEndian.AppendUint64([]byte{0x50, offer.Number, 0, 0, 0, 0}, uint64(offer.Size))
+	body = append(body, offer.Digest[:]...)
+	out, err := s.queue(append(body, offer.Name...))
+	if err != nil {
+		s.releaseFile()
+		return Outbound{}, err
+	}
+	s.nextFile++
 	return out, nil
 }
 

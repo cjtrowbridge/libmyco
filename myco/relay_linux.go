@@ -16,11 +16,16 @@ type routeState struct {
 }
 
 // RelayEvent carries at most one return frame. Send even a final frame.
-// A sender's Done requires authenticated peer acknowledgment.
+// A sender's Done requires authenticated peer acknowledgment. Canceled
+// distinguishes refusal. Respond to Offer with DecideRelayFile before
+// processing more frames. A non-nil File belongs to the recipient.
 type RelayEvent struct {
-	Packet []byte
-	Text   string
-	Done   bool
+	Packet   []byte
+	Text     string
+	Done     bool
+	Offer    *FileOffer
+	File     *ReceivedFile
+	Canceled bool
 }
 
 // StartRelay starts an isolated exchange through a pinned Tox TCP relay.
@@ -47,6 +52,16 @@ func (h *ToxSession) startRelay(ctx context.Context, relay [32]byte, text string
 	if err != nil {
 		return nil, ErrSession
 	}
+	if file != nil {
+		if s.stage == 0 {
+			err = s.reserveOffer(file.label, file.data)
+			if err != nil {
+				*client = tox.Client{}
+				return nil, err
+			}
+		}
+		file = &relayFile{label: file.label}
+	}
 	s.relay = &routeState{client: client, text: text, file: file}
 	return first, nil
 }
@@ -61,6 +76,10 @@ func (h *ToxSession) RelayStep(ctx context.Context, raw []byte) (RelayEvent, err
 		return RelayEvent{}, err
 	}
 	if s.relay == nil {
+		return RelayEvent{}, ErrSession
+	}
+	if s.awaitDecision() {
+		c.endSession(h.peer)
 		return RelayEvent{}, ErrSession
 	}
 	e, err := s.advance(c, raw)

@@ -51,7 +51,13 @@ func (h *ToxSession) relayExchange(ctx context.Context, relay Introduction, text
 	onion, _ := onionKey(relay.Onion)
 	ctx, cancel := context.WithDeadline(ctx, time.Unix(relay.Expires, 0))
 	defer cancel()
-	hello, err := h.startRelay(ctx, key, text, file)
+	var hello []byte
+	var err error
+	if file == nil {
+		hello, err = h.StartRelay(ctx, key, text)
+	} else {
+		hello, err = h.StartRelayFile(ctx, key, file.label, file.data)
+	}
 	if err != nil {
 		return RelayEvent{}, err
 	}
@@ -76,6 +82,9 @@ func (h *ToxSession) relayExchange(ctx context.Context, relay Introduction, text
 		step, err := h.RelayStep(ctx, raw)
 		if err != nil {
 			return nil, err
+		}
+		if step.Offer != nil {
+			return h.DecideRelayFile(ctx, *step.Offer, *step.Offer == file.expected, file.expected.Size)
 		}
 		event = step
 		return step.Packet, nil

@@ -133,6 +133,7 @@ func TestMSG004RelayInterrupted(t *testing.T) {
 	s := c.sessions[x.peer]
 	other := y.node.chats[y.owner].sessions[y.peer]
 	s.relay = &routeState{client: new(tox.Client), step: 6, file: &relayFile{label: "test", data: []byte{1}}}
+	requireOK(t, s.reserveOffer("test", []byte{1}))
 	_, err := s.relayPayload(c, other.encrypt([]byte{1}, 0))
 	requireOK(t, err)
 	if x.node.fileBytes != 1 {
@@ -143,5 +144,63 @@ func TestMSG004RelayInterrupted(t *testing.T) {
 	_, err = s.relayPayload(c, other.encrypt([]byte{0x51, 1, 0, 2}, 0))
 	if err != ErrSession || x.node.fileBytes != 0 || len(c.sessions) != 0 {
 		t.Fatal("canceled session survived")
+	}
+}
+
+func TestMSG004RelayDecision(t *testing.T) {
+	ctx := t.Context()
+	pin := public([32]byte{5})
+	x, y, _, _ := sessionPair(t)
+	defer y.Close()
+	x.node.fileBytes = fileBudget
+	_, err := x.StartRelayFile(ctx, pin, "test", []byte{1})
+	if err != ErrBudget {
+		t.Fatal("sender budget")
+	}
+	x.node.fileBytes = 0
+	_, err = x.StartRelayFile(ctx, pin, "test", []byte{1})
+	requireOK(t, err)
+	if x.node.fileBytes != 1 {
+		t.Fatal("sender not reserved")
+	}
+	requireOK(t, x.Close())
+	if x.node.fileBytes != 0 {
+		t.Fatal("sender leak")
+	}
+	_, err = x.DecideRelayFile(ctx, FileOffer{}, true, 0)
+	if err == nil {
+		t.Fatal("closed decision")
+	}
+	for _, mode := range []string{"budget", "early", "failed-wrap"} {
+		left, right, _, _ := sessionPair(t)
+		confirmPair(t, left, right)
+		offer := startFile(t, left, right, []byte{1, 2})
+		s := right.node.chats[right.owner].sessions[right.peer]
+		s.relay = &routeState{file: new(relayFile), client: new(tox.Client), step: 7}
+		switch mode {
+		case "budget":
+			other := offer
+			other.Name = "different.bin"
+			_, err = right.DecideRelayFile(ctx, other, true, offer.Size)
+			if err != ErrTransfer || right.node.fileBytes != 0 {
+				t.Fatal("changed offer accepted")
+			}
+			_, err = right.DecideRelayFile(ctx, offer, true, 1)
+			if err != ErrBudget || right.node.fileBytes != 0 {
+				t.Fatal("over budget")
+			}
+		case "early":
+			_, err = right.RelayStep(ctx, []byte{1})
+			if err != ErrSession {
+				t.Fatal("continued before approval")
+			}
+		case "failed-wrap":
+			_, err = right.DecideRelayFile(ctx, offer, true, offer.Size)
+			if err != ErrSession || right.node.fileBytes != 0 {
+				t.Fatal("reservation leak")
+			}
+		}
+		requireOK(t, left.Close())
+		requireOK(t, right.Close())
 	}
 }

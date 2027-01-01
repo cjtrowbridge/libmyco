@@ -136,10 +136,10 @@ func (r trialRelay) exchange(t *testing.T, ctx context.Context, lab *torlab.Lab,
 				t.Fatal("unreleased file buffers")
 			}
 			if mode == "file-accept" {
-				if receive.received == nil || receive.received.FileOffer != receive.expected || !bytes.Equal(receive.received.Data, send.data) || send.declined || receive.declined {
+				if got.File == nil || got.File.FileOffer != receive.expected || !bytes.Equal(got.File.Data, send.data) || sent.event.Canceled || got.Canceled {
 					t.Fatal("file mismatch")
 				}
-			} else if receive.received != nil || mode == "file-decline" && (!send.declined || !receive.declined) {
+			} else if got.File != nil || mode == "file-decline" && (!sent.event.Canceled || !got.Canceled) {
 				t.Fatal("file released without authorization")
 			}
 		}

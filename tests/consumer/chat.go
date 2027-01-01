@@ -49,8 +49,9 @@ func contacts() {
 	if err != myco.ErrSession || len(first) != 128 {
 		panic("relay reflected its handshake")
 	}
-	relayExchange(ctx, node, other, a, b, true)
-	relayExchange(ctx, node, other, a, b, false)
+	for _, mode := range []string{"damage", "text", "file-damage", "file-decline", "file-accept"} {
+		relayExchange(ctx, node, other, a, b, mode)
+	}
 	x, y := connectChat(ctx, node, other, a, b)
 	deliver(ctx, x, y)
 	_, err = x.OfferFile(ctx, "../escape", nil)
