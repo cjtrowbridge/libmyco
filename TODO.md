@@ -19,6 +19,6 @@
 - [?] M11a and M11b. Synthetic recordings verified offline. Live delivery pending.
 - [?] M12a. Fixed roster exchange passes offline. Provisioning and live compatibility remain open.
 - [?] M12b. Single encrypted packet and receipt verified offline. Secure provisioning and live trials pending.
-- [?] M13. Offline public operations checked across processes. Relay acknowledgment failure and recovery tested. Repeat after M08b and M09b have live transports.
+- [?] M13. Offline public operations checked across processes. Relay acknowledgment failure and recovery tested. All 93 exports exercised and repeated isolated shutdown measured. Repeat after M08b and M09b have live transports.
 - [ ] Independent trials. Obtain a consenting lab topology and independent peer implementations. Run only after the applicable isolation checks.
 - [?] M03b. Bootstrap enforces socket denial on offline tests and the consumer. Isolated route policy and retry bounds pass. IPFS and Tox transactions pass through simulated third-party paths. Pre-attachment cancellation verified. Verify outages and runtime isolation before any public traffic. Never enable local exit operation.

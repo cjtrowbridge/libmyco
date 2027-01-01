@@ -902,6 +902,15 @@ experiment. Keep recorded messages available independently.
 
 ## Resource measurement
 
+Run `TestRES002DocumentLifetime` for the [isolated lifetime workload](../journal/service-lifetime.md).
+After a warm cycle alternate retirement and cancellation across four
+more cycles with two registrations, sixteen uploads and two idle
+preparations each. Require four owned links while waiting, no extra
+acquisitions on idle ticks, no retained links, timers or work reservations
+after stopping and no increase in process descriptors or goroutines
+after one second. Keep whole-test RSS and timing separate from the
+external consumer and from future live measurements.
+
 Measure a baseline and candidate on the same hardware, OS, toolchain, flags,
 data set and network conditions. Separate cold and warm starts, collect
 multiple samples and show spread. Record the interval, repetitions and expected

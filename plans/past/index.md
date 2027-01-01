@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-31-54 | plans/past/2026-12-31-18-29-41_service-lifetime.md | Measure service shutdown and headless consumer costs | M03a M03b M13 RES-001 RES-002 RES-003 API-002 TST-002. Measure repeated isolated publication, idle worker lifetime and external consumer costs separately.
 2026-12-31-18-29-16 | plans/past/2026-12-31-18-26-17_document-worker.md | Serve both descriptor periods with an isolated document worker | M03a M03b M04c NET-001 NET-002 NET-003 DSC-003 RES-001. Separate idle introduction lifetime from active transaction deadlines and service both registrations under bounded local scheduling.
 2026-12-31-18-26-05 | plans/past/2026-12-31-18-24-15_pending-streams.md | Cancel pending guard and seed streams on retirement | M03b NET-001 NET-002 NET-003 RES-001. Cover the interval between authorization and attachment of a first-hop stream.
 2026-12-31-18-23-56 | plans/past/2026-12-31-18-21-34_cold-descriptors.md | Fetch a complete cold cache without disclosing sampled guards | M03a M03b NET-001 NET-002 NET-003 PRV-001 RES-001. Request signed descriptor pages in consensus order through the fixed seed, with no guard-specific request.
