@@ -114,7 +114,7 @@ func processChecks() {
 		check(err)
 		check(<-imported)
 		check(n.Pin(ctx, id, name, snapshot.Sequence))
-		talk(ctx, n, p, false, id, key)
+		talk(ctx, n, p, false, id, key, name)
 	})
 	check(n.Close())
 	worker(ctx, "--test-offline", reader, func(p pipe) {
@@ -154,7 +154,7 @@ func child(mode string) {
 		p.send([]byte(shared.Name))
 		p.send(shared.Signed)
 		p.send(shared.RSS)
-		talk(ctx, n, p, true, id, key)
+		talk(ctx, n, p, true, id, key, shared.Name)
 	case "--test-offline":
 		key, name := p.read(), string(p.read())
 		ids, err := n.Accounts()
@@ -166,9 +166,19 @@ func child(mode string) {
 		check(n.LoadAccount(ctx, id, key))
 		pub, err := n.Resolve(ctx, name)
 		check(err)
+		if pub.Sequence != 3 || pub.Feed.ToxID == "" {
+			panic("missing updated contact")
+		}
+		tip, err := n.Retention(ctx, id, name, pub.Sequence)
+		check(err)
+		if tip.Pinned || tip.Sharing || !tip.Following {
+			panic("claim copied to new revision")
+		}
+		pub, err = n.Revision(ctx, name, 1)
+		check(err)
 		state, err := n.Retention(ctx, id, name, pub.Sequence)
 		check(err)
-		if pub.Feed.Title != "Offline" || !state.Pinned || !state.Following || state.Sharing {
+		if pub.Feed.Title != "Offline" || pub.Feed.ToxID != "" || !state.Pinned || !state.Following || state.Sharing {
 			panic("offline retention")
 		}
 		check(n.Unpin(ctx, id, name, pub.Sequence))
@@ -179,7 +189,7 @@ func child(mode string) {
 	check(n.Close())
 }
 
-func talk(ctx context.Context, n *myco.Node, p pipe, initiator bool, publisher myco.AccountID, local []byte) {
+func talk(ctx context.Context, n *myco.Node, p pipe, initiator bool, publisher myco.AccountID, local []byte, name string) {
 	key := make([]byte, 32)
 	rand.Read(key)
 	me, err := n.CreateToxIdentity(ctx, key)
@@ -214,8 +224,13 @@ func talk(ctx context.Context, n *myco.Node, p pipe, initiator bool, publisher m
 	check(err)
 	feed := myco.Feed{Title: "Independent", Description: "Private contact policy", ToxID: me}
 	deadline := time.Now().Add(time.Hour)
-	_, err = n.Publish(ctx, publisher, feed, deadline)
-	check(err)
+	if initiator {
+		changeHint(ctx, n, p, publisher, feed, deadline)
+	} else {
+		observeHint(ctx, n, p, name, me, peer)
+		_, err = n.Publish(ctx, publisher, feed, deadline)
+		check(err)
+	}
 	check(n.LockAccount(publisher))
 	_, err = n.Publish(ctx, publisher, feed, deadline)
 	if err != myco.ErrLocked {
@@ -270,4 +285,61 @@ func talk(ctx context.Context, n *myco.Node, p pipe, initiator bool, publisher m
 	p.send(reply.Packet)
 	_, err = h.Receive(ctx, p.read())
 	check(err)
+}
+
+// INT-004 and WEB-003. Change a real signed public contact hint while
+// both peers still hold their original authenticated private session.
+func changeHint(ctx context.Context, n *myco.Node, p pipe, account myco.AccountID, feed myco.Feed, deadline time.Time) {
+	key := make([]byte, 32)
+	rand.Read(key)
+	other, err := n.CreateToxIdentity(ctx, key)
+	check(err)
+	route, err := n.ToxDHTKey(ctx, other)
+	check(err)
+	for _, hint := range []string{feed.ToxID, other} {
+		feed.ToxID = hint
+		pub, err := n.Publish(ctx, account, feed, deadline)
+		check(err)
+		check(n.AllowSharing(ctx, account, pub.Name, pub.Sequence))
+		shared, err := n.SharedPublication(ctx, pub.Name)
+		check(err)
+		p.send(shared.Signed)
+		p.send(shared.RSS)
+	}
+	// The routing hint comes from the fixture, independently of the feed.
+	p.send(route[:])
+	check(n.LockToxIdentity(other))
+}
+
+func observeHint(ctx context.Context, n *myco.Node, p pipe, name, me, peer string) {
+	before, err := n.Resolve(ctx, name)
+	check(err)
+	if before.Feed.ToxID != "" {
+		panic("implicit contact")
+	}
+	for i := range 2 {
+		notice := n.WatchPublications()
+		current, err := n.ImportPublication(ctx, name, p.read(), p.read())
+		check(err)
+		expectNotice(notice, true)
+		hint := current.Feed.ToxID
+		if current.Sequence != before.Sequence+1 || hint == "" || (hint == peer) != (i == 0) {
+			panic("unexpected signed hint")
+		}
+		original, err := n.Contact(ctx, me, peer)
+		check(err)
+		if original != myco.Approved {
+			panic("lost contact")
+		}
+		if i == 1 {
+			state, err := n.Contact(ctx, me, hint)
+			check(err)
+			route := [32]byte(p.read())
+			refused, err := n.OpenToxSession(ctx, me, hint, route, true)
+			if state != myco.Unknown || err != myco.ErrContact || refused != nil {
+				panic("public hint authorized chat")
+			}
+		}
+		before = current
+	}
 }

@@ -273,8 +273,13 @@ attempts by subsystem. Separate shared Tor costs from each protocol.
 | Messaging only | Add a consenting test contact by Tox ID and exchange text | Mandatory IPNS lookup, content store, pins or IPFS discovery |
 | Both | Run both cases, then disable or interrupt each in turn | Cross-protocol fallback, shared routing state or loss of the healthy session |
 
-In combined mode omit the optional contact field, then change it in a later
-profile. Check that publication still works and an established conversation
+The [combined consumer](../journal/contact-hints.md) imports three
+signed revisions in separate processes. Start without a public contact,
+then advertise the existing peer and finally a different Tox identity.
+Supply a valid routing key separately for the changed contact. Require
+refusal before consent and a confirmed exchange on the original session.
+On restart check the privately pinned first revision and followed current
+revision separately. Check that publication still works and an established conversation
 cannot silently change recipients. Test common Tor loss separately. Compare
 separate and shared runtime configurations before adopting any sharing.
 A simulated pass is insufficient for a claim about an existing public network.

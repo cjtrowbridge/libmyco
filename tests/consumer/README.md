@@ -12,5 +12,5 @@
 - `recording.go`: Send synthetic audio and video and compare decoded buffers after disconnection.
 - `group.go`: Deliver private invitations and exercise four-party text, departure and fresh rejoin.
 - `mail.go`: Transfer a one-use grant, volunteer-held packet and retry receipt through distinct pair sessions.
-- `process.go`: Check publication wakeups and encrypted text between independent processes, then reopen offline.
+- `process.go`: Change the advertised contact during authenticated chat across independent processes, verify wakeups and reopen the earlier pin offline.
 - `withdrawal.go`: Resolve and retrieve a new publication through native referrals after starter and publisher departure.

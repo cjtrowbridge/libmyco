@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-20-07-15 | plans/past/2026-12-31-20-04-51_contact-hints.md | Keep authenticated chat independent of profile changes | M06b, M09a and M13. Check WEB-003, INT-004, SEC-001 and API-002 when signed RSS advertises a changed Tox ID.
 2026-12-31-20-04-29 | plans/past/2026-12-31-19-58-55_scheduled-directory.md | Schedule guarded directory refresh from signed freshness | M03a, M03b. Exercise NET-001, NET-003, SEC-001 and RES-001 using the current epoch and a disposable checkpoint key.
 2026-12-31-19-58-42 | plans/past/2026-12-31-19-55-50_private-provisioning.md | Carry invitations and delayed text through approved pair sessions | M12a, M12b and M13. Exercise MSG-004, MSG-005, MSG-006 and API-002 through the compiled consumer using private files and independently approved identities.
 2026-12-31-19-55-38 | plans/past/2026-12-31-19-53-49_offline-symbols.md | Check the compiled offline consumer before execution | M03b and M13. Check the offline binary for known dialing, listening, DNS and proxy functions under NET-001, NET-002 and API-002.
