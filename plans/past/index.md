@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-30-30 | plans/past/2026-12-31-19-26-48_follow-cycle.md | Own discovery and transfer under one cancellable follow operation | M07a M08a REP-001 DSC-002 NET-001 NET-003 PRV-002. Bind a locally approved router and source to one subscription job. Bound queries, never follow an unapproved referral and allow unsubscription during discovery.
 2026-12-31-19-26-31 | plans/past/2026-12-31-19-23-27_partition-recovery.md | Reconcile a newer signed feed across partition and restart | M07a M08b M08d REP-001 REP-003 DSC-004 NET-003. Stop the starter, reader and original service. Publish a newer revision during reader absence, then recover through independent replacement stores on scheduled circuits.
 2026-12-31-19-23-09 | plans/past/2026-12-31-19-20-36_scheduled-withdrawal.md | Exercise scheduled Tox relay replacement after starter shutdown | M09b M09c M04c MSG-001 MSG-002 DSC-004 NET-002. Exercise a distinct independently approved relay found through an isolated signed feed after the original service closes. Preserve known peer scope.
 2026-12-31-19-20-23 | plans/past/2026-12-31-19-16-55_service-rollover.md | Restart isolated XML hosting after verified directory changes | M03a M03b M04c NET-001 NET-003 DSC-003 RES-002. Keep a single local document worker reservation across signed directory changes. Require fresh local guard bindings and cache before signing. Revoke on suspension and shutdown.

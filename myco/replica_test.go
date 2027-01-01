@@ -171,3 +171,32 @@ func TestREP001FollowApproval(t *testing.T) {
 		t.Fatal("locked")
 	}
 }
+
+func TestNET003FollowLookup(t *testing.T) {
+	ctx := t.Context()
+	lab := torlab.New(t)
+	reader, router := handoffStore(t, lab), handoffStore(t, lab)
+	name := router.id.Name()
+	requireOK(t, reader.n.Follow(ctx, reader.id, name))
+	attempts := 0
+	unavailable := func(context.Context, int) (net.Conn, error) {
+		attempts++
+		return nil, torlink.ErrLink
+	}
+	path := followPath{router.contact, reader.device, new(torlink.Contact), reader.docs, unavailable}
+	run := func(ctx context.Context, pin Introduction) error {
+		_, err := reader.n.runFollow(ctx, reader.id, name, path, &pin, LookupStep{})
+		return err
+	}
+	if run(nil, router.contact) != ErrIntroduction || run(ctx, Introduction{}) != ErrIntroduction {
+		t.Fatal("invalid query")
+	}
+	if run(ctx, router.contact) != torlink.ErrLink || attempts != 1 || reader.n.update != nil {
+		t.Fatal("unbounded lookup")
+	}
+	requireOK(t, reader.n.SetSuspended(ctx, true))
+	_, err := reader.n.lookupFollow(ctx, name, router.contact, path)
+	if err != ErrSuspended || attempts != 1 {
+		t.Fatal("lookup after suspension")
+	}
+}

@@ -1197,6 +1197,17 @@ enclosure count, manual pin and session grant. Pass zero to select the latest.
 Claims are plaintext in the private data directory. Following alone
 initiates no network activity.
 
+A private [follow operation](../journal/follow-cycle.md) can start with
+a separate, locally approved routing peer and expected provider. Reserve
+one subscription job before the first name query. Query the same router
+for providers after its 15-second replenishment interval. A referral to
+another router ends this operation. The full lookup API can return a
+referral for separate local approval. Never authorize the returned device
+or onion implicitly. Router expiry cancels the lookup even while waiting.
+Use a separate onion contact for content. The entire operation shares one
+90-second ceiling and one cancellation scope. The host schedules each
+attempt. An incoming request cannot trigger one.
+
 The [isolated update](../journal/follow-replica.md) requires a completed
 lookup result, a locally approved destination in that result and a
 followed name. Recheck the signature, directory, active account and claim.

@@ -909,6 +909,15 @@ creating the next reader. Prove the final holder can grant and withdraw
 document access and keep reading offline. Explicitly fail the next
 transport with an empty store. No external network is involved.
 
+Run `TestREP001FollowCycle` and `TestNET003FollowLookup` for the
+[combined follow operation](../journal/follow-cycle.md). Publish both
+services, complete the name and provider exchange, then retire the routing
+service as the block transfer begins. Count twelve client guard streams
+and two local 15-second waits. Require verified bytes and a single wake.
+Remove the claim during the first wait and expire the routing pin in a
+separate run. Refuse a referral to a different router, a provider mismatch
+and a guard outage without a content request. Confirm the job slot clears.
+
 Run `TestREP003PartitionRecovery` with virtual time. Pin the original
 revision and close the reader and starter. Publish and replicate an
 update while the reader is absent. Close the publisher before returning.
