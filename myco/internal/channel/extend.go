@@ -39,12 +39,16 @@ func newLayer(keys material) layer {
 // Build takes ownership of an isolated stream. No address is dialed here.
 // Reject an expired path even if the last exchange succeeds.
 func Build(ctx context.Context, conn net.Conn, path directory.Path) (*Circuit, error) {
+	return buildPath(ctx, conn, path, nil)
+}
+
+func buildPath(ctx context.Context, conn net.Conn, path directory.Path, retry *guardRetry) (*Circuit, error) {
 	hops, err := path.Hops(time.Now())
 	if err != nil {
 		conn.Close()
 		return nil, ErrLink
 	}
-	c, err := build(ctx, conn, hops)
+	c, err := buildWithRetry(ctx, conn, hops, retry)
 	if err != nil {
 		return nil, err
 	}
@@ -58,14 +62,24 @@ func Build(ctx context.Context, conn net.Conn, path directory.Path) (*Circuit, e
 }
 
 func build(ctx context.Context, conn net.Conn, hops [3]directory.Hop) (*Circuit, error) {
+	return buildWithRetry(ctx, conn, hops, nil)
+}
+
+func buildWithRetry(ctx context.Context, conn net.Conn, hops [3]directory.Hop, retry *guardRetry) (*Circuit, error) {
 	first := hops[0]
 	link, err := Open(ctx, conn, first.Endpoint.Addr(), first.Ed25519)
+	var c *Circuit
+	if err == nil {
+		c, err = link.Create(ctx, first.Ntor)
+	}
 	if err != nil {
+		if retry != nil && ctx.Err() == nil {
+			retry.failed(time.Now())
+		}
 		return nil, err
 	}
-	c, err := link.Create(ctx, first.Ntor)
-	if err != nil {
-		return nil, err
+	if retry != nil {
+		*retry = guardRetry{}
 	}
 	c.layers = append(c.layers, newLayer(c.keys))
 	clear(c.keys[:])

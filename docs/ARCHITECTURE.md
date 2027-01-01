@@ -270,7 +270,16 @@ previous sample in order. Missing members stay in the sample and an
 empty result fails closed. Use this initial sampling step only on first
 use. Never redraw because of an outage. This subset uses the default
 [minimum sample](https://spec.torproject.org/guard-spec/appendices.html)
-and has no reachability, confirmation or replacement policy yet.
+and preserves the draw order. In the isolated serial circuit builder,
+`NewPrimaries` takes the first three identities. Select the first listed
+member whose retry time has arrived. Keep unavailable slots reserved.
+An unsuccessful link or first hop proof starts the
+[primary retry schedule](https://spec.torproject.org/guard-spec/appendices.html).
+A successful first hop resets it even when an extension fails. Cancellation
+does not mark a guard unreachable. These in-memory timers implement part of
+[Tor guard selection](https://spec.torproject.org/guard-spec/algorithm.html).
+With no usable primary, wait. Nonprimary fallback, confirmation, retirement,
+network-specific parameters and coordination of parallel builds remain open.
 
 `InitializeTorDirectory` takes the installation's dedicated random 32-byte
 key and a `TorDirectory` with independently provisioned authority pins.
