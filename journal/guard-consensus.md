@@ -1,0 +1,7 @@
+# Signed directory refresh on an isolated guard
+
+M03a M03b NET-001 NET-002 NET-003 SEC-001 RES-001. Verified the saved key and authority roster before acquiring a primary. The fixture checked the literal consensus request and fragmented signed replies across more than 200 DATA cells, including a document above the ordinary short response limit. Every stream acknowledgment and version 1 circuit digest matched. Identical signed bytes kept the active epoch. Invalid input and rollback could not replace the trusted digest. A later signed document advanced it, and suspension after a circuit acknowledgment interrupted a separate refresh. Reopening confirmed durable rollback rejection.
+
+Bootstrap 20270101T021442.424039Z passed socket denial, race, build and external consumer. Coverage 5591/5702 with fixtures (98.05%) and 5221/5305 library (98.42%). Consumer 7,385,954 bytes, empty 1,821,735. Two extra focused race runs and Go 1.24 suite passed. Uncovered branches include interrupted circuit acknowledgment, stale primary and propagation of lower-level failures in preflight, stream acquisition and setup. The fixture initially failed because the prior signed bytes were not retained. Corrected the fixture before verification.
+
+The isolated refresh takes locally supplied pins, certificates and a live primary. No initial bootstrap, adaptive congestion control, public traffic or external compatibility claim.

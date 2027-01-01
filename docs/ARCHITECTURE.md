@@ -325,6 +325,20 @@ waiting for a circuit lock. A delayed timer cannot retire a replacement
 snapshot. Consumers of a circuit must still close it to clear local keys.
 Only isolated internal tests attach streams. No public dialer exists.
 
+The [isolated refresh](../journal/guard-consensus.md) starts from an
+already trusted epoch and independent signing certificates. Authenticate
+the saved checkpoint and roster before requesting a stream. Request
+only the [current microdescriptor consensus](https://spec.torproject.org/dir-spec/general-use-http-urls.html)
+via BEGIN_DIR at the current guard. Cap the uncompressed body at 8 MiB,
+headers at 2 KiB and response including END at 20,000 cells. Use the
+[legacy flow windows](https://spec.torproject.org/tor-spec/flow-control.html).
+Acknowledge every 50 DATA cells at stream level and every 100 at circuit
+level with a version 1 rolling digest. Allow 30 seconds overall with a
+15-second transfer deadline. Network work holds no node lock. Recheck
+the epoch before applying the same signed update and durable checkpoint
+procedure as an offline refresh. Rejection preserves the trusted state.
+This does not bootstrap an expired directory or retrieve signing keys.
+
 The [isolated descriptor worker](../journal/guard-descriptors.md) starts
 with a verified consensus and separately provisioned primary descriptor.
 Validate cached entries against the current consensus. Gather remaining

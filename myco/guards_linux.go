@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
@@ -79,16 +80,16 @@ func (n *Node) guardRecord(aead cipher.AEAD, aad []byte) (guardRecord, error) {
 // InitializeTorDirectory pins the host's authority roster on first use.
 // Supply a dedicated random 32-byte installation key. Starts no connection.
 func (n *Node) InitializeTorDirectory(ctx context.Context, key []byte, input TorDirectory) (DirectoryStatus, error) {
-	return n.acceptDirectory(ctx, key, input, true)
+	return n.acceptDirectory(ctx, key, input, true, nil)
 }
 
 // RefreshTorDirectory preserves the original sample and rejects missing state.
 // The same roster and key must be provided after restarting.
 func (n *Node) RefreshTorDirectory(ctx context.Context, key []byte, input TorDirectory) (DirectoryStatus, error) {
-	return n.acceptDirectory(ctx, key, input, false)
+	return n.acceptDirectory(ctx, key, input, false, nil)
 }
 
-func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirectory, initialize bool) (DirectoryStatus, error) {
+func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirectory, initialize bool, expected *directory.Consensus) (DirectoryStatus, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	var empty DirectoryStatus
@@ -96,21 +97,13 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 	if err != nil {
 		return empty, err
 	}
-	aead, err := protection(key)
+	if expected != nil && (!n.current(expected, time.Now()) || n.suspended) {
+		return empty, ErrDirectory
+	}
+	aead, pins, aad, err := guardProtection(key, input.Authorities)
 	if err != nil {
 		return empty, err
 	}
-	if len(input.Authorities) == 0 || len(input.Authorities) > 32 {
-		return empty, ErrDirectory
-	}
-	pins := slices.Clone(input.Authorities)
-	for _, id := range pins {
-		if len(id) != 40 {
-			return empty, ErrDirectory
-		}
-	}
-	slices.Sort(pins)
-	aad := []byte(guardFile + strings.Join(pins, ""))
 	var state guardRecord
 	if initialize {
 		_, err = os.Lstat(n.path() + "/" + guardFile)
@@ -166,4 +159,58 @@ func (n *Node) acceptEpoch(next directory.Snapshot, sample directory.GuardSample
 	if !n.suspended {
 		n.directory = n.transport.Install(next, sample)
 	}
+}
+
+func guardProtection(key []byte, authorities []string) (cipher.AEAD, []string, []byte, error) {
+	aead, err := protection(key)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if len(authorities) == 0 || len(authorities) > 32 {
+		return nil, nil, nil, ErrDirectory
+	}
+	pins := slices.Clone(authorities)
+	for _, id := range pins {
+		if len(id) != 40 {
+			return nil, nil, nil, ErrDirectory
+		}
+	}
+	slices.Sort(pins)
+	aad := []byte(guardFile + strings.Join(pins, ""))
+	return aead, pins, aad, nil
+}
+
+// refreshFromGuard requires an already verified live checkpoint. Release the
+// node lock for all stream operations and reject late work after retirement.
+func (n *Node) refreshFromGuard(ctx context.Context, key []byte, trust TorDirectory, docs map[[32]byte][]byte, open torlink.GuardStream) (DirectoryStatus, error) {
+	epoch, err := n.refreshEpoch(ctx, key, trust.Authorities)
+	if err != nil {
+		return DirectoryStatus{}, err
+	}
+	trust.Consensus, err = n.transport.Consensus(ctx, epoch, docs, open)
+	if err != nil {
+		return DirectoryStatus{}, err
+	}
+	return n.acceptDirectory(ctx, key, trust, false, epoch)
+}
+
+func (n *Node) refreshEpoch(ctx context.Context, key []byte, authorities []string) (*directory.Consensus, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	err := n.serving(ctx)
+	if err != nil {
+		return nil, err
+	}
+	aead, _, aad, err := guardProtection(key, authorities)
+	if err != nil {
+		return nil, err
+	}
+	state, err := n.guardRecord(aead, aad)
+	if err != nil {
+		return nil, err
+	}
+	if !n.current(n.directory, time.Now()) || state.last.Digest != n.directory.Digest {
+		return nil, ErrDirectory
+	}
+	return n.directory, nil
 }

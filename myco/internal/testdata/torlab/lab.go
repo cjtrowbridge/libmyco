@@ -77,12 +77,12 @@ func NewTerminal(c *tls.Conn, id [4]byte, s [3]Synthetic) *Terminal {
 }
 
 type Lab struct {
-	Snapshot             directory.Snapshot
-	Docs                 map[[32]byte][]byte
-	Pin, Cert, Consensus string
-	peers                [12]Synthetic
-	leaf                 tls.Certificate
-	Hello                []byte
+	Snapshot                       directory.Snapshot
+	Docs                           map[[32]byte][]byte
+	Pin, Cert, Consensus, Previous string
+	peers                          [12]Synthetic
+	leaf                           tls.Certificate
+	Hello                          []byte
 }
 
 func New(t *testing.T) *Lab {
@@ -114,10 +114,11 @@ func New(t *testing.T) *Lab {
 		}
 		hops[i] = f.peers[i].Hop
 	}
-	f.Snapshot, f.Docs = SnapshotFixture(t, hops[:], func(_ *testing.T, pin, cert, consensus, _, _ string) {
+	f.Snapshot, f.Docs = SnapshotFixture(t, hops[:], func(_ *testing.T, pin, cert, consensus, previous, _ string) {
 		f.Pin = pin
 		f.Cert = cert
 		f.Consensus = consensus
+		f.Previous = previous
 	})
 	return f
 }

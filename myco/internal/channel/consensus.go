@@ -1,0 +1,69 @@
+// Fetch only the current uncompressed microdescriptor consensus.
+// Authenticate the directory separately before installing the returned bytes.
+package channel
+
+import (
+	"context"
+	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
+)
+
+// Legacy fixed windows. The peer sent 50 more stream cells and, on
+// alternate windows, 100 circuit cells. Requests fit in a single DATA cell.
+func (c *Circuit) acknowledge(count int) error {
+	conn := c.link.conn
+	if count%100 == 0 {
+		digest := c.layers[len(c.layers)-1].received.Sum(nil)
+		tag := append([]byte{1, 0, 20}, digest[:20]...)
+		err := sendRelay(conn, c.id, c.layers, 0, 5, tag)
+		if err != nil {
+			return err
+		}
+	}
+	return sendRelay(conn, c.id, c.layers, 1, 5, nil)
+}
+
+// Consensus returns untrusted bytes only from the primary of an existing
+// live epoch. No authority pins or signing certificates are learned here.
+func (o *Owner) Consensus(ctx context.Context, epoch *directory.Consensus, docs map[[32]byte][]byte, open GuardStream) ([]byte, error) {
+	o.mu.Lock()
+	guard, err := o.guard(epoch)
+	s := o.snapshot
+	o.mu.Unlock()
+	if err != nil || ctx.Err() != nil {
+		return nil, ErrLink
+	}
+	_, err = s.GuardHop(time.Now(), guard, docs)
+	if err != nil {
+		return nil, ErrLink
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	conn, err := open(ctx, guard)
+	if err != nil {
+		return nil, err
+	}
+	c, err := o.Prepare(ctx, conn, epoch, guard, docs)
+	if err != nil {
+		return nil, err
+	}
+	defer c.Close()
+	var body []byte
+	err = c.once(ctx, func() error {
+		err := c.beginDirectory([]byte("GET /tor/status-vote/current/consensus-microdesc HTTP/1.0\r\n\r\n"))
+		if err != nil {
+			return err
+		}
+		raw, err := c.receiveBody(8<<20, 20000)
+		if err != nil {
+			return err
+		}
+		body, err = boundedResponse(raw, 8<<20)
+		return err
+	})
+	if err != nil || len(body) == 0 {
+		return nil, ErrLink
+	}
+	return body, nil
+}

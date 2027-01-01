@@ -33,7 +33,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `retention_test.go`: Verify independent grants, claim persistence, cleanup and storage exhaustion.
 - `document_linux.go`: Select XML for exact approved profile and stylesheet requests offline.
 - `document_test.go`: Verify the approved read-only path and empty rejection results.
-- `guards_linux.go`: Pin an offline authority set and persist an encrypted guard sample and consensus checkpoint.
+- `guards_linux.go`: Pin authority inputs and checkpoint the guard sample on offline or isolated refresh.
+- `guard_refresh_test.go`: Verify authenticated directory refresh, flow windows, rollback and retirement.
 - `guards_test.go`: Reject altered guard state, substitutions, canceled writes and missing files.
 - `peers_linux.go`: List explicitly public onion introductions and validate bounded RSS without dialing.
 - `peers_test.go`: Check introduction scope, withdrawal, expiry, canonical formatting and resource bounds.

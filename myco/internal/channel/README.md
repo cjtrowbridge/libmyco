@@ -23,6 +23,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `hs_test.go`: Compare Tor hs-ntor vectors and reject replay, altered metadata and substitution.
 - `connect.go`: Resolve a pinned onion service and complete one isolated client rendezvous.
 - `connect_test.go`: Check revision conflicts, cancellation and interrupted meeting cleanup.
+- `consensus.go`: Fetch a bounded consensus through the primary with receive window acknowledgments.
 - `micro.go`: Fetch signed microdescriptor batches from the authenticated primary.
 - `micro_test.go`: Verify exact directory requests and atomic rejection of incomplete responses.
 - `match.go`: Authenticate one guard before matching a request to a signed rendezvous path.

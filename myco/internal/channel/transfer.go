@@ -68,27 +68,34 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 }
 
 func (c *Circuit) directoryStream(request []byte) ([]byte, error) {
-	conn := c.link.conn
-	err := sendRelay(conn, c.id, c.layers, 1, 13, nil)
-	if err != nil {
-		return nil, ErrLink
-	}
-	cmd, id, _, err := receiveRelay(conn, c.id, c.layers)
-	if err != nil || cmd != 4 || id != 1 {
-		return nil, ErrLink
-	}
-	err = c.writeData(id, request)
+	err := c.beginDirectory(request)
 	if err != nil {
 		return nil, err
 	}
 	return c.readReply()
 }
 
+func (c *Circuit) beginDirectory(request []byte) error {
+	conn := c.link.conn
+	err := sendRelay(conn, c.id, c.layers, 1, 13, nil)
+	if err != nil {
+		return ErrLink
+	}
+	cmd, id, _, err := receiveRelay(conn, c.id, c.layers)
+	if err != nil || cmd != 4 || id != 1 {
+		return ErrLink
+	}
+	return c.writeData(id, request)
+}
+
 func (c *Circuit) readReply() ([]byte, error) {
+	return c.receiveBody(maxReply, 50)
+}
+
+func (c *Circuit) receiveBody(limit, cells int) ([]byte, error) {
 	conn := c.link.conn
 	var response []byte
-	// Stay below the first stream SENDME threshold, including fragmented data.
-	for range 50 {
+	for count := 1; count <= cells; count++ {
 		cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
 		if err != nil || id != 1 {
 			return nil, ErrLink
@@ -96,21 +103,31 @@ func (c *Circuit) readReply() ([]byte, error) {
 		if cmd == 3 && len(data) == 1 && data[0] == 6 {
 			return response, nil
 		}
-		if cmd != 2 || len(data) == 0 || len(response)+len(data) > maxReply+2048 {
+		if cmd != 2 || len(data) == 0 || len(response)+len(data) > limit+2048 {
 			return nil, ErrLink
 		}
 		response = append(response, data...)
+		if cells > 50 && count%50 == 0 {
+			err = c.acknowledge(count)
+			if err != nil {
+				return nil, ErrLink
+			}
+		}
 	}
 	return nil, ErrLink
 }
 
 func directoryResponse(data []byte) ([]byte, error) {
+	return boundedResponse(data, maxReply)
+}
+
+func boundedResponse(data []byte, limit int) ([]byte, error) {
 	end := bytes.Index(data, []byte("\r\n\r\n"))
 	if end < 0 || end > 2044 {
 		return nil, ErrLink
 	}
 	body := data[end+4:]
-	if len(body) > maxReply {
+	if len(body) > limit {
 		return nil, ErrLink
 	}
 	status, headers, _ := strings.Cut(string(data[:end]), "\r\n")

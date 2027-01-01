@@ -283,6 +283,12 @@ filter does not prevent reads or writes on an inherited socket. This
 test is independent of any future live destination audit and does not
 add a runtime dependency to the library or consumer.
 
+Run `TestNET001GuardRefresh` for [signed guard refresh](../journal/guard-consensus.md).
+Check the exact request, a signed reply over 20 KiB, the digest and stream
+ID of each flow acknowledgment, invalid input, rollback, suspension during
+receipt and rejection of retired work. Reopen and confirm the last valid
+checkpoint still rejects the older signed directory.
+
 Run `TestNET001Microdescriptors` and `TestDSC003PublishedPeers` for
 [guard retrieval](../journal/guard-descriptors.md). Begin with only the
 primary's microdescriptor. Check both exact request lines and all
