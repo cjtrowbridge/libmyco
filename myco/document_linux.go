@@ -20,6 +20,9 @@ func (n *Node) PublicDocument(ctx context.Context, method, target string) (Docum
 	if method != "GET" || len(target) > 160 {
 		return Document{}, ErrPrivate
 	}
+	if target == "/peers" {
+		return n.peerDocument(ctx)
+	}
 	tail, ok := strings.CutPrefix(target, "/ipns/")
 	name, file, slash := strings.Cut(tail, "/")
 	if !ok || !slash || file != "" && file != "feed.xml" && file != styleName {

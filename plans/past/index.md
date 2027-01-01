@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-15-51 | plans/past/2026-12-31-16-13-53_peer-feed.md | Offer bounded protocol introductions on the XML service | M04b, M04c and M07c partial for DSC-001, DSC-003, PRV-002, WEB-002, NET-002 and RES-001.
 2026-12-31-16-13-36 | plans/past/2026-12-31-16-11-49_replica-binding.md | Bind each descriptor exchange to its selected directory | M03a and M03b partial, NET-001, NET-003, RES-001 and SEC-001.
 2026-12-31-16-11-34 | plans/past/2026-12-31-16-09-10_descriptor-transfer.md | Transfer signed onion descriptors on dedicated isolated circuits | M03a, NET-001, NET-002, NET-003 and SEC-001. Connect placement and descriptor work to a bounded Tor directory stream.
 2026-12-31-16-08-41 | plans/past/2026-12-31-16-07-02_descriptor-ring.md | Locate v3 descriptor replicas from signed directory data | M03a offline HSDir selection for NET-001, SEC-001 and RES-001.

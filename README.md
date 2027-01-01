@@ -22,6 +22,7 @@ directory checkpoint offline using independently supplied pins and signed docume
 and rendezvous tests use six in-memory three-hop circuits. Two carry a signed service descriptor through a synthetic directory.
 The isolated service handshake matches
 [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html). One restricted XML request can traverse those simulated circuits.
+The [public introduction feed](docs/ARCHITECTURE.md#active-participation) supports short-lived onion hints offline.
 No public Tor connection or listener starts. The [publication API](docs/ARCHITECTURE.md#publication-flow) signs RSS snapshots,
 imports public copies and checks revisions offline. [Local retention](docs/ARCHITECTURE.md#retention-and-consent)
 tracks subscriptions, pins and separate session sharing grants. The consumer

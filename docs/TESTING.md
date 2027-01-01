@@ -360,6 +360,10 @@ isolation. Report observed configurations and limits of the guarantee.
 
 ## Introduction tests
 
+Run `TestDSC003PublicHints`, `TestNET002PeerDenial` and the isolated stream
+fixture for the [offline RSS profile](../journal/peer-feed.md). Verify empty,
+full and withdrawn lists in addition to malformed inputs and shutdown.
+
 Run a client with a bundled contact, a manual invitation, retained peers and
 no contacts, each in isolation. Test IPFS-only and Tox-only introductions,
 both protocols together and a node without inbound reachability. Confirm

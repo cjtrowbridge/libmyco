@@ -546,10 +546,19 @@ reports that it needs an introduction. It cannot discover a network from
 a name alone.
 
 Reachable Myco HTTP hosts provide read-only `GET /peers` automatically.
-Use a bounded RSS feed of authorized public introductions. The proposed
-encoding uses one item per introduction with versioned `myco:` namespace
-fields for protocol, v3 service address, port, expected protocol identity (IPFS Peer ID or Tox bootstrap public key),
-service role and expiry. A bootstrap key is distinct from a user's Tox ID.
+Offline `PublicDocument` always includes this route for a directory-backed
+node, with an empty RSS channel when there are no public entries.
+`SetPublicIntroductions` replaces only host-authorized session listings.
+Pass nil to withdraw all. Shutdown clears the list. Never auto-publish
+an imported hint. Automatic population by active protocols remains pending.
+
+Use at most 32 entries, a 16 KiB document and 24 hours of remaining
+validity. Each RSS item contains one `myco:bootstrap` element in
+`urn:libmyco:peers:1`. Its attributes carry protocol (`ipfs` or `tox`),
+canonical checksummed v3 onion address, nonzero virtual port, expected
+identity and expiry in Unix seconds. The IPFS identity is an inline
+Ed25519 Peer ID in base36 CID form. Supply a distinct device key. Tox
+uses a 32-byte bootstrap key in uppercase hex. A bootstrap key is distinct from a user's Tox ID.
 No private neighbor table, subscriber list, account inventory or live
 connection status is exposed.
 
@@ -573,7 +582,8 @@ the profile and stylesheet paths below. Supply the original unmodified
 request target up to 160 bytes. Only exact GET requests qualify. An
 error always has an empty document. Return approved RSS as `application/xml`
 and the local style as `text/xsl` with UTF-8. This method has no socket,
-HTTP parser, onion session, headers or `/peers` implementation.
+HTTP parser, onion session or headers. `ParseIntroductions` accepts the
+canonical RSS format, rejects ambiguous lists and omits expired hints.
 
 | Proposed GET path | Response |
 | --- | --- |

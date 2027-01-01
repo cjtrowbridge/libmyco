@@ -26,7 +26,7 @@ func response(ctx context.Context, request []byte, lookup Lookup) []byte {
 	}
 	r, err := http.ReadRequest(bufio.NewReader(bytes.NewReader(request)))
 	if err != nil || r.Method != "GET" || r.ProtoMajor != 1 || r.ProtoMinor > 1 || r.ContentLength != 0 || len(r.TransferEncoding) != 0 ||
-		r.URL.IsAbs() || !strings.HasPrefix(r.RequestURI, "/ipns/") || len(r.RequestURI) > 160 || r.Header.Get("Upgrade") != "" {
+		r.URL.IsAbs() || r.RequestURI != "/peers" && !strings.HasPrefix(r.RequestURI, "/ipns/") || len(r.RequestURI) > 160 || r.Header.Get("Upgrade") != "" {
 		return []byte(empty)
 	}
 	body, style := lookup(ctx, r.RequestURI)

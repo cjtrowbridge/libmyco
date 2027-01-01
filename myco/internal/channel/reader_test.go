@@ -117,6 +117,12 @@ func TestWEB002IsolatedStream(t *testing.T) {
 		doc, _ := n.PublicDocument(ctx, "GET", path)
 		return doc.Body, strings.HasPrefix(doc.MediaType, "text/xsl")
 	}
+	hints := get(t, lookup, "/peers")
+	_, xml, ok := bytes.Cut(hints, []byte("\r\n\r\n"))
+	peers, err := myco.ParseIntroductions(xml)
+	if err != nil || !ok || len(peers) != 0 || bytes.Contains(xml, []byte(p.Name)) {
+		t.Fatal("private introduction", err)
+	}
 	base := "/ipns/" + p.Name + "/"
 	err = n.AllowSharing(ctx, id, p.Name, 1)
 	if err != nil {

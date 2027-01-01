@@ -5,7 +5,10 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/hex"
 	"os"
+	"strings"
+	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco"
 )
@@ -41,6 +44,25 @@ func credentials() {
 	check(err)
 	if len(address) != 62 {
 		panic("unexpected v3 address length")
+	}
+	public := make([]byte, 32)
+	rand.Read(public)
+	hint := myco.Introduction{Protocol: "tox", Onion: address, Port: 33445, Identity: strings.ToUpper(hex.EncodeToString(public)), Expires: time.Now().Unix() + 600}
+	check(n.SetPublicIntroductions(ctx, []myco.Introduction{hint}))
+	doc, err := n.PublicDocument(ctx, "GET", "/peers")
+	check(err)
+	hints, err := myco.ParseIntroductions(doc.Body)
+	check(err)
+	if len(hints) != 1 || hints[0] != hint {
+		panic("public bootstrap list")
+	}
+	check(n.SetPublicIntroductions(ctx, nil))
+	doc, err = n.PublicDocument(ctx, "GET", "/peers")
+	check(err)
+	hints, err = myco.ParseIntroductions(doc.Body)
+	check(err)
+	if len(hints) != 0 {
+		panic("bootstrap withdrawal")
 	}
 	check(n.Close())
 	n, err = myco.Open(ctx, cfg)
