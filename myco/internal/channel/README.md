@@ -23,6 +23,8 @@ peers and disposable identities. There is no dialer or relay mode.
 - `hs_test.go`: Compare Tor hs-ntor vectors and reject replay, altered metadata and substitution.
 - `connect.go`: Resolve a pinned onion service and complete one isolated client rendezvous.
 - `connect_test.go`: Check revision conflicts, cancellation and interrupted meeting cleanup.
+- `match.go`: Authenticate one guard before matching a request to a signed rendezvous path.
+- `match_test.go`: Reject forged or replayed introductions before any guard extension.
 - `meeting.go`: Exchange introductions and install the authenticated end-to-end virtual layer.
 - `meeting_test.go`: Join four in-memory circuits and compare virtual keys in both directions.
 - `reader.go`: Serve one short XML response on the fixed local service port with no forwarding.

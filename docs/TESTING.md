@@ -493,6 +493,13 @@ for [device authentication](../journal/peer-authentication.md). Check the
 wrong installation, altered extension, invalid self-signature, missing
 client certificate, expiration and interruption on a socket-free stream.
 
+Run `TestNET002ServiceMatch` and `TestNET003GuardPreparation` for
+[service matching](../journal/service-match.md). Observe the preauthenticated
+guard. Even one extension byte fails the negative test. Substitute an
+unknown relay, changed address or key, another introduction or a relay
+lacking HSRend. Reject bad MACs, replay and cancellation. Confirm a
+failed first hop retains the primary retry delay.
+
 Run `TestSEC001Contact`, `TestNET003InterruptedMeeting`,
 `TestNET003RendezvousSeparation` and `TestNET003DiscoveryShutdown`
 for [client selection](../journal/onion-client.md). Require three guard

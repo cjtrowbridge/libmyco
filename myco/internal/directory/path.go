@@ -103,9 +103,7 @@ func (s Snapshot) StablePath(now time.Time, sample GuardSample, indices [3]int, 
 				return Path{}, ErrFormat
 			}
 		}
-		outbound := i == 2 && r.Exit && !r.BadExit
-		route.hops[i] = Hop{IPFSClient: outbound && keys[i].ports.block, ToxClient: outbound && keys[i].ports.chat, Endpoint: r.Endpoint, Identity: r.Identity, Ed25519: keys[i].Ed25519, Ntor: keys[i].Ntor,
-			HSDir: r.HSDir && supports(r.protocols, "HSDir", 2), Introduction: supports(r.protocols, "HSIntro", 4), Rendezvous: supports(r.protocols, "HSRend", 2)}
+		route.hops[i] = r.hop(keys[i], i == 2)
 	}
 	return route, nil
 }
@@ -134,4 +132,24 @@ func (s Snapshot) Introduction(now time.Time, id [20]byte, docs map[[32]byte][]b
 		return i, Hop{Introduction: true, Identity: id, Endpoint: r.Endpoint, Ed25519: keys.Ed25519, Ntor: keys.Ntor}, nil
 	}
 	return -1, Hop{}, ErrFormat
+}
+
+// GuardHop checks the authenticated first hop before a service waits for
+// introductions. The primary owner separately verifies sample membership.
+func (s Snapshot) GuardHop(now time.Time, index int, docs map[[32]byte][]byte) (Hop, error) {
+	if index < 0 || index >= len(s.Relays) {
+		return Hop{}, ErrGuards
+	}
+	r := s.Relays[index]
+	k, err := s.Keys(index, docs[r.Descriptor], now)
+	if err != nil || !r.GuardFlags() || !r.eligible(false) {
+		return Hop{}, ErrGuards
+	}
+	return r.hop(k, false), nil
+}
+
+func (r Relay) hop(keys Keys, terminal bool) Hop {
+	outbound := terminal && r.Exit && !r.BadExit
+	return Hop{IPFSClient: outbound && keys.ports.block, ToxClient: outbound && keys.ports.chat, Endpoint: r.Endpoint, Identity: r.Identity, Ed25519: keys.Ed25519, Ntor: keys.Ntor,
+		HSDir: r.HSDir && supports(r.protocols, "HSDir", 2), Introduction: supports(r.protocols, "HSIntro", 4), Rendezvous: supports(r.protocols, "HSRend", 2)}
 }

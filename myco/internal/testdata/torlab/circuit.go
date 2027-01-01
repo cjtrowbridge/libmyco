@@ -111,6 +111,14 @@ func Simulate(conn *tls.Conn, peers [3]Synthetic, mode string, cancel context.Ca
 func simulate(conn *tls.Conn, peers [3]Synthetic, mode string, cancel context.CancelFunc, candidates []Synthetic, control func(*tls.Conn, [4]byte, [3]Synthetic) error) error {
 	var id [4]byte
 	for i := range 3 {
+		if i == 1 && mode == "guard-only" {
+			var extra [1]byte
+			n, err := conn.Read(extra[:])
+			if n != 0 || err == nil {
+				return ErrLink
+			}
+			return nil
+		}
 		var cell [514]byte
 		_, err := io.ReadFull(conn, cell[:])
 		if err != nil {

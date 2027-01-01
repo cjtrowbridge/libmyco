@@ -74,7 +74,7 @@ func TestNET003InterruptedMeeting(t *testing.T) {
 				if mode == "reservation" {
 					return nil, ErrLink
 				}
-				pending = f.Stream(t, 4, func(p *terminal) error {
+				pending = f.Stream(t, -1, func(p *terminal) error {
 					_, err := p.Read(33)
 					if err != nil {
 						return err

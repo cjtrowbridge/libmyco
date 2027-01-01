@@ -69,11 +69,11 @@ func (n *Node) startService(ctx context.Context, local []byte, docs map[[32]byte
 	return batch, err
 }
 
-// serveDocument consumes a pre-established rendezvous circuit. Resolve the
+// serveDocument consumes a prepared primary circuit. Resolve the
 // local sharing decision when the request arrives, never at publication time.
-func (n *Node) serveDocument(ctx context.Context, batch *torlink.Publication, slot int, meeting *torlink.Circuit) error {
+func (n *Node) serveDocument(ctx context.Context, batch *torlink.Publication, slot int, meeting *torlink.Circuit, docs map[[32]byte][]byte) error {
 	defer meeting.Close()
-	err := n.transport.Join(ctx, batch, slot, meeting)
+	err := n.transport.Join(ctx, batch, slot, meeting, docs)
 	if err != nil {
 		return err
 	}

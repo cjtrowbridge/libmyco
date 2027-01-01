@@ -71,7 +71,12 @@ func (c *Circuit) Join(ctx context.Context, s *Service, raw []byte) error {
 		return err
 	}
 	defer clear(keys[:])
-	_, err = c.control(ctx, 36, 0, response[:])
+	return c.confirmMeeting(ctx, response, keys)
+}
+
+func (c *Circuit) confirmMeeting(ctx context.Context, response [84]byte, keys sessionKeys) error {
+	defer clear(keys[:])
+	_, err := c.control(ctx, 36, 0, response[:])
 	if err != nil {
 		return err
 	}

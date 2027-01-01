@@ -135,10 +135,18 @@ func Introduce(o Offer, rp directory.Hop, cookie [20]byte) (*Meeting, []byte, er
 // A service never follows a client-supplied endpoint. Fail closed at capacity.
 // The 84-byte response goes only on a separately authenticated service circuit.
 func (s *Service) Accept(raw []byte, rp directory.Hop) ([84]byte, sessionKeys, error) {
+	return s.accept(raw, func([20]byte) directory.Hop {
+		return rp
+	})
+}
+
+// Resolve only the authenticated relay fingerprint. The returned signed
+// hop must match every advertised field before any circuit extension.
+func (s *Service) accept(raw []byte, resolve func([20]byte) directory.Hop) ([84]byte, sessionKeys, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var empty [84]byte
-	if !rp.Rendezvous || !rp.Endpoint.Addr().Is4() || len(raw) < 246 || len(raw) > introductionSize ||
+	if len(raw) < 246 || len(raw) > introductionSize ||
 		!bytes.Equal(raw[:56], s.offer.header()) || len(s.seen) >= maxIntroductions {
 		return empty, sessionKeys{}, ErrLink
 	}
@@ -161,7 +169,8 @@ func (s *Service) Accept(raw []byte, rp directory.Hop) ([84]byte, sessionKeys, e
 	plain := bytes.Clone(raw[88:end])
 	defer clear(plain)
 	cryptMessage(keys[:32], plain)
-	if [20]byte(plain[:20]) == [20]byte{} || [4]byte(plain[20:24]) != [4]byte{0, 1, 0, 32} ||
+	rp := resolve([20]byte(plain[67:87]))
+	if !rp.Rendezvous || !rp.Endpoint.Addr().Is4() || [20]byte(plain[:20]) == [20]byte{} || [4]byte(plain[20:24]) != [4]byte{0, 1, 0, 32} ||
 		[32]byte(plain[24:56]) != rp.Ntor || !bytes.Equal(plain[56:121], specifiers(rp)) || len(bytes.Trim(plain[121:], "\x00")) != 0 {
 		return empty, sessionKeys{}, ErrLink
 	}

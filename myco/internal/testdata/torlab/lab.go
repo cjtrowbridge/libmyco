@@ -88,6 +88,9 @@ func New(t *testing.T) *Lab {
 			f.peers[i] = peers[2]
 			h := &f.peers[i].Hop
 			h.Identity[0] = byte(i + 1)
+			if i == 5 {
+				h.Endpoint = netip.MustParseAddrPort("100.64.0.1:9003")
+			}
 			if i == 4 {
 				h.Endpoint = netip.MustParseAddrPort("198.19.0.1:9003")
 			}
@@ -120,6 +123,9 @@ func (f *Lab) Stream(t *testing.T, index int, act func(*Terminal) error) net.Con
 	done := make(chan error, 1)
 	go func() {
 		err := Server(b, f.leaf, f.Hello, func(conn *tls.Conn) error {
+			if act == nil {
+				return simulate(conn, peers, "guard-only", nil, nil, nil)
+			}
 			return simulate(conn, peers, "success", nil, candidates, func(c *tls.Conn, id [4]byte, s [3]Synthetic) error {
 				return act(NewTerminal(c, id, s))
 			})

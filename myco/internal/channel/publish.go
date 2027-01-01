@@ -196,22 +196,3 @@ func (p *Publication) Dispatch(ctx context.Context, docs map[[32]byte][]byte, op
 		_ = p.Post(ctx, conn, guard, docs)
 	}
 }
-
-// Join receives one introduction for a published period. The caller must
-// already own an independent rendezvous circuit. No remote input opens one.
-func (o *Owner) Join(ctx context.Context, p *Publication, slot int, meeting *Circuit) error {
-	if p == nil || p.owner != o || slot < 0 || slot >= len(p.periods) || !p.current() || !p.owner.owns(p.epoch, meeting) {
-		return ErrLink
-	}
-	for _, period := range p.periods {
-		if meeting.endpoint.Identity == period.hop.Identity {
-			return ErrLink
-		}
-	}
-	period := p.periods[slot]
-	raw, err := period.intro.Receive(ctx)
-	if err != nil || !p.current() {
-		return ErrLink
-	}
-	return meeting.Join(ctx, period.service, raw)
-}

@@ -80,7 +80,7 @@ func SnapshotFixture(t *testing.T, hops []directory.Hop, check func(*testing.T, 
 			intro = ""
 		}
 		rend := "HSRend=2 "
-		if len(hops) == 12 && i != 4 {
+		if len(hops) == 12 && i != 0 && i != 4 && i != 5 {
 			rend = ""
 		}
 		doc += "s " + flags + " Running Stable V2Dir Valid\npr HSDir=2 " + intro + rend + "Link=4-5 LinkAuth=3 Relay=4\nw Bandwidth=1000\n"

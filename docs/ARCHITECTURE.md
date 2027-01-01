@@ -378,7 +378,7 @@ and multiply bandwidth by Wmm, Wmg, Wme or Wmd according to the Guard
 and usable Exit flags. Sample cached candidates without replacement.
 Reject an invalid path and try up to 32 candidates without changing
 either endpoint. A sparse cache biases selection. Complete directory
-acquisition, service rendezvous matching and network-specific parameters remain open.
+acquisition and network-specific parameters remain open.
 
 `channel.Build` checks expiry, authenticates the first hop and uses two
 [EXTEND2 exchanges](https://spec.torproject.org/tor-spec/create-created-cells.html)
@@ -507,9 +507,14 @@ by this transcript alone.
 Beyond the two directory circuits, four separate three-hop circuits establish the meeting. A registered
 service receives the client's opaque introduction. A client reservation
 binds one request to its own circuit and cookie. Delivery consumes a fresh
-introduction circuit, including on rejection. The service uses an independently
-supplied path to the agreed rendezvous relay. Only after checking the
-introduction does it send its proof and install its virtual layer. Client
+introduction circuit, including on rejection. For [service matching](../journal/service-match.md), the service starts
+with a dedicated, authenticated guard circuit and no terminal. It checks
+the request MAC before consulting its own directory for the rendezvous
+fingerprint. Require a current HSRend endpoint distinct from both service
+introductions. Validate the path, all link specifiers and the onion key
+before extending through the selected middle and signed endpoint. Use
+that circuit once for the rendezvous proof and virtual layer. The handler
+cannot open a local stream or choose a new guard. Client
 acceptance requires the matching one-use meeting state and service proof.
 The extra layer uses opposite send and receive directions on each side.
 No incoming message selects a local connection or egress destination.
@@ -767,7 +772,7 @@ an imported hint. Automatic population by active protocols remains pending.
 
 The [isolated exchange](../journal/published-peers.md) uses a replica
 selected by the client, the published registration and a rendezvous
-circuit independently built before delivery. Bind the registration and
+guard circuit independently prepared before delivery. Bind the registration and
 service circuit to the same node and directory. Use `PublicDocument`
 on receipt of the request. The client checks the expected period
 subcredential and requests only `/peers` on virtual port 80. Accept the
@@ -778,9 +783,8 @@ selected onion address. It has one minute for three circuits through
 the same primary. Fetch from a uniformly sampled signed replica, reserve
 at a bandwidth-sampled [rendezvous point](https://spec.torproject.org/rend-spec/rendezvous-protocol.html)
 and deliver to the verified introduction. Exclude relays related to the
-guard or introduction. The service fixture prebuilds a circuit to the
-only eligible rendezvous relay. Matching arbitrary client choices without
-exposing local connections remains open.
+guard or introduction. The fixture supplies two eligible rendezvous relays. Confirm both
+parties reached the same relay before forwarding opaque cells.
 
 One volatile contact per reader and service remembers the verified
 period, revision and descriptor digest. Reconnects can reuse an identical

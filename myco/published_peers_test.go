@@ -1,5 +1,5 @@
 // Consume a real upload from the isolated worker through a second node.
-// Prearrange both rendezvous paths before delivering any remote input.
+// Authenticate the host guard before the client chooses a meeting relay.
 package myco
 
 import (
@@ -126,7 +126,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 			return ctx.Err()
 		}
 	}
-	conn := lab.Stream(t, 4, func(p *torlab.Terminal) error {
+	conn := lab.Stream(t, -1, func(p *torlab.Terminal) error {
 		data, err := p.Read(36)
 		if err != nil {
 			return err
@@ -134,15 +134,18 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		meeting <- data
 		select {
 		case other := <-joined:
+			if other.Hops[2].Hop.Identity != p.Hops[2].Hop.Identity {
+				return torlab.ErrLink
+			}
 			return torlab.Bridge(other, p, false)
 		case <-ctx.Done():
 			return ctx.Err()
 		}
 	})
-	server, err := host.transport.Build(ctx, conn, host.directory, 0, 4, lab.Docs)
+	server, err := host.transport.Prepare(ctx, conn, host.directory, 0, lab.Docs)
 	requireOK(t, err)
 	defer server.Close()
-	if reader.transport.Join(ctx, batch, current, server) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server) != torlink.ErrLink {
+	if reader.transport.Join(ctx, batch, current, server, lab.Docs) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server, lab.Docs) != torlink.ErrLink {
 		t.Fatal("foreign circuit or invalid period")
 	}
 	deliver := func(p *torlab.Terminal) error {
@@ -155,7 +158,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		done <- host.serveDocument(ctx, batch, current, server)
+		done <- host.serveDocument(ctx, batch, current, server, lab.Docs)
 	}()
 	// The service must resolve the latest grant after publication.
 	want := []Introduction{
@@ -176,7 +179,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 				return replyDescriptor(period, doc)(p)
 			}), nil
 		case 2:
-			return lab.Stream(t, 4, reserve), nil
+			return lab.Stream(t, -1, reserve), nil
 		case 3:
 			return lab.Stream(t, -1, deliver), nil
 		default:
@@ -204,7 +207,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		t.Fatal("hints automatically republished")
 	}
 	requireOK(t, host.SetSuspended(ctx, true))
-	if host.transport.Join(ctx, batch, current, server) != torlink.ErrLink {
+	if host.transport.Join(ctx, batch, current, server, lab.Docs) != torlink.ErrLink {
 		t.Fatal("suspended service accepted meeting")
 	}
 }
@@ -234,6 +237,7 @@ func TestNET003RendezvousSeparation(t *testing.T) {
 		}
 	}
 	s.Relays[4].Endpoint = s.Relays[2].Endpoint
+	s.Relays[5].Endpoint = s.Relays[2].Endpoint
 	_, err := s.Rendezvous(now, 0, 2, lab.Docs)
 	if err == nil {
 		t.Fatal("related rendezvous")

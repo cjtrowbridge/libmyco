@@ -66,7 +66,19 @@ func build(ctx context.Context, conn net.Conn, hops [3]directory.Hop) (*Circuit,
 }
 
 func buildWithRetry(ctx context.Context, conn net.Conn, hops [3]directory.Hop, retry *guardRetry) (*Circuit, error) {
-	first := hops[0]
+	c, err := buildFirst(ctx, conn, hops[0], retry)
+	if err != nil {
+		return nil, err
+	}
+	err = c.completePath(ctx, hops)
+	if err != nil {
+		c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func buildFirst(ctx context.Context, conn net.Conn, first directory.Hop, retry *guardRetry) (*Circuit, error) {
 	link, err := Open(ctx, conn, first.Endpoint.Addr(), first.Ed25519)
 	var c *Circuit
 	if err == nil {
@@ -83,17 +95,21 @@ func buildWithRetry(ctx context.Context, conn net.Conn, hops [3]directory.Hop, r
 	}
 	c.layers = append(c.layers, newLayer(c.keys))
 	clear(c.keys[:])
+	c.endpoint = first
+	return c, nil
+}
+
+func (c *Circuit) completePath(ctx context.Context, hops [3]directory.Hop) error {
 	for _, next := range hops[1:] {
-		err = c.extend(ctx, next)
+		err := c.extend(ctx, next)
 		if err != nil {
-			c.Close()
-			return nil, err
+			return err
 		}
 	}
 	c.endpoint = hops[2]
 	c.intro = hops[2].Introduction
 	c.rend = hops[2].Rendezvous
-	return c, nil
+	return nil
 }
 
 func (c *Circuit) extend(ctx context.Context, next directory.Hop) error {

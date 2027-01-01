@@ -104,6 +104,12 @@ func (o *Owner) guard(epoch *directory.Consensus) (int, error) {
 // Build takes ownership of conn. Reserve a slot before any protocol I/O.
 // Only the serialized build updates retry state, and only in its own epoch.
 func (o *Owner) Build(ctx context.Context, conn net.Conn, epoch *directory.Consensus, guard, endpoint int, docs map[[32]byte][]byte) (*Circuit, error) {
+	return o.attach(ctx, conn, epoch, func(p *Primaries, link net.Conn, s directory.Snapshot) (*Circuit, error) {
+		return p.Build(ctx, link, s, guard, endpoint, docs)
+	})
+}
+
+func (o *Owner) attach(ctx context.Context, conn net.Conn, epoch *directory.Consensus, build func(*Primaries, net.Conn, directory.Snapshot) (*Circuit, error)) (*Circuit, error) {
 	o.mu.Lock()
 	if epoch == nil || epoch != o.epoch || o.building || len(o.links) >= maxLinks || !time.Now().Before(epoch.ValidUntil) {
 		o.mu.Unlock()
@@ -122,7 +128,7 @@ func (o *Owner) Build(ctx context.Context, conn net.Conn, epoch *directory.Conse
 	guards, s := *o.guards, o.snapshot
 	o.mu.Unlock()
 
-	c, err := guards.Build(ctx, link, s, guard, endpoint, docs)
+	c, err := build(&guards, link, s)
 	o.mu.Lock()
 	o.building = false
 	current := o.epoch == epoch && time.Now().Before(epoch.ValidUntil)
