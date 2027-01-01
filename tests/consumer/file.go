@@ -17,7 +17,7 @@ func sendPacket(ctx context.Context, from, to *myco.ToxSession, out myco.Outboun
 	return event
 }
 
-func privateFile(ctx context.Context, x, y *myco.ToxSession, name string, data []byte, mode string) []byte {
+func privateFile(ctx context.Context, x, y *myco.ToxSession, name string, data []byte, mode string) *myco.ReceivedFile {
 	out, err := x.OfferFile(ctx, name, data)
 	check(err)
 	offer := sendPacket(ctx, x, y, out).Offer
@@ -45,7 +45,7 @@ func privateFile(ctx context.Context, x, y *myco.ToxSession, name string, data [
 			if event.File == nil || !bytes.Equal(data, event.File.Data) {
 				panic("invalid complete file")
 			}
-			return event.File.Data
+			return event.File
 		}
 		if event.File != nil {
 			panic("partial file")

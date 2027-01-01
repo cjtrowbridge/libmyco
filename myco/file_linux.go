@@ -61,6 +61,9 @@ func (s *session) releaseFile() {
 // OfferFile copies a bounded sender buffer. Only metadata is sent until
 // the recipient accepts. This profile uses SHA-256 as the Tox file ID.
 func (h *ToxSession) OfferFile(ctx context.Context, label string, data []byte) (Outbound, error) {
+	if reservedClip(label) && !validClip(label, data) {
+		return Outbound{}, ErrClip
+	}
 	if !fileLabel(label) || len(data) > MaxPrivateFile {
 		return Outbound{}, ErrTransfer
 	}
@@ -202,7 +205,7 @@ func (s *session) filePacket(data []byte, event *ChatEvent) error {
 		}
 		f.offset += copy(f.data[f.offset:], data[2:])
 		if f.offset == f.Size {
-			if sha256.Sum256(f.data) != f.Digest {
+			if sha256.Sum256(f.data) != f.Digest || reservedClip(f.Name) && !validClip(f.Name, f.data) {
 				s.releaseFile()
 				return ErrTransfer
 			}

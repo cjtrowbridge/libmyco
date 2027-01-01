@@ -47,3 +47,5 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `message_test.go`: Verify packet privacy, acknowledgment loss, retry, consent, expiry and replay protection.
 - `file_linux.go`: Offer, accept, verify and cancel bounded in-memory Tox file transfers.
 - `file_test.go`: Exercise transfer grants, delivery loss, invalid controls, digest failure and memory release.
+- `clip_linux.go`: Pack and validate fixed PCM voice and planar video clips with explicit readback.
+- `clip_test.go`: Check recording limits, format mutation, playback integrity and malformed transfer rejection.

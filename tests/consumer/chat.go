@@ -39,6 +39,7 @@ func contacts() {
 	for _, mode := range []string{"decline", "cancel", "complete"} {
 		privateFile(ctx, x, y, "test.bin", bytes.Repeat([]byte("test"), 900), mode)
 	}
+	playback := recordings(ctx, x, y)
 	check(node.SetContact(ctx, a, b, myco.Blocked))
 	_, err = x.Handshake(ctx, nil)
 	if err != myco.ErrContact {
@@ -46,6 +47,7 @@ func contacts() {
 	}
 	check(x.Close())
 	check(y.Close())
+	playback()
 	check(node.LockToxIdentity(a))
 	check(node.Close())
 	node, err = myco.Open(ctx, cfg)

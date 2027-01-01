@@ -950,6 +950,23 @@ outstanding, retire the session to stop retries. Disconnect, block and
 lock clear partial buffers. An interrupted transfer starts again with a
 new offer. No automatic saving, seek, pause, resume or unsolicited fetch.
 
+### Recorded clips
+
+The host obtains capture and send consent. Pass samples to `VoiceClip`
+or frames to `VideoClip`, then use the private file path with `VoiceName`
+or `VideoName`. Both names require validated framing before dispatch
+and after receipt. The host asks separately before playback. `Voice`
+returns a PCM copy. `Video` returns views into the received buffer,
+which the host must keep immutable. Neither opens devices or players.
+
+* [WAVE](https://mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html)
+  uses 16 kHz mono signed 16-bit PCM for up to 15 seconds.
+* [YUV4MPEG2](https://manpages.ubuntu.com/manpages/resolute/man5/yuv4mpeg.5.html)
+  uses progressive 96×64 planar 4:2:0 video at 5 fps for up to 10 seconds
+  without audio. These deliberately small profiles need no external codec.
+
+### Compatibility
+
 Evaluate Tox on three levels.
 
 | Level | Question | Evidence needed |

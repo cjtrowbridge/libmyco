@@ -578,6 +578,9 @@ Use `TestMSG004PrivateFile`, `TestSEC002FileControl` and
 Exercise zero, exact chunk, multiple chunks, quota, forged completion,
 repeated final data and crossing cancellation with a pending chunk.
 
+The [recording trial](../journal/media-clips.md) checks delayed access
+to synthetic clips, format rejection and independent decoding.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

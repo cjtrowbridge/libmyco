@@ -41,8 +41,8 @@ a study can establish a limit without delivering a feature.
 | M09c | `[ ]` Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | Research |
 | M10a | `[?]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | [Transient indicators](journal/tox-messages.md) · isolated |
 | M10b | `[?]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | [Private file trial](journal/private-file.md) · isolated |
-| M11a | `[ ]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Planned |
-| M11b | `[ ]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
+| M11a | `[?]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Partial · [Clip trials](journal/media-clips.md) |
+| M11b | `[?]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
 | M12a | `[ ]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
 | M12b | `[ ]` Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
 | M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) · [Chat](tests/consumer/chat.go) |
