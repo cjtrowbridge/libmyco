@@ -27,6 +27,7 @@ type Node struct {
 	transport       torlink.Owner
 	bootstrapCancel context.CancelFunc
 	serviceCancel   context.CancelFunc
+	update          *followJob
 	directory       *directory.Consensus
 	suspended       bool
 	mail            heldMail

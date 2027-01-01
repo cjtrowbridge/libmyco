@@ -159,6 +159,10 @@ func (n *Node) Publish(ctx context.Context, id AccountID, f Feed, expires time.T
 func (n *Node) ImportPublication(ctx context.Context, name string, signed, data []byte) (Publication, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	return n.importPublication(ctx, name, signed, data)
+}
+
+func (n *Node) importPublication(ctx context.Context, name string, signed, data []byte) (Publication, error) {
 	err := n.check(ctx)
 	if err != nil {
 		return Publication{}, err
@@ -171,29 +175,40 @@ func (n *Node) ImportPublication(ctx context.Context, name string, signed, data 
 	if err != nil {
 		return Publication{}, err
 	}
-	seq, found, err := n.latest(name)
+	prior, err := n.priorPublication(r, signed, now)
 	if err != nil {
 		return Publication{}, err
 	}
-	if found {
-		previous, err := n.pointer(name, seq, now)
-		if err != nil {
-			return Publication{}, err
+	if prior.Signed != nil {
+		if !bytes.Equal(prior.RSS, data) {
+			return Publication{}, ErrBlock
 		}
-		if r.Sequence < seq {
-			return Publication{}, ErrRollback
-		}
-		if r.Sequence == seq {
-			if !bytes.Equal(signed, previous.Signed) {
-				return Publication{}, ErrConflict
-			}
-			if blockID(rawCodec, data) != previous.FeedCID {
-				return Publication{}, ErrBlock
-			}
-			return n.snapshot(previous)
-		}
+		return prior, nil
 	}
 	return n.commitFeed(ctx, r, bytes.Clone(signed), bytes.Clone(data))
+}
+
+// A matching revision is already local. Refuse a conflict or rollback
+// before fetching blocks and again when committing the new publication.
+func (n *Node) priorPublication(r Record, signed []byte, now time.Time) (Publication, error) {
+	seq, found, err := n.latest(r.Name)
+	if err != nil || !found {
+		return Publication{}, err
+	}
+	previous, err := n.pointer(r.Name, seq, now)
+	if err != nil {
+		return Publication{}, err
+	}
+	if r.Sequence < seq {
+		return Publication{}, ErrRollback
+	}
+	if r.Sequence > seq {
+		return Publication{}, nil
+	}
+	if !bytes.Equal(signed, previous.Signed) {
+		return Publication{}, ErrConflict
+	}
+	return n.snapshot(previous)
 }
 
 func (n *Node) snapshot(p Publication) (Publication, error) {

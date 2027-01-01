@@ -90,6 +90,9 @@ func (n *Node) ready() error {
 }
 
 func (n *Node) forget(id AccountID) {
+	if n.update != nil && n.update.id == id {
+		n.update.cancel()
+	}
 	s := n.active[id]
 	if s != nil {
 		clear(s.key)

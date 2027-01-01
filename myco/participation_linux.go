@@ -66,6 +66,9 @@ func (n *Node) SetSuspended(ctx context.Context, suspended bool) error {
 }
 
 func (n *Node) clearRoutes() {
+	if n.update != nil {
+		n.update.cancel()
+	}
 	if n.serviceCancel != nil {
 		n.serviceCancel()
 	}

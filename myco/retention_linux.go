@@ -75,6 +75,9 @@ func (n *Node) changeClaim(ctx context.Context, id AccountID, name, kind string,
 		return err
 	}
 	if !add {
+		if kind == "follow" && n.update != nil && n.update.id == id && n.update.name == name {
+			n.update.cancel()
+		}
 		return n.removeLocal(ctx, path)
 	}
 	if kind != "follow" {

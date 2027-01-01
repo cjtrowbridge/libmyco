@@ -834,6 +834,15 @@ unbounded work, unintended fetch or invalid state transition.
 
 ## Replication and discovery
 
+Run `TestREP001FollowApproval` and `TestREP003ScheduledReplica` for the
+[isolated follower](../journal/follow-replica.md). Stop the original author,
+approve a specific replica, then retrieve both root and leaf and compare
+the signed bytes, verified RSS and retention status. Repeat with the same
+record and no new guard requests. While waiting for the second request,
+compete for the same slot, unfollow, lock, suspend, replace the directory
+or revoke the replica grant. Check that interrupted transfers leave neither
+block behind. This trial supplies the lookup result separately.
+
 Run `TestDSC002ProviderLookup` and `TestRES001TerminalLimits`. Exercise
 sender mismatch, byte mutation, address changes, expiration, conflicts,
 withdrawal and overload. Verify the consumer still obtains the root and

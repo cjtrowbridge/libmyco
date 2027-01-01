@@ -112,3 +112,13 @@ func TestDSC002ScheduledRouting(t *testing.T) {
 		publishedPair(t, "routing")
 	})
 }
+
+func TestREP003ScheduledReplica(t *testing.T) {
+	for _, mode := range []string{"follow-complete", "follow-unfollow", "follow-lock", "follow-epoch", "follow-suspend", "follow-withdraw"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				publishedPair(t, mode)
+			})
+		})
+	}
+}

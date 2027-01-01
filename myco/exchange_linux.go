@@ -65,24 +65,32 @@ func (n *Node) BlockReply(ctx context.Context, name string, request []byte) ([]b
 
 // ImportBlockReply requires the original expected CID. No partial writes.
 func (n *Node) ImportBlockReply(ctx context.Context, cid string, reply []byte) error {
-	if len(reply) > MaxBlockFrame {
-		return ErrTooLarge
-	}
-	raw, err := parseID(cid)
+	data, err := blockPayload(cid, reply)
 	if err != nil {
 		return err
 	}
+	return n.ImportBlock(ctx, cid, data)
+}
+
+func blockPayload(cid string, reply []byte) ([]byte, error) {
+	if len(reply) > MaxBlockFrame {
+		return nil, ErrTooLarge
+	}
+	raw, err := parseID(cid)
+	if err != nil {
+		return nil, err
+	}
 	payload, tail := protoTake(unframe(reply), 26)
 	if len(tail) != 0 {
-		return ErrBlock
+		return nil, ErrBlock
 	}
 	prefix, rest := protoTake(payload, 10)
 	if !bytes.Equal(prefix, raw[:4]) {
-		return ErrBlock
+		return nil, ErrBlock
 	}
 	data, tail := protoTake(rest, 18)
 	if data == nil || len(tail) != 0 {
-		return ErrBlock
+		return nil, ErrBlock
 	}
-	return n.ImportBlock(ctx, cid, data)
+	return data, nil
 }

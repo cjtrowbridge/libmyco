@@ -1143,7 +1143,26 @@ signed evidence and local style. Media is excluded. `Claims` lists the
 account's durable choices, using zero for a subscription. `Retention`
 reports the latest sequence (zero while unresolved), selected sequence,
 enclosure count, manual pin and session grant. Pass zero to select the latest.
-Claims are plaintext in the private data directory. No automatic fetch runs.
+Claims are plaintext in the private data directory. Following alone
+initiates no network activity.
+
+The [isolated update](../journal/follow-replica.md) requires a completed
+lookup result, a locally approved destination in that result and a
+followed name. Recheck the signature, directory, active account and claim.
+Reject known rollback and equal-sequence conflict before requesting
+content. Reuse an identical verified local revision. Only one such transfer
+may run on a node, for at most 90 seconds and within record and route expiry.
+Fetch the signed root and its exact RSS leaf on separate authenticated
+meetings with the same device. Allow one 15-second replenishment interval.
+Keep both replies in memory until verification. Recheck the follow claim
+and ordering under the import lock. Store the verified feed, signed pointer,
+root and controlled style under the existing budget. No attachment, manual
+pin, advertisement or sharing grant is created.
+
+Unfollowing, locking the account, suspending, replacing the directory
+or closing interrupts the pending transfer. A remote withdrawal after the
+root prevents a new leaf request from being served. The prior revision
+remains available on failure. Scheduled recurring tracking remains open.
 
 `AllowSharing` grants one exact local revision per account and name.
 `SharedPublication` selects the newest approved snapshot across unlocked

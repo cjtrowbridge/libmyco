@@ -51,8 +51,9 @@ func TestDSC003PublishedPeers(t *testing.T) {
 }
 
 func publishedPair(t *testing.T, mode string) {
+	retaining := strings.HasPrefix(mode, "follow-")
 	rounds := 1
-	if mode == "routing" {
+	if mode == "routing" || mode == "follow-complete" || mode == "follow-withdraw" {
 		rounds = 2
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Duration(rounds)*15*time.Second)
@@ -207,6 +208,9 @@ func publishedPair(t *testing.T, mode string) {
 	var blocks blockTrial
 	if mode != "peers" {
 		blocks = prepareBlocks(t, host, reader, address)
+		if retaining {
+			blocks.replicate(t, host)
+		}
 		if mode == "routing" {
 			blocks.seedRouting(t, host)
 		}
@@ -271,7 +275,9 @@ func publishedPair(t *testing.T, mode string) {
 			return nil, torlink.ErrLink
 		}
 	}
-	if mode == "routing" {
+	if retaining {
+		blocks.sync(t, ctx, mode, host, reader, docs, open)
+	} else if mode == "routing" {
 		blocks.routes(t, ctx, reader, docs, open, rearmed)
 	} else if mode != "peers" {
 		blocks.check(t, ctx, mode, host, reader, docs, open)

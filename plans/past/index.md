@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-56-20 | plans/past/2026-12-31-18-53-06_follow-replica.md | Retain a followed publication from a scheduled replica | M05b M06b M07a M07b M08b REP-001 REP-002 REP-003 PRV-002. Verify both content blocks under a local follow claim while the publisher is offline. Recheck directory, account and follow state under the import lock.
 2026-12-31-18-52-53 | plans/past/2026-12-31-18-49-12_scheduled-routing.md | Verify signed name and provider queries over scheduled service | M03b M06b M08a M08d NET-001 NET-002 DSC-002 INT-004. Keep local routing permission distinct from block sharing. Exchange one approved pending query over the current signed directory and a pinned device.
 2026-12-31-18-48-57 | plans/past/2026-12-31-18-45-37_published-block.md | Transfer pinned IPFS blocks through scheduled onion publication | M03b M04a M05b M07b NET-001 NET-002 STO-002 PRV-002. Allow one mutually authenticated device and approved publication on a separate virtual port. Request only an independently selected CID from a pinned onion.
 2026-12-31-18-45-23 | plans/past/2026-12-31-18-43-49_scheduled-peers.md | Exercise peer discovery during scheduled publication | M03a M03b M04b M04c NET-003 DSC-003 TST-002. Drive the entire two-node introduction trial through the private worker and capture the uploaded replicas from the selected terminals.
