@@ -19,6 +19,8 @@ var ErrGuards = errors.New("directory: no usable guard sample")
 
 type guardWeights struct {
 	single, dual uint64
+	middle       [4]uint64
+	present      byte
 }
 
 func bandwidthValue(line string) (uint32, bool) {
@@ -65,6 +67,15 @@ func readWeights(doc []byte) (guardWeights, error) {
 			value, err := strconv.ParseUint(raw, 10, 16)
 			if err != nil || value > 10000 || key == "Wgg" && single || key == "Wgd" && dual {
 				return guardWeights{}, ErrFormat
+			}
+			for i, name := range [...]string{"Wmm", "Wmg", "Wme", "Wmd"} {
+				if key == name {
+					if w.present&(1<<i) != 0 {
+						return guardWeights{}, ErrFormat
+					}
+					w.middle[i] = value
+					w.present |= 1 << i
+				}
 			}
 			switch key {
 			case "Wgg":
@@ -116,20 +127,11 @@ func (s Snapshot) sample(now time.Time, random io.Reader) (GuardSample, error) {
 	}
 	var result GuardSample
 	for total > 0 && len(result) < initialSample {
-		number, err := rand.Int(random, new(big.Int).SetUint64(total))
+		index, err := draw(random, weights, &total)
 		if err != nil {
-			return nil, ErrGuards
+			return nil, err
 		}
-		ticket := number.Uint64()
-		for i, weight := range weights {
-			if ticket < weight {
-				result = append(result, s.Relays[i].Identity)
-				total -= weight
-				weights[i] = 0
-				break
-			}
-			ticket -= weight
-		}
+		result = append(result, s.Relays[index].Identity)
 	}
 	return result, nil
 }
@@ -161,4 +163,22 @@ func (s Snapshot) Listed(now time.Time, sample GuardSample) ([]int, error) {
 		return nil, ErrGuards
 	}
 	return listed, nil
+}
+
+// draw consumes one positive weight without replacement.
+func draw(random io.Reader, weights []uint64, total *uint64) (int, error) {
+	number, err := rand.Int(random, new(big.Int).SetUint64(*total))
+	if err != nil {
+		return -1, ErrGuards
+	}
+	ticket := number.Uint64()
+	for i, weight := range weights {
+		if ticket < weight {
+			*total -= weight
+			weights[i] = 0
+			return i, nil
+		}
+		ticket -= weight
+	}
+	return -1, ErrGuards
 }

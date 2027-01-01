@@ -1,0 +1,60 @@
+// Select a bandwidth-weighted middle for a fixed guard and endpoint.
+// Validate all three descriptor bindings before returning a path.
+package directory
+
+import (
+	"crypto/rand"
+	"io"
+	"time"
+)
+
+func (w guardWeights) middleWeight(r Relay) uint64 {
+	if w.present != 15 || !r.Fast || !r.Stable || r.NoEdConsensus {
+		return 0
+	}
+	role := 0
+	if r.Guard {
+		role++
+	}
+	if r.Exit && !r.BadExit {
+		role += 2
+	}
+	return w.middle[role] * uint64(r.Bandwidth)
+}
+
+// PathTo requires a previously authenticated snapshot and cached descriptors.
+// The first and last indexes never change during selection.
+func (s Snapshot) PathTo(now time.Time, sample GuardSample, first, last int, docs map[[32]byte][]byte) (Path, error) {
+	return s.pathTo(now, sample, first, last, docs, rand.Reader)
+}
+
+func (s Snapshot) pathTo(now time.Time, sample GuardSample, first, last int, docs map[[32]byte][]byte, random io.Reader) (Path, error) {
+	if first < 0 || last < 0 || first >= len(s.Relays) || last >= len(s.Relays) || first == last || len(s.Relays) > maxRelays {
+		return Path{}, ErrFormat
+	}
+	if now.Before(s.ValidAfter) || !now.Before(s.ValidUntil) {
+		return Path{}, ErrTime
+	}
+	weights := make([]uint64, len(s.Relays))
+	var total uint64
+	for i, r := range s.Relays {
+		if i != first && i != last && len(docs[r.Descriptor]) > 0 {
+			weights[i] = s.weights.middleWeight(r)
+			total += weights[i]
+		}
+	}
+	raw := [3][]byte{docs[s.Relays[first].Descriptor], nil, docs[s.Relays[last].Descriptor]}
+	// Bound repeated microdescriptor and family checks even for hostile inputs.
+	for attempts := 0; attempts < 32 && total > 0; attempts++ {
+		middle, err := draw(random, weights, &total)
+		if err != nil {
+			return Path{}, err
+		}
+		raw[1] = docs[s.Relays[middle].Descriptor]
+		path, err := s.StablePath(now, sample, [3]int{first, middle, last}, raw)
+		if err != ErrFormat {
+			return path, err
+		}
+	}
+	return Path{}, ErrFormat
+}

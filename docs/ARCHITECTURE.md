@@ -337,8 +337,15 @@ descriptor digests and a listed first guard. Require Fast and Stable,
 Link 4, LinkAuth 3 and Relay 4. Reject repeated identities, ntor keys,
 shared /16 ranges, declared relatives, common family IDs and MiddleOnly
 endpoints. This conservative subset of [Tor path constraints](https://spec.torproject.org/path-spec/path-selection-constraints.html)
-also excludes unilateral family declarations. Choosing the other two
-relays fairly and handling network-specific parameters remain open.
+also excludes unilateral family declarations. For a fixed endpoint such as a selected HSDir,
+`Primaries.Build` uses `Snapshot.PathTo` to choose the middle. Require
+all four [middle position weights](https://spec.torproject.org/dir-spec/consensus-formats.html)
+and multiply bandwidth by Wmm, Wmg, Wme or Wmd according to the Guard
+and usable Exit flags. Sample cached candidates without replacement.
+Reject an invalid path and try up to 32 candidates without changing
+either endpoint. A sparse cache biases selection. Complete directory
+acquisition, automatic introduction and rendezvous endpoint selection,
+and network-specific parameters remain open.
 
 `channel.Build` checks expiry, authenticates the first hop and uses two
 [EXTEND2 exchanges](https://spec.torproject.org/tor-spec/create-created-cells.html)

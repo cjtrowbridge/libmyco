@@ -92,7 +92,7 @@ func signedSnapshot(t *testing.T, hops []directory.Hop) (directory.Snapshot, map
 		doc += fmt.Sprintf("r Test%d %s %s %s %d 0\nm %s\n", i, encode(h.Identity[:]), stamp(0), h.Endpoint.Addr(), h.Endpoint.Port(), encode(digest[:]))
 		doc += "s " + flags + " HSDir Running Stable V2Dir Valid\npr HSDir=2 HSIntro=4-5 HSRend=2 Link=4-5 LinkAuth=3 Relay=4\nw Bandwidth=1000\n"
 	}
-	doc += "directory-footer\nbandwidth-weights Wgg=10000 Wgd=0\ndirectory-signature "
+	doc += "directory-footer\nbandwidth-weights Wgg=10000 Wgd=0 Wmg=10000 Wmm=10000 Wmd=0 Wme=0\ndirectory-signature "
 	signDoc := func(text string) string {
 		digest := sha256.Sum256([]byte(text))
 		return text + fmt.Sprintf("sha256 %s %X\n", fp, sha1.Sum(signingDER)) + sign(signer, digest[:])

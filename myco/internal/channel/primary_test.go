@@ -36,10 +36,6 @@ func TestNET001PrimaryRetry(t *testing.T) {
 	sample := directory.GuardSample{hops[0].Identity, hops[1].Identity, hops[2].Identity, {4}}
 	p := NewPrimaries(sample)
 	sample[0] = sample[3]
-	var raw [3][]byte
-	for i, r := range s.Relays {
-		raw[i] = docs[r.Descriptor]
-	}
 	expect := func(now time.Time, want int) {
 		t.Helper()
 		i, err := p.Next(s, now)
@@ -49,23 +45,22 @@ func TestNET001PrimaryRetry(t *testing.T) {
 	}
 	expect(s.ValidUntil, -1)
 	expect(time.Now(), 0)
-	indices := [3]int{0, 1, 2}
-	reject := func(ctx context.Context, path [3]int) {
+	reject := func(ctx context.Context, guard, endpoint int) {
 		t.Helper()
 		local, remote := net.Pipe()
 		remote.Close()
-		c, err := p.Build(ctx, local, s, path, raw)
+		c, err := p.Build(ctx, local, s, guard, endpoint, docs)
 		if c != nil || err == nil {
 			t.Fatal("bad circuit")
 		}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	reject(ctx, indices)
-	reject(t.Context(), [3]int{1, 0, 2})
-	reject(t.Context(), [3]int{0, 0, 2})
+	reject(ctx, 0, 2)
+	reject(t.Context(), 1, 2)
+	reject(t.Context(), 0, 0)
 	expect(time.Now(), 0)
-	reject(t.Context(), indices)
+	reject(t.Context(), 0, 2)
 	expect(time.Now(), 1)
 	s.Relays[1], s.Relays[0] = s.Relays[0], s.Relays[1]
 	expect(time.Now(), 0)
@@ -88,7 +83,7 @@ func TestNET001PrimaryRetry(t *testing.T) {
 				return simulate(conn, peers, mode, cancel, nil)
 			})
 		}()
-		c, err := p.Build(ctx, local, s, indices, raw)
+		c, err := p.Build(ctx, local, s, 0, 2, docs)
 		serverErr := <-done
 		remote.Close()
 		cancel()

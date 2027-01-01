@@ -12,6 +12,8 @@ bytes and independently pinned identities. The result contains relay metadata on
 - `descriptor_test.go`: Verify the signed chain, public field constraints, method changes and key substitution failures.
 - `guard.go`: Select a bounded initial guard sample from authenticated weights and resolve it across refreshes.
 - `guard_test.go`: Check sampling boundaries, missing weights and updates without replacement.
+- `middle.go`: Draw a weighted middle and validate the full path to a fixed endpoint.
+- `middle_test.go`: Check weight classes, ticket boundaries, invalid descriptors and family exclusion.
 - `path.go`: Validate a stable three-hop path from descriptor, guard, protocol and network constraints.
 - `path_test.go`: Exercise path binding, expiry, unsupported protocol ranges and related relays.
 - `ring.go`: Bind shared randomness to the signed clock and select v3 descriptor directory candidates.

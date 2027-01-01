@@ -59,14 +59,14 @@ func (p *Primaries) Next(s directory.Snapshot, now time.Time) (int, error) {
 
 // Build rechecks selection and the entire path before sending any cells.
 // Supply an isolated connection for the index returned by Next.
-func (p *Primaries) Build(ctx context.Context, conn net.Conn, s directory.Snapshot, indices [3]int, descriptors [3][]byte) (*Circuit, error) {
+func (p *Primaries) Build(ctx context.Context, conn net.Conn, s directory.Snapshot, guard, endpoint int, docs map[[32]byte][]byte) (*Circuit, error) {
 	now := time.Now()
 	i, err := p.Next(s, now)
-	if err != nil || i != indices[0] {
+	if err != nil || i != guard {
 		conn.Close()
 		return nil, directory.ErrGuards
 	}
-	path, err := s.StablePath(now, p.sample, indices, descriptors)
+	path, err := s.PathTo(now, p.sample, i, endpoint, docs)
 	if err != nil {
 		conn.Close()
 		return nil, err

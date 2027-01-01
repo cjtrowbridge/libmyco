@@ -306,6 +306,10 @@ not qualify a relay or demonstrate a completed circuit.
 `TestNET001Replicas` checks both sides of the noon rotation against independent
 [placement calculations](../journal/descriptor-ring.md). Exercise signed updates, restart, interruption and rollback in the channel chain
 fixture and [checkpoint tests](../journal/guard-checkpoint.md).
+Run `TestNET001MiddleWeights` for [weighted selection](../journal/middle-selection.md).
+Check deterministic draws, duplicate and missing weights, entropy failure,
+an invalid middle and recovery without changing the selected endpoint.
+
 Run `TestNET001PrimarySchedule` and `TestNET001PrimaryRetry` for
 [guard retry boundaries](../journal/guard-retry.md), reordered identities,
 cancellation, invalid paths and first hop recovery despite a failed extension.
