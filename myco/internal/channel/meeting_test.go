@@ -22,7 +22,8 @@ func fixture(t *testing.T, ctx context.Context, last synthetic, act func(*termin
 	hops[2] = last.Hop
 	leaf := makeLeaf(t)
 	hello := greeting(proof(t, master, leaf.Certificate[0]))
-	local, remote := net.Pipe()
+	pipe, remote := net.Pipe()
+	local := &faultConn{Conn: pipe}
 	done := make(chan error, 1)
 	go func() {
 		err := server(remote, leaf, hello, func(conn *tls.Conn) error {

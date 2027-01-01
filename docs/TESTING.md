@@ -272,6 +272,12 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+Run `TestNET003FeedWrites`, `TestNET003DirectoryWrites`, `TestNET003BlockWrites`
+and `TestNET001Microdescriptors` for [interrupted writes](../journal/write-failures.md).
+Cut specific encrypted writes after setup, require failed operations at both
+ends of a joined stream and verify that no lookup received a partial request.
+A refused directory stream must leave the missing page eligible for retry.
+
 Run `TestNET003PendingSource` and `TestNET003PendingColdSource` to check
 [pending streams](../journal/pending-streams.md). Stall before a stream
 exists. Cancel, replace, retire or expire the directory. Reject concurrent

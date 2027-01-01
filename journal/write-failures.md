@@ -1,0 +1,5 @@
+# Interrupted encrypted writes
+
+M03a M03b M04c M05b NET-001 NET-002 NET-003 TST-002. Test-only wrappers around in-memory pipes cut the client's BEGIN and GET, service CONNECTED, directory BEGIN_DIR and circuit SENDME and the authenticated Bitswap request. The last cut counts client writes through lookup in a successful control exchange first. Neither joined endpoint succeeded after interruption, no partial data escaped and no interrupted request reached lookup. A refused directory stream preserved every cached entry and missing index for the next explicit attempt.
+
+Bootstrap 20270101T023849.796427Z Linux amd64 Go 1.26.12 passed including socket controls, race, compiled external consumer and 93/93 exports. Consumer 7,389,253 bytes and control 1,821,735. Two extra race repetitions and the Go 1.24 suite passed. Combined 5800/5893 (98.42%) and library 5420/5486 (98.80%). Compared to the [previous profile](reader-failures.md), reader 89, 137 and 145, consensus 21 and 77, micro 113 and block 95 are now covered. The remaining justifications stand. No production changes, independent interoperability or live evidence.

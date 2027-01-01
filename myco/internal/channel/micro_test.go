@@ -39,10 +39,20 @@ func TestNET001Microdescriptors(t *testing.T) {
 	if first != nil || err != nil || len(d.docs) != 9 || len(d.missing) != 3 {
 		t.Fatal("unexpected first page", err)
 	}
-	for _, mode := range []string{"missing", "wrong", "extra", "redirect", "pause", "ok"} {
+	for _, mode := range []string{"missing", "wrong", "extra", "redirect", "pause", "refuse", "ok"} {
 		docs, err := d.Step(ctx, func(ctx context.Context, guard int) (net.Conn, error) {
 			if mode == "pause" {
 				return nil, ErrLink
+			}
+			if mode == "refuse" {
+				return f.Stream(t, guard, func(p *terminal) error {
+					p.Stream = 1
+					_, err := p.Read(13)
+					if err != nil {
+						return err
+					}
+					return p.Send(3, []byte{6})
+				}), nil
 			}
 			return f.Stream(t, guard, f.Micro(indices, mode)), nil
 		})

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-40-18 | plans/past/2026-12-31-18-36-38_write-failures.md | Cut authenticated streams at specific protocol writes | M03a M03b M04c M05b NET-001 NET-002 NET-003 TST-002. Use test-only connections to fail real encrypted writes deterministically without altering production code or credentials.
 2026-12-31-18-36-16 | plans/past/2026-12-31-18-33-53_reader-failures.md | Exercise service denials and interrupted streams | M03a M03b M04c M07b M13 NET-002 NET-003 PRV-001 DSC-003 TST-002. Turn uncovered reader, authorization and withdrawal paths into reproducible adverse tests.
 2026-12-31-18-33-38 | plans/past/2026-12-31-18-32-15_consumer-gate.md | Verify public operation coverage on every Bootstrap run | M13 API-002 TST-001 TST-002 ENG-001. Compare exported function entries in library and consumer coverage. Keep the normal shipping build and statement gates separate.
 2026-12-31-18-31-54 | plans/past/2026-12-31-18-29-41_service-lifetime.md | Measure service shutdown and headless consumer costs | M03a M03b M13 RES-001 RES-002 RES-003 API-002 TST-002. Measure repeated isolated publication, idle worker lifetime and external consumer costs separately.
