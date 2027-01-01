@@ -6,4 +6,4 @@
 - `publication.go`: Verify signed revision handoff, grants, pinning, quota and historical reads across isolated directories.
 - `replicas.go`: Discover willing sources through independent routing caches and check one-CID frames, public XML and signed provenance after successive offline transfers.
 - `directory.go`: Exercise synthetic directory initialization, restart, corruption and verified refresh.
-- `chat.go`: Exercise independent Tox identity, approval, packet handshake, blocking and restart without publishing.
+- `chat.go`: Exercise independent Tox identity, approval, handshake, text retry, typing, blocking and restart without publishing.

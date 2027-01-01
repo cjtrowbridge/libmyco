@@ -908,6 +908,30 @@ minutes and recheck consent on every call. Close, lock or block retires
 key material. Expiry is checked lazily. No concurrent initiation recovery,
 live DHT, public relay or stock-client interoperability claim.
 
+### Isolated delivery
+
+Both endpoints call `Confirm` and pass the result to `Receive` on the
+opposite session. Require confirmation before `SendText`. Use authenticated
+[Tox data and Messenger packets](https://toktok.ltd/spec), up to 1,400
+bytes, including 1 to 1,372 bytes of UTF-8 for a normal message.
+The recipient returns a packet request carrying the cumulative receipt
+and releases each ordered text once. Acknowledged means peer protocol
+acceptance. It says nothing about reading or durable storage.
+
+`Delivery` reports Accepted while one packet is outstanding. `Retry`
+retains its sequence and encrypts with a fresh nonce. Track 64 recent
+nonce positions and cap each direction at 32,768 packets. Use a new
+session on exhaustion. Failed with an error means the session or
+sequence cannot establish delivery. After an ambiguous transport loss
+reuse the still-live session. Never automatically replay across fresh
+sessions. No durable outbox or cross-session text deduplication yet.
+
+`AllowIndicators` enables transient state per session. `SendOnline` and
+`SendTyping` use the same ordered channel. `Presence` checks one-minute
+online and six-second typing expiry. Disabling removes both hints and
+retires a session with a pending outbound indicator. No history or
+automatic refresh. Session activity can still suggest availability.
+
 Evaluate Tox on three levels.
 
 | Level | Question | Evidence needed |

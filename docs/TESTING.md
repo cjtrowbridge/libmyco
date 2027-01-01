@@ -556,6 +556,12 @@ while one peer stalls. State the assumptions under which convergence is expected
 
 ## Communication
 
+Use `TestINT002Data`, `TestMSG002Delivery`, `TestSEC002Ordered` and
+`TestMSG003Indicators` for [encrypted delivery](../journal/tox-messages.md).
+Check acknowledgment loss, retry, duplicate display suppression, delayed
+receipts, unconfirmed packets, nonce bounds and indicator expiry. Compare
+the full encrypted packet against the independent fixture.
+
 Use `TestINT002CookieVector`, `TestMSG001Handshake`, `TestMSG001BoundCookie`
 and `TestSEC001SessionLimits` for [isolated peer authentication](../journal/tox-session.md).
 Require independent packet bytes, matching ephemeral material and rejection

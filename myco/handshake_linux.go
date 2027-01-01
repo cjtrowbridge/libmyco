@@ -20,6 +20,7 @@ import (
 var ErrSession = errors.New("myco: invalid or inactive Tox session")
 
 type session struct {
+	delivery
 	remoteDHT, temporary, cookieKey, shared [32]byte
 	echo                                    [8]byte
 	send, receive                           [24]byte
@@ -38,6 +39,7 @@ type ToxSession struct {
 func (c *chat) endSession(peer [32]byte) {
 	s := c.sessions[peer]
 	if s != nil {
+		clear(s.pending)
 		*s = session{}
 		delete(c.sessions, peer)
 	}
@@ -196,7 +198,7 @@ func (s *session) accept(c *chat, packet []byte, now time.Time) ([]byte, error) 
 		return nil, ErrSession
 	}
 	remote := [32]byte(body[24:])
-	if remote == public(s.temporary) || remote == s.handle.peer || remote == s.remoteDHT || !validExchange(s.temporary, remote) || [24]byte(body) == s.receive {
+	if remote == public(s.temporary) || remote == s.handle.peer || remote == s.remoteDHT || !validExchange(s.temporary, remote) || bytes.Equal(body[:20], s.receive[:20]) {
 		return nil, ErrSession
 	}
 	var reply []byte

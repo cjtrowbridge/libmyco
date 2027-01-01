@@ -42,3 +42,6 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `tox_test.go`: Check Tox address vectors, separation, blocking, capacity and interrupted policy changes.
 - `handshake_linux.go`: Exchange bounded Tox cookies and authenticate ephemeral keys for approved contacts.
 - `handshake_test.go`: Check an independent NaCl packet, wrong keys, mutation, replay and session teardown.
+- `message_linux.go`: Confirm Tox session keys and exchange ordered authenticated text and acknowledgments.
+- `presence_linux.go`: Gate and expire transient Tox status and typing hints.
+- `message_test.go`: Verify packet privacy, acknowledgment loss, retry, consent, expiry and replay protection.

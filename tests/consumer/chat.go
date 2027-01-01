@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"os"
@@ -23,11 +24,18 @@ func contacts() {
 	rand.Read(kb)
 	a, err := node.CreateToxIdentity(ctx, ka)
 	check(err)
-	b, err := node.CreateToxIdentity(ctx, kb)
+	remote, err := os.MkdirTemp("", "myco-peer-")
+	check(err)
+	defer os.RemoveAll(remote)
+	other, err := myco.Open(ctx, myco.Config{DataDir: remote})
+	check(err)
+	defer other.Close()
+	b, err := other.CreateToxIdentity(ctx, kb)
 	check(err)
 	check(node.SetContact(ctx, a, b, myco.Approved))
-	check(node.SetContact(ctx, b, a, myco.Approved))
-	x, y := connectChat(ctx, node, node, a, b)
+	check(other.SetContact(ctx, b, a, myco.Approved))
+	x, y := connectChat(ctx, node, other, a, b)
+	deliver(ctx, x, y)
 	check(node.SetContact(ctx, a, b, myco.Blocked))
 	_, err = x.Handshake(ctx, nil)
 	if err != myco.ErrContact {
@@ -71,5 +79,55 @@ func connectChat(ctx context.Context, left, right *myco.Node, a, b string) (*myc
 	if packet != nil {
 		panic("unfinished handshake")
 	}
+	for _, pair := range [][2]*myco.ToxSession{{x, y}, {y, x}} {
+		proof, err := pair[0].Confirm(ctx)
+		check(err)
+		_, err = pair[1].Receive(ctx, proof)
+		check(err)
+	}
 	return x, y
+}
+
+func deliver(ctx context.Context, x, y *myco.ToxSession) {
+	const text = "Synthetic private delivery with dropped acknowledgment"
+	sent, err := x.SendText(ctx, text)
+	check(err)
+	if bytes.Contains(sent.Packet, []byte(text)) {
+		panic("plaintext payload")
+	}
+	first, err := y.Receive(ctx, sent.Packet)
+	check(err)
+	state, err := x.Delivery(ctx, sent.Sequence)
+	check(err)
+	if first.Text != text || state != myco.Accepted {
+		panic("unexpected delivery")
+	}
+	retry, err := x.Retry(ctx, sent.Sequence)
+	check(err)
+	repeated, err := y.Receive(ctx, retry.Packet)
+	check(err)
+	if repeated.Text != "" {
+		panic("duplicate display")
+	}
+	_, err = x.Receive(ctx, repeated.Reply)
+	check(err)
+	state, err = x.Delivery(ctx, sent.Sequence)
+	check(err)
+	if state != myco.Acknowledged {
+		panic("receipt missing")
+	}
+	check(x.AllowIndicators(ctx, true))
+	check(y.AllowIndicators(ctx, true))
+	signal, err := x.SendTyping(ctx, true)
+	check(err)
+	e, err := y.Receive(ctx, signal.Packet)
+	check(err)
+	_, err = x.Receive(ctx, e.Reply)
+	check(err)
+	p, err := y.Presence(ctx)
+	check(err)
+	if !p.Typing {
+		panic("typing signal")
+	}
+	check(y.AllowIndicators(ctx, false))
 }

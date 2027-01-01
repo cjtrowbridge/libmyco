@@ -37,15 +37,15 @@ a study can establish a limit without delivering a feature.
 | M08c | `[?]` Browse replicated profiles after publisher shutdown | Medium | Depends on reachable copies | Host handoff | M07c, M08b | [Offline resource and handoff checks](journal/replica-reading.md) · live verification pending |
 | M08d | `[ ]` Sustain the IPFS DHT and IPNS updates after starter withdrawal | High | Critical mass unproven | [Public network findings](PRIOR_ART.md#ipv4-and-the-limits-of-the-evidence) | M04c, M08b | Research |
 | M09a | `[?]` Establish, approve and block a contact | Medium | Plausible | [Tox implementations and Briar](PRIOR_ART.md#replication-and-communication) | M04a | [Contact policy](journal/tox-contacts.md) · [Handshake](journal/tox-session.md) · transport pending |
-| M09b | `[ ]` Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | Planned |
+| M09b | `[?]` Exchange private one-to-one text | Medium | Plausible | Tox messaging | M09a | [Encrypted packet trial](journal/tox-messages.md) · live transport pending |
 | M09c | `[ ]` Sustain Tox discovery and messaging after starter withdrawal | High | TCP and DHT compatibility unproven | [Tox evidence](PRIOR_ART.md#tox) | M04c, M09b | Research |
-| M10a | `[ ]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | Conditional |
+| M10a | `[?]` Opt into presence and typing indicators | Low | Favorable after messaging | Tox events | M09b | [Transient indicators](journal/tox-messages.md) · isolated |
 | M10b | `[ ]` Offer, accept and cancel a private file | Medium | Plausible | Tox transfers, OnionShare | M09b | Planned |
 | M11a | `[ ]` Send recorded voice | Medium | Plausible | File transfer and audio codecs | M10b | Planned |
 | M11b | `[ ]` Send recorded video | Medium | Plausible | File transfer and video codecs | M10b | Planned |
 | M12a | `[ ]` Exchange private group text | High | Membership design open | Tox groups, Briar forums | M09b | Conditional |
 | M12b | `[ ]` Deliver a message across non-overlapping sessions | High | Store and consent design open | toxcore-go extensions | M09b | Conditional |
-| M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) |
+| M13 | `[?]` Validate supported features through the compiled headless consumer | Medium | Favorable | Apparat shared operations | M08b, M09b | Partial · [Offline consumer](tests/consumer/credentials.go) · [Chat](tests/consumer/chat.go) |
 | M14 | `[ ]` Hold a live voice conversation | Very high | Uncertain quality | OnionPhone, ToxAV | M09b, M11a | Research |
 | M15 | `[ ]` Hold a live video call | Very high | Uncertain quality and load | ToxAV outside our full constraints | M14, M11b | Research |
 | M16a | `[ ]` Support group voice | Very high | Uncertain | Group membership and voice studies | M12a, M14 | Research |
