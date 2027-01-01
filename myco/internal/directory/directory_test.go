@@ -162,3 +162,21 @@ func TestRES001RelayBounds(t *testing.T) {
 		t.Fatal("unbounded relay count")
 	}
 }
+
+func TestSEC001CertificateBundle(t *testing.T) {
+	key := newRSA(t)
+	id, doc := certificate(t, newRSA(t), key, key, "ID SIGNATURE")
+	unknown := strings.Repeat("A", 40)
+	other := bytes.Replace(doc, []byte(id), []byte(unknown), 1)
+	pins := []string{id}
+	got, err := CertificateBundle(append(bytes.Clone(other), doc...), pins)
+	if err != nil || len(got) != 1 || !bytes.Equal(got[id], doc) {
+		t.Fatal("unexpected roster", err)
+	}
+	for _, raw := range [][]byte{nil, other, doc[1:], doc[:len(doc)-1], append(bytes.Clone(doc), doc...), make([]byte, maxSignatures*maxCertificate+1)} {
+		result, err := CertificateBundle(raw, pins)
+		if err != ErrRoster || result != nil {
+			t.Fatal("bad bundle accepted")
+		}
+	}
+}

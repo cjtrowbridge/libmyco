@@ -1,4 +1,4 @@
-// Fetch only the current uncompressed microdescriptor consensus.
+// Fetch fixed directory documents on the current authenticated guard.
 // Authenticate the directory separately before installing the returned bytes.
 package channel
 
@@ -27,6 +27,19 @@ func (c *Circuit) acknowledge(count int) error {
 // Consensus returns untrusted bytes only from the primary of an existing
 // live epoch. No authority pins or signing certificates are learned here.
 func (o *Owner) Consensus(ctx context.Context, epoch *directory.Consensus, docs map[[32]byte][]byte, open GuardStream) ([]byte, error) {
+	return o.directoryDocument(ctx, epoch, docs, open, false)
+}
+
+// Certificates returns only untrusted records matching the independent roster.
+func (o *Owner) Certificates(ctx context.Context, epoch *directory.Consensus, docs map[[32]byte][]byte, open GuardStream, pins []string) (map[string][]byte, error) {
+	raw, err := o.directoryDocument(ctx, epoch, docs, open, true)
+	if err != nil {
+		return nil, err
+	}
+	return directory.CertificateBundle(raw, pins)
+}
+
+func (o *Owner) directoryDocument(ctx context.Context, epoch *directory.Consensus, docs map[[32]byte][]byte, open GuardStream, certificates bool) ([]byte, error) {
 	o.mu.Lock()
 	guard, err := o.guard(epoch)
 	s := o.snapshot
@@ -49,17 +62,21 @@ func (o *Owner) Consensus(ctx context.Context, epoch *directory.Consensus, docs 
 		return nil, err
 	}
 	defer c.Close()
+	target, limit, cells := "/tor/status-vote/current/consensus-microdesc", 8<<20, 20000
+	if certificates {
+		target, limit, cells = "/tor/keys/all", 512<<10, 2048
+	}
 	var body []byte
 	err = c.once(ctx, func() error {
-		err := c.beginDirectory([]byte("GET /tor/status-vote/current/consensus-microdesc HTTP/1.0\r\n\r\n"))
+		err := c.beginDirectory([]byte("GET " + target + " HTTP/1.0\r\n\r\n"))
 		if err != nil {
 			return err
 		}
-		raw, err := c.receiveBody(8<<20, 20000)
+		raw, err := c.receiveBody(limit, cells)
 		if err != nil {
 			return err
 		}
-		body, err = boundedResponse(raw, 8<<20)
+		body, err = boundedResponse(raw, limit)
 		return err
 	})
 	if err != nil || len(body) == 0 {

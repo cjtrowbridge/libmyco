@@ -239,7 +239,15 @@ signature and excludes certificates outside their lifetime. It uses the
 legacy signature format defined by the [authority certificate specification](https://spec.torproject.org/dir-spec/creating-key-certificates.html).
 A missing certificate leaves its seat in the quorum denominator. Invalid
 supplied certificates for pinned seats fail the batch. Each pin selects
-one certificate per evaluation. There is no automatic key download.
+one certificate per evaluation. The [isolated refresh](../journal/authority-refresh.md)
+can retrieve certificates when the local caller supplies no certificate
+map. Request the fixed [authority bundle](https://spec.torproject.org/dir-spec/general-use-http-urls.html)
+at `/tor/keys/all` on a separate authenticated guard circuit. Accept up
+to 32 framed records of at most 16 KiB each with a 512 KiB body limit
+and at most 2,048 response cells. Reject duplicate identities. Retain
+only records named in the preexisting roster. A fingerprint in the
+response never creates a seat. Require full certificate validation and
+the original majority before changing the checkpoint.
 
 The lower-level `directory.Verify` checks the signature envelope of a
 v3 microdescriptor consensus. The caller supplies an explicit clock,
@@ -326,7 +334,7 @@ snapshot. Consumers of a circuit must still close it to clear local keys.
 Only isolated internal tests attach streams. No public dialer exists.
 
 The [isolated refresh](../journal/guard-consensus.md) starts from an
-already trusted epoch and independent signing certificates. Authenticate
+already trusted epoch and independently pinned authorities. Authenticate
 the saved checkpoint and roster before requesting a stream. Request
 only the [current microdescriptor consensus](https://spec.torproject.org/dir-spec/general-use-http-urls.html)
 via BEGIN_DIR at the current guard. Cap the uncompressed body at 8 MiB,
@@ -337,7 +345,7 @@ level with a version 1 rolling digest. Allow 30 seconds overall with a
 15-second transfer deadline. Network work holds no node lock. Recheck
 the epoch before applying the same signed update and durable checkpoint
 procedure as an offline refresh. Rejection preserves the trusted state.
-This does not bootstrap an expired directory or retrieve signing keys.
+This does not bootstrap an expired directory.
 
 The [isolated descriptor worker](../journal/guard-descriptors.md) starts
 with a verified consensus and separately provisioned primary descriptor.

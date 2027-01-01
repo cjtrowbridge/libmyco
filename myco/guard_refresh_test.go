@@ -13,6 +13,10 @@ import (
 )
 
 func sendConsensus(body string, interrupt func() error) func(*torlab.Terminal) error {
+	return sendDirectoryBody("/tor/status-vote/current/consensus-microdesc", body, interrupt)
+}
+
+func sendDirectoryBody(target, body string, interrupt func() error) func(*torlab.Terminal) error {
 	return func(p *torlab.Terminal) error {
 		p.Stream = 1
 		data, err := p.Read(13)
@@ -24,7 +28,7 @@ func sendConsensus(body string, interrupt func() error) func(*torlab.Terminal) e
 			return err
 		}
 		req, err := p.Read(2)
-		if err != nil || string(req) != "GET /tor/status-vote/current/consensus-microdesc HTTP/1.0\r\n\r\n" {
+		if err != nil || string(req) != "GET "+target+" HTTP/1.0\r\n\r\n" {
 			return torlab.ErrLink
 		}
 		raw := []byte("HTTP/1.0 200 OK\r\nContent-Length: " + strconv.Itoa(len(body)) + "\r\n\r\n" + body)
@@ -55,7 +59,7 @@ func sendConsensus(body string, interrupt func() error) func(*torlab.Terminal) e
 				}
 			}
 		}
-		if count < 200 {
+		if count < 200 && target != "/tor/keys/all" {
 			return torlab.ErrLink
 		}
 		return p.Send(3, []byte{6})
@@ -131,5 +135,50 @@ func TestNET001GuardRefresh(t *testing.T) {
 	reopened, err := n.RefreshTorDirectory(ctx, key, trust)
 	if err != nil || reopened != current {
 		t.Fatal("checkpoint did not survive", err)
+	}
+}
+
+func TestSEC001AuthorityRefresh(t *testing.T) {
+	ctx := t.Context()
+	lab := torlab.New(t)
+	n := testNode(t, t.TempDir())
+	key := randomKey()
+	input := TorDirectory{Authorities: []string{lab.Pin}, Certificates: map[string][]byte{lab.Pin: []byte(lab.Cert)}, Consensus: []byte(lab.Previous)}
+	_, err := n.InitializeTorDirectory(ctx, key, input)
+	requireOK(t, err)
+	input.Certificates = nil
+	old := n.directory
+	for _, mode := range []string{"unavailable", "duplicate", "tampered", "ok"} {
+		calls := 0
+		open := func(ctx context.Context, index int) (net.Conn, error) {
+			calls++
+			if calls == 1 {
+				return lab.Stream(t, index, sendConsensus(lab.Consensus, nil)), nil
+			}
+			if calls != 2 || index != 0 {
+				t.Fatal("unexpected request")
+			}
+			body := lab.Cert
+			switch mode {
+			case "unavailable":
+				return nil, ErrDirectory
+			case "duplicate":
+				body += body
+			case "tampered":
+				body = string(bytes.Replace([]byte(body), []byte("dir-key-published"), []byte("dir-key-forged"), 1))
+			}
+			return lab.Stream(t, index, sendDirectoryBody("/tor/keys/all", body, nil)), nil
+		}
+		status, err := n.refreshFromGuard(ctx, key, input, lab.Docs, open)
+		if calls != 2 {
+			t.Fatal(mode, calls)
+		}
+		if mode == "ok" {
+			if err != nil || status.ValidAfter != lab.Snapshot.ValidAfter || n.directory == old {
+				t.Fatal("not refreshed", err)
+			}
+		} else if err == nil || status != (DirectoryStatus{}) || n.directory != old {
+			t.Fatal(mode, "accepted")
+		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
+	"slices"
 	"strings"
 	"time"
 )
@@ -101,4 +102,43 @@ func certified(pin string, doc []byte) (Authority, error) {
 		}
 	}
 	return Authority{}, ErrRoster
+}
+
+// CertificateBundle frames untrusted directory data for Authenticate.
+// Never infer the roster or quorum from certificates a cache returned.
+func CertificateBundle(raw []byte, pins []string) (map[string][]byte, error) {
+	const start = "dir-key-certificate-version 3\n"
+	if len(raw) > maxSignatures*maxCertificate || len(pins) == 0 || len(pins) > maxSignatures {
+		return nil, ErrRoster
+	}
+	seen := make(map[string]bool)
+	selected := make(map[string][]byte)
+	for len(raw) > 0 {
+		if len(seen) >= maxSignatures || !bytes.HasPrefix(raw, []byte(start)) {
+			return nil, ErrRoster
+		}
+		end := bytes.Index(raw, []byte("\n"+start)) + 1
+		if end == 0 {
+			end = len(raw)
+		}
+		doc := raw[:end:end]
+		raw = raw[end:]
+		if len(doc) > maxCertificate || !bytes.HasSuffix(doc, []byte("-----END SIGNATURE-----\n")) {
+			return nil, ErrRoster
+		}
+		_, tail, _ := bytes.Cut(doc, []byte("\nfingerprint "))
+		value, _, _ := bytes.Cut(tail, []byte("\n"))
+		id := string(value)
+		if !fingerprint(id) || seen[id] {
+			return nil, ErrRoster
+		}
+		seen[id] = true
+		if slices.Contains(pins, id) {
+			selected[id] = doc
+		}
+	}
+	if len(selected) == 0 {
+		return nil, ErrRoster
+	}
+	return selected, nil
 }

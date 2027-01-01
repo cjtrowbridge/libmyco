@@ -283,6 +283,13 @@ filter does not prevent reads or writes on an inherited socket. This
 test is independent of any future live destination audit and does not
 add a runtime dependency to the library or consumer.
 
+Run `TestSEC001CertificateBundle` and `TestSEC001AuthorityRefresh` for
+[pinned certificate retrieval](../journal/authority-refresh.md). Check
+that unknown seats never enter the roster. Reject missing, duplicated,
+truncated, oversized and corrupted records. Preserve the trusted
+checkpoint when either request fails. A valid second response should
+permit a newer signed directory without preloaded signing certificates.
+
 Run `TestNET001GuardRefresh` for [signed guard refresh](../journal/guard-consensus.md).
 Check the exact request, a signed reply over 20 KiB, the digest and stream
 ID of each flow acknowledgment, invalid input, rollback, suspension during

@@ -191,6 +191,12 @@ func (n *Node) refreshFromGuard(ctx context.Context, key []byte, trust TorDirect
 	if err != nil {
 		return DirectoryStatus{}, err
 	}
+	if trust.Certificates == nil {
+		trust.Certificates, err = n.transport.Certificates(ctx, epoch, docs, open, trust.Authorities)
+		if err != nil {
+			return DirectoryStatus{}, err
+		}
+	}
 	return n.acceptDirectory(ctx, key, trust, false, epoch)
 }
 

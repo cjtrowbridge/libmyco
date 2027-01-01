@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-18-18-16 | plans/past/2026-12-31-18-16-06_authority-refresh.md | Retrieve pinned authority certificates during isolated refresh | M03a M03b NET-001 NET-002 NET-003 SEC-001 RES-001. Allow a local refresh to request a bounded signing certificate bundle without learning pins from it.
 2026-12-31-18-15-53 | plans/past/2026-12-31-18-12-40_guard-consensus.md | Refresh the signed consensus from the current guard | M03a M03b NET-001 NET-002 NET-003 SEC-001 RES-001. Retrieve a bounded untrusted microdescriptor consensus and verify it against separate authority pins and the durable checkpoint.
 2026-12-31-18-12-26 | plans/past/2026-12-31-18-09-51_guard-descriptors.md | Fetch signed microdescriptors on isolated directory streams | M03a M03b NET-001 NET-002 NET-003 RES-001. Fill a bounded descriptor cache from a current authenticated guard and signed consensus only.
 2026-12-31-18-09-20 | plans/past/2026-12-31-18-05-46_service-match.md | Match authenticated rendezvous requests over a prepared guard | M03a M03b NET-001 NET-002 NET-003 SEC-001. Accept a verified rendezvous relay only from the signed directory on one already owned first-hop circuit.
