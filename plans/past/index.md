@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-48-35 | plans/past/2026-12-31-17-45-42_onion-revisions.md | Reserve onion publication revisions before signing | M03a and M13, NET-001, ID-002, SEC-001 and API-002. Persist separate monotonic revisions for the two active descriptor periods with the existing protected onion identity.
 2026-12-31-17-45-27 | plans/past/2026-12-31-17-42-27_descriptor-publication.md | Publish both onion descriptor periods through owned circuits | M03a and M03b, NET-001 through NET-003 and SEC-001. Derive authenticated placements for both overlapping service periods and require every scheduled receipt.
 2026-12-31-17-41-39 | plans/past/2026-12-31-17-37-34_circuit-owner.md | Bind isolated circuit ownership to the authenticated node lifetime | M03a, M03b and NET-001 through NET-003. Install verified directory and saved guards at the node and retire in-flight circuits on replacement, suspension, expiry and shutdown.
 2026-12-31-17-36-45 | plans/past/2026-12-31-17-34-52_directory-lookups.md | Cancel pending lookups on directory and node changes | M03b, M08a and M13. Bind native IPNS lookup steps to a verified Tor directory lifetime for NET-003, DSC-002 and API-002.

@@ -79,11 +79,15 @@ func (n *Node) read(name string) ([]byte, error) {
 }
 
 func readRecord(file *os.File) ([]byte, error) {
+	return readSizedRecord(file, 0)
+}
+
+func readSizedRecord(file *os.File, extra int64) ([]byte, error) {
 	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() != int64(localSize) {
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() != int64(localSize) && info.Size() != int64(localSize)+extra {
 		return nil, ErrCredentials
 	}
-	data := make([]byte, localSize)
+	data := make([]byte, info.Size())
 	_, err = io.ReadFull(file, data)
 	if err != nil {
 		return nil, ErrStorage

@@ -120,6 +120,27 @@ combines the public key, two checksum bytes and version 3. The returned
 name proves neither publication nor reachability. The package clears the
 decrypted key after use. Publishing accounts remain locked unless loaded.
 
+The internal service scheduler reserves two independent
+[revision counters](https://spec.torproject.org/rend-spec/hsdesc-outer.html)
+before preparing descriptor bytes. The first reservation upgrades the
+onion record to `myco/onion/2`, preserving the same public identity. The
+encrypted payload appends three big-endian uint64 values to the original
+seed. They hold the earlier period number and the last reserved counter
+for each consecutive period. Initialize each new period independently
+with a random positive value up to 2^62. Advance an existing counter by
+a random positive step up to 65,536, including when the later period
+moves into the earlier slot. These choices avoid publishing a simple
+count of service starts. No unlinkability claim follows.
+
+Use the node lock and atomic replacement. Refuse earlier periods,
+overflow, unrecognized versions and authentication failures. Failed
+preparation may consume values. Never upload before durable reservation.
+Read-only address lookup accepts both formats and leaves them unchanged.
+Older versions reject the larger record. Restoring an entire old file
+can still roll back revisions, including to a previously valid first
+version. This design assumes one installation and one writer, with no
+concurrent publication by cloned identities.
+
 ## Post-quantum migration
 
 As of 2026-12-31, lattice-based cryptography is available in Go.
@@ -438,8 +459,7 @@ can redirect a retry. After 16 successes, return a renewal time 60 to
 Descriptor publication can already have occurred on a subset of hosts.
 Keep the corresponding introductions available for those clients.
 
-This serial internal scheduler has no automatic worker. Durable revision
-allocation, retaining old introductions across snapshot changes, timer
+This serial internal scheduler has no automatic worker. Retaining old introductions across snapshot changes, timer
 dispatch, independent compatibility and live operation remain open.
 
 ### Isolated onion service setup

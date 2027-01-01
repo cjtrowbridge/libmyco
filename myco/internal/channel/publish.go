@@ -63,7 +63,10 @@ func (o *Owner) Publication(epoch *directory.Consensus, docs map[[32]byte][]byte
 		if !o.owns(epoch, c) {
 			return nil, ErrLink
 		}
-		c.mu.Lock()
+		// Registration must be idle. Never block behind an active node callback.
+		if !c.mu.TryLock() {
+			return nil, ErrLink
+		}
 		auth, hop := c.registered, c.endpoint
 		c.mu.Unlock()
 		if auth == [32]byte{} || i == 1 && batch.periods[0].hop.Identity == hop.Identity {
@@ -146,4 +149,15 @@ func (p *Publication) Post(ctx context.Context, conn net.Conn, guard int, docs m
 		p.renew = time.Now().Add(time.Hour + time.Duration(jitter.Int64()))
 	}
 	return nil
+}
+
+// UploadPeriods checks signed rotation inputs before reserving counters.
+func (o *Owner) UploadPeriods(epoch *directory.Consensus) ([2]uint64, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if epoch == nil || epoch != o.epoch {
+		return [2]uint64{}, ErrLink
+	}
+	periods, _, err := o.snapshot.Periods(time.Now())
+	return periods, err
 }

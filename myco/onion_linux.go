@@ -40,10 +40,16 @@ func (n *Node) CreateOnionIdentity(ctx context.Context, local []byte) (string, e
 // Compare it with any previously trusted address before use. Missing or
 // unreadable credentials never trigger generation or network access.
 func (n *Node) OnionAddress(ctx context.Context, local []byte) (string, error) {
-	id, priv, err := n.installation(ctx, local, onionRecord, onionHeader, false)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	err := n.check(ctx)
 	if err != nil {
 		return "", err
 	}
-	clear(priv)
-	return onionAddress(id), nil
+	priv, _, err := n.onionState(ctx, local)
+	if err != nil {
+		return "", err
+	}
+	defer clear(priv)
+	return onionAddress([32]byte(priv[32:])), nil
 }

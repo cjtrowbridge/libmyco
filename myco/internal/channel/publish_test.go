@@ -139,7 +139,14 @@ func TestNET001BothPeriods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	numbers, err := f.owner.UploadPeriods(f.epoch)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i, slot := range batch.periods {
+		if slot.targets[0].number != numbers[i] {
+			t.Fatal("period changed")
+		}
 		offer, revision, err := slot.targets[0].period.ReadDescriptor(slot.doc, nil, slot.hop, time.Now())
 		if err != nil || revision != uint64(19+i*17) || offer != slot.service.Offer() || offer.Auth != intros[i].registered {
 			t.Fatal("unbound offer")
@@ -178,6 +185,10 @@ func TestNET001BothPeriods(t *testing.T) {
 		t.Fatal("extra upload")
 	}
 	f.owner.Retire()
+	_, err = f.owner.UploadPeriods(f.epoch)
+	if err != ErrLink {
+		t.Fatal("retired period")
+	}
 	_, _, err = batch.Next()
 	if err != ErrLink {
 		t.Fatal("retired publication")
@@ -196,7 +207,13 @@ func TestNET003PublicationBounds(t *testing.T) {
 		}
 	}
 	pair := [2]*Circuit{one, two}
-	_, err := f.owner.Publication(f.epoch, nil, key, [2]uint64{1, 2}, pair)
+	one.mu.Lock()
+	_, err := f.owner.Publication(f.epoch, f.docs, key, [2]uint64{1, 2}, pair)
+	one.mu.Unlock()
+	if err != ErrLink {
+		t.Fatal("busy introduction")
+	}
+	_, err = f.owner.Publication(f.epoch, nil, key, [2]uint64{1, 2}, pair)
 	if err != ErrLink {
 		t.Fatal("missing directory")
 	}
