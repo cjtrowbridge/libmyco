@@ -49,6 +49,8 @@ peers and disposable identities. There is no dialer or relay mode.
 - `publish.go`: Prepare and upload both service descriptor periods with bounded retries.
 - `publish_test.go`: Verify two registered introductions and exact replica receipts through owned links.
 - `block.go`: Authenticate both device identities and exchange a single short block frame on the fixed virtual onion block port.
+- `registration.go`: Restrict authenticated provider admission to two framed messages and a checked value echo.
+- `registration_test.go`: Interrupt claim and echo writes and check ambiguous service rejection.
 - `block_test.go`: Verify isolated multi-cell transfer, failure, retry, interruption and grant enforcement.
 - `short.go`: Constrain short device and Tox streams to two fixed virtual ports and cell limits.
 - `chat.go`: Accept a pinned relay pair or exchange one text on a joined onion circuit.

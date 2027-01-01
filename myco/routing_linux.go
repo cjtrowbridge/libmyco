@@ -14,6 +14,7 @@ import (
 var ErrRouting = errors.New("myco: invalid or unsupported routing message")
 var ErrUnavailable = errors.New("myco: no eligible provider")
 
+const putValue = 0
 const valueQuery = 1
 const addProvider = 2
 const providerQuery = 3
@@ -73,17 +74,25 @@ func ProviderRequest(root string) ([]byte, error) {
 }
 
 func valueAnswer(key, signed []byte) []byte {
+	return valueMessage(valueQuery, key, signed)
+}
+
+func valueMessage(kind byte, key, signed []byte) []byte {
 	record := protoBytes(protoBytes(nil, 10, key), 18, signed)
-	return framed(protoBytes(route(valueQuery, key), 26, record))
+	return framed(protoBytes(route(kind, key), 26, record))
 }
 
 // ReadValue verifies one answer. Never assume it represents global freshness.
 func ReadValue(name string, response []byte) (Record, []byte, error) {
+	return readValue(valueQuery, name, response)
+}
+
+func readValue(kind byte, name string, response []byte) (Record, []byte, error) {
 	key, err := valueKey(name)
 	if err != nil {
 		return Record{}, nil, err
 	}
-	body, ok := bytes.CutPrefix(unframe(response), route(valueQuery, key))
+	body, ok := bytes.CutPrefix(unframe(response), route(kind, key))
 	rec, extra := protoTake(body, 26)
 	k, tail := protoTake(rec, 10)
 	signed, rest := protoTake(tail, 18)

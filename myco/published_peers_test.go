@@ -145,6 +145,13 @@ func trialDirectory(t *testing.T, ctx context.Context, lab *torlab.Lab, n *Node)
 
 func serviceTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, host *Node, address string, rounds int, run func(torlink.GuardStream) error, use func(torlink.GuardStream, <-chan struct{})) {
 	t.Helper()
+	scheduledTrial(t, ctx, lab, func() {
+		requireOK(t, host.SetSuspended(ctx, true))
+	}, address, rounds, run, use)
+}
+
+func scheduledTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, stop func(), address string, rounds int, run func(torlink.GuardStream) error, use func(torlink.GuardStream, <-chan struct{})) {
+	t.Helper()
 	key, ok := onionKey(address)
 	if !ok {
 		t.Fatal("onion address")
@@ -316,7 +323,7 @@ func serviceTrial(t *testing.T, ctx context.Context, lab *torlab.Lab, host *Node
 	if calls != 3*rounds {
 		t.Fatal("unexpected client budget")
 	}
-	requireOK(t, host.SetSuspended(ctx, true))
+	stop()
 	select {
 	case err := <-done:
 		if err != context.Canceled || prepared != 1+rounds || attempt != 19+rounds {

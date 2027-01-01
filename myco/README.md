@@ -19,6 +19,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `replica_test.go`: Verify scheduled handoff, cancellation, duplicate suppression and stale response rejection.
 - `handoff_clock_test.go`: Resolve and transfer a signed publication through successive provider departures under virtual time.
 - `onion_routing_linux.go`: Carry one explicitly authorized pending query over its original directory epoch.
+- `advertisement_linux.go`: Authorize and deliver a provider claim and signed value to a pinned cache.
+- `advertisement_test.go`: Deliver and reject provider listings through dedicated admission sessions.
 - `onion_routing_test.go`: Check pinned directory steps, expiration and both lookup phases while the publisher is offline.
 - `onion_block_test.go`: Exercise published blocks, device substitution, authorization and outages.
 - `renewal_linux.go`: Schedule document generations while the signed directory remains current.

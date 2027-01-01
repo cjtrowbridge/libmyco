@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-19-05-39 | plans/past/2026-12-31-19-02-12_authenticated-advertisements.md | Carry authorized provider announcements on pinned onion meetings | M03b M07b M08a M08b NET-001 NET-002 PRV-002 DSC-002 REP-003. Replace direct cache insertion in the scheduled handoff with checked ADD_PROVIDER and PUT_VALUE delivery in an explicit, limited two-frame profile.
 2026-12-31-19-01-54 | plans/past/2026-12-31-18-59-16_scheduled-profile.md | Read and validate replica XML over scheduled onion meetings | M07c M08c WEB-002 WEB-004 NET-002 PRV-002. Request only the exact expected feed path or controlled style on a new authenticated meeting. Reject changed content, identity, type and withdrawal.
 2026-12-31-18-59-00 | plans/past/2026-12-31-18-56-34_scheduled-handoff.md | Discover and retain a publication through successive provider departures | M06b M07a M08a M08b M08c DSC-002 REP-003 PRV-002. Exercise real scheduled name and provider queries and transfers in one virtual-time handoff with fresh stores. Preserve explicit approval for each service and provider.
 2026-12-31-18-56-20 | plans/past/2026-12-31-18-53-06_follow-replica.md | Retain a followed publication from a scheduled replica | M05b M06b M07a M07b M08b REP-001 REP-002 REP-003 PRV-002. Verify both content blocks under a local follow claim while the publisher is offline. Recheck directory, account and follow state under the import lock.

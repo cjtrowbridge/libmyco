@@ -53,6 +53,7 @@ type Resources struct {
 	Peer     BlockPeer
 	Native   func(context.Context, []byte) ([]byte, error)
 	Routing  bool
+	Register func(context.Context, []byte, []byte) error
 }
 
 // FetchIPFS binds one approved device to its authenticated onion meeting.
@@ -114,13 +115,16 @@ func (c *Circuit) ServeQuery(ctx context.Context, peer BlockPeer, lookup func(co
 
 func (c *Circuit) serveIPFS(ctx context.Context, local Resources) error {
 	protocol := ipfs.Bitswap
-	if local.Routing {
+	if local.Routing || local.Register != nil {
 		protocol = ipfs.Kademlia
 	}
 	stream := &shortStream{Conn: c.link.conn, circuit: c, deadline: time.Now().Add(15 * time.Second)}
 	conn, err := ipfs.Negotiate(ctx, stream, local.Peer.Host, local.Peer.Expected, true, protocol)
 	if err != nil {
 		return ErrLink
+	}
+	if local.Register != nil {
+		return local.acceptListing(ctx, conn)
 	}
 	var request [49]byte
 	_, err = io.ReadFull(conn, request[:1])

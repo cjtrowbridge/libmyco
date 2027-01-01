@@ -784,6 +784,28 @@ pending step. If a transport error occurs, explicitly advance with
 reply can only return a new pending step or an untrusted provider list.
 A host must separately approve each visit and content transfer.
 
+### Isolated provider admission
+
+The [authenticated advertisement](../journal/authenticated-advertisements.md)
+uses two [Kademlia messages](https://specs.ipfs.tech/routing/kad-dht/)
+in one dedicated transaction. This pairing and its exact encoding are a
+limited Myco experiment. No compatibility with a public cache is assumed.
+The owner approves a specific sending device and publisher name before
+starting a separate admission service. This role refuses XML, block and
+lookup requests. Do not enable it on the read-only router.
+
+The provider approves the cache onion and device locally. Recheck the
+sharing grant and original signed bytes after device authentication.
+Send one ADD_PROVIDER containing a single onion3 address, then a PUT_VALUE
+with identical outer and inner name keys and the original signed record.
+Require the negotiated sender ID, name, signature, unexpired record and
+root to agree before storing either. Apply the existing provider limits.
+Echo only the verified PUT_VALUE. A lost or mismatched echo leaves delivery
+uncertain. No callback can ask the sender to contact another destination.
+Stopping admission preserves approved listings until expiry, withdrawal,
+suspension or shutdown. A separately authorized reader may subsequently
+query the cache.
+
 ### Bounded native IPFS lookup
 
 `SetRoutingPeers` replaces the routing node's explicitly public native

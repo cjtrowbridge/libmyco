@@ -94,10 +94,7 @@ func TestREP003ScheduledHandoff(t *testing.T) {
 				t.Fatal("implicit advertisement")
 			}
 			requireOK(t, source.n.AllowSharing(ctx, source.id, name, original.Sequence))
-			ad, err := source.n.Advertise(ctx, name, source.device, source.onion)
-			requireOK(t, err)
-			// Only this cache insertion is local. No route is given to the reader.
-			requireOK(t, router.n.RememberProvider(ctx, name, source.contact.Identity, ad))
+			source.register(t, ctx, lab, router, name)
 			result := reader.discover(t, ctx, lab, router, name)
 			requireOK(t, router.n.Close())
 			got := reader.receive(t, ctx, lab, source, name, result)

@@ -852,9 +852,16 @@ compete for the same slot, unfollow, lock, suspend, replace the directory
 or revoke the replica grant. Check that interrupted transfers leave neither
 block behind. This trial supplies the lookup result separately.
 
+Run `TestDSC002Registration`, `TestNET002RegistrationPolicy` and
+`TestNET003ListingInterruption` for [provider admission](../journal/authenticated-advertisements.md).
+Use a freshly pinned sending device, then change the sender or publisher,
+withdraw after connection setup and attempt to write to a read-only router.
+Reject partial messages, altered signed bytes and a changed acknowledgment.
+Cut the acknowledgment after acceptance to check uncertain delivery.
+
 Use `TestREP003ScheduledHandoff` for the [scheduled handoff](../journal/scheduled-handoff.md).
 Give each of three new subscribers a trusted name and a different routing
-cache holding one locally installed advertisement. Let the subscriber
+cache that received one authenticated advertisement. Let the subscriber
 discover the device and onion, then approve them independently. Check the
 complete publication over two more meetings. Stop each source before
 creating the next reader. Prove the final holder can grant and withdraw

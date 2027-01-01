@@ -53,7 +53,7 @@ func (c *Circuit) ServeFeed(ctx context.Context, lookup Lookup) error {
 func (c *Circuit) serve(ctx context.Context, local Resources) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.role != 36 || len(c.layers) != 4 || local.Document == nil && local.Native == nil {
+	if c.role != 36 || len(c.layers) != 4 || !local.valid() {
 		return ErrLink
 	}
 	c.role = 0
@@ -87,7 +87,7 @@ func (c *Circuit) acceptRequest(ctx context.Context, local Resources) error {
 	conn := c.link.conn
 	cmd, id, data, err := receiveRelay(conn, c.id, c.layers)
 	httpPort := string(data) == ":80\x00" && local.Document != nil
-	native := string(data) == blockPort && id == 1 && local.Native != nil
+	native := string(data) == blockPort && id == 1 && (local.Native != nil || local.Register != nil)
 	if err != nil || cmd != 1 || id == 0 || !httpPort && !native {
 		return ErrLink
 	}
