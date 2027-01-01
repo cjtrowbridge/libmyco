@@ -3,10 +3,13 @@ Run the stage dispatcher with fake commands so failures cannot compile anything.
 """
 
 from pathlib import Path
+import os
+import stat
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import offline
 import pipeline
 
 
@@ -78,6 +81,17 @@ class CoverageTests(unittest.TestCase):
                 report = next(folder.glob("reports/*/run.md")).read_text()
                 self.assertIn("Statement coverage — failed", report)
                 self.assertNotIn("Compile", report)
+
+    def test_inherited_socket(self):
+        def stat_result(number, target):
+            mode = stat.S_IFSOCK if number == target else stat.S_IFIFO
+            return os.stat_result((mode,) + (0,) * 9)
+
+        for fd in range(3):
+            with patch("offline.os.closerange"), patch("offline.os.fstat") as info:
+                info.side_effect = lambda number: stat_result(number, fd)
+                self.assertFalse(offline.clean_descriptors())
+                info.assert_called_with(fd)
 
     def test_socket_control_stops_pipeline(self):
         with tempfile.TemporaryDirectory() as root:

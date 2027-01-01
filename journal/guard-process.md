@@ -1,0 +1,7 @@
+# Guard process isolation
+
+M03a M03b NET-001 NET-003 TST-002. TestNET003GuardProcess reexecutes only the synthetic responder behind the inherited filter. The parent signs a fixture path from public test metadata, then builds a TLS link and three-hop circuit over paired anonymous pipes. The responder sees the same nonzero reservation cookie. Changing the responder key stopped before circuit setup. Losing the responder before TLS failed establishment. Loss after reading the request returned an empty cookie and retired the circuit. All four children exited successfully inside their eight-second limits.
+
+The offline launcher closes extra descriptors before executing tests, rejects socket standard streams and still permits pipes created under the filter. Bootstrap tested dropping an explicitly inherited file, pipe creation and both negative socket controls. The unit suite simulated socket modes on all three standard streams. No socket was needed for the process test. This narrows the earlier [socket control](socket-gate.md) limitation. Trust in the launcher and host remains necessary.
+
+Linux amd64 bootstrap 20270101T031503.891916Z passed including governance, vet, eleven Python checks, race and 94/94 exports. Extra race repetitions and the minimum Go suite passed. No production code changed. Library 5839/5919 (98.65%), combined 6219/6326 (98.31%), consumer 7,400,353 bytes. The child shares the test codebase and simulates all three relays. No independent compatibility, NAT, live traffic or operating system destination audit follows.

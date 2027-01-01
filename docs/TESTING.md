@@ -312,10 +312,23 @@ Linux build host. Do not relax the filter to qualify a failing feature.
 
 The launcher denies socket creation, binding, listening, connection,
 accept, message and datagram calls and io_uring setup. The build tools
-and OS as a whole are outside this test. Use clean descriptors. The
-filter does not prevent reads or writes on an inherited socket. This
-test is independent of any future live destination audit and does not
-add a runtime dependency to the library or consumer.
+and OS as a whole are outside this test. The filter alone cannot prevent
+reads and writes on existing sockets. Before exec the launcher closes
+descriptors above 2 and rejects socket-backed standard streams. Check
+an explicitly passed extra descriptor disappears, simulate each standard
+stream as a socket in isolation and keep the pipe control passing. This
+test is independent of any live destination audit and adds no runtime
+dependency to the library or consumer.
+
+Run `TestNET003GuardProcess` for the [separate guard](../journal/guard-process.md).
+Pass only anonymous pipes to the synthetic responder after filtering.
+Check a confirmed rendezvous cookie agrees across processes, a guard
+with another identity never sees circuit setup, early death fails link
+authentication and death after reading the request cannot produce a
+reservation. Bound and reap every child. Treat public test metadata as
+fixture input and keep it separate from TLS. This exercises process
+failure with a cooperating implementation. Independent interoperability
+and observation on the wire remain open.
 
 Run `TestNET001PinnedStart` and `TestNET003BootstrapCancellation` for
 [pinned startup](../journal/cold-directory.md). Check first use and

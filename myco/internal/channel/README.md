@@ -13,6 +13,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `extend.go`: Build two authenticated extensions with layered relay cells over a dedicated stream.
 - `extend_test.go`: Exercise three synthetic endpoints over TLS, including corruption and shutdown.
 - `chain_test.go`: Bind a synthetic signed directory and weighted guard sample to circuit establishment.
+- `process_test.go`: Separate a synthetic guard from the client with anonymous pipes and check interruption and identity failure.
 - `primary.go`: Limit first hop retries to three fixed sample members.
 - `owner.go`: Scope the verified relay snapshot and a bounded set of dedicated links to a node.
 - `owner_test.go`: Check retirement during setup, expiry, capacity and closed circuit cleanup.

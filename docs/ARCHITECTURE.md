@@ -403,7 +403,8 @@ use an envelope check alone to select a relay or start a circuit.
 
 The internal channel accepts an already supplied connection, relay IPv4
 address and independently trusted Ed25519 identity. Tests use `net.Pipe`
-only. No directory address can open a stream. The current subset uses TLS
+or paired anonymous pipes to a disposable child behind the same socket
+filter. The child has no production role. No directory address can open a stream. The current subset uses TLS
 1.3 without resumption and advertises link version 4. Per the
 [Tor link handshake](https://spec.torproject.org/tor-spec/negotiating-channels.html),
 Web PKI hostname checks are replaced by in-protocol authentication. Send

@@ -3,9 +3,11 @@ The host-only filter is inherited by child processes, including after exec.
 """
 
 import ctypes
+import errno
 import os
 import resource
 import signal
+import stat
 import subprocess
 import sys
 
@@ -16,6 +18,22 @@ DENIED = (
     "sendto", "recvfrom", "sendmsg", "recvmsg", "sendmmsg", "recvmmsg",
     "io_uring_setup",
 )
+
+
+def clean_descriptors():
+    # Only the launcher runs this. Filtered tests may create their own pipes.
+    upper = max(map(int, os.listdir("/proc/self/fd"))) + 1
+    os.closerange(3, upper)
+    for fd in range(3):
+        try:
+            mode = os.fstat(fd).st_mode
+        except OSError as error:
+            if error.errno == errno.EBADF:
+                continue
+            raise
+        if stat.S_ISSOCK(mode):
+            return False
+    return True
 
 
 def restrict():
@@ -49,6 +67,12 @@ def control():
     positive = subprocess.run(command + ["import os; os.pipe()"], timeout=10)
     if positive.returncode != 0:
         return 1
+    with open(os.devnull, "rb") as inherited:
+        fd = inherited.fileno()
+        probe = f"import os; raise SystemExit(os.path.exists('/proc/self/fd/{fd}'))"
+        result = subprocess.run(command + [probe], pass_fds=(fd,), timeout=10)
+        if result.returncode != 0:
+            return 1
     for call in ("socket.socket()", "socket.socketpair()"):
         blocked = subprocess.run(command + ["import socket; " + call], timeout=10)
         if blocked.returncode != -signal.SIGSYS:
@@ -59,6 +83,8 @@ def control():
 if __name__ == "__main__":
     if sys.argv[1:] == ["--control"]:
         raise SystemExit(control())
+    if not clean_descriptors():
+        raise SystemExit(125)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     restrict()
     os.execv(sys.argv[1], sys.argv[1:])
