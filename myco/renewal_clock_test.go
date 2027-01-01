@@ -47,13 +47,7 @@ func scheduledRenewal(t *testing.T, mode string) {
 		}
 		step := (calls-1)%20 + 1
 		if step <= 2 {
-			return lab.Stream(t, -1, func(p *torlab.Terminal) error {
-				_, err := p.Read(32)
-				if err != nil {
-					return err
-				}
-				return p.Send(38, []byte{0})
-			}), nil
+			return lab.Stream(t, -1, ackIntroduction), nil
 		}
 		if [32]byte(key) != [32]byte{} {
 			t.Fatal("unlock retained after signing")
@@ -139,13 +133,7 @@ func TestNET003RelayShutdown(t *testing.T) {
 					t.Fatal("unexpected stream")
 				}
 				if calls <= 2 {
-					return lab.Stream(t, -1, func(p *torlab.Terminal) error {
-						_, err := p.Read(32)
-						if err != nil {
-							return err
-						}
-						return p.Send(38, []byte{0})
-					}), nil
+					return lab.Stream(t, -1, ackIntroduction), nil
 				}
 				if calls <= 18 {
 					return lab.Stream(t, -1, receiveDescriptor(delivered, false)), nil

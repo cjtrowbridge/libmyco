@@ -15,6 +15,14 @@ import (
 	"github.com/cjtrowbridge/libmyco/myco/internal/testdata/torlab"
 )
 
+func ackIntroduction(p *torlab.Terminal) error {
+	_, err := p.Read(32)
+	if err != nil {
+		return err
+	}
+	return p.Send(38, []byte{0})
+}
+
 func receiveDescriptor(delivered chan<- []byte, reject bool) func(*torlab.Terminal) error {
 	return func(p *torlab.Terminal) error {
 		p.Stream = 1
@@ -65,13 +73,7 @@ func serviceIntroductions(t *testing.T, ctx context.Context, n *Node, lab *torla
 	for i := range pair {
 		guard, err := n.transport.Guard(n.directory)
 		requireOK(t, err)
-		conn := lab.Stream(t, i+2, func(p *torlab.Terminal) error {
-			_, err := p.Read(32)
-			if err != nil {
-				return err
-			}
-			return p.Send(38, []byte{0})
-		})
+		conn := lab.Stream(t, i+2, ackIntroduction)
 		c, err := n.transport.Build(ctx, conn, n.directory, guard, i+2, lab.Docs)
 		requireOK(t, err)
 		t.Cleanup(func() {

@@ -145,16 +145,19 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 
 // Replace the circuit owner only after the signed checkpoint is durable.
 func (n *Node) acceptEpoch(next directory.Snapshot, sample directory.GuardSample) {
-	if n.bootstrapCancel != nil {
-		n.bootstrapCancel()
-	}
 	if !n.suspended {
 		previous := n.directory
 		n.directory = n.transport.Install(next, sample)
-		if n.update != nil && previous != n.directory {
+		if previous == n.directory {
+			return
+		}
+		if n.bootstrapCancel != nil {
+			n.bootstrapCancel()
+		}
+		if n.update != nil {
 			n.update.cancel()
 		}
-		if n.serviceCancel != nil && previous != n.directory {
+		if n.serviceCancel != nil {
 			n.serviceCancel()
 		}
 	}

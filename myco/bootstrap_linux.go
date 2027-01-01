@@ -4,6 +4,7 @@ package myco
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	torlink "github.com/cjtrowbridge/libmyco/myco/internal/channel"
@@ -50,4 +51,51 @@ func (n *Node) finishBootstrap() {
 	defer n.mu.Unlock()
 	n.bootstrapCancel()
 	n.bootstrapCancel = nil
+}
+
+// scheduleRefresh waits for signed freshness to lapse before one guarded
+// attempt. Use the cold-start slot so retirement also interrupts key access.
+func (n *Node) scheduleRefresh(parent context.Context, pins []string, unlock serviceKey, source documentSource) (DirectoryStatus, error) {
+	var empty DirectoryStatus
+	if unlock == nil || source == nil || len(pins) == 0 || len(pins) > 32 {
+		return empty, ErrDirectory
+	}
+	n.mu.Lock()
+	err := n.serving(parent)
+	if err != nil {
+		n.mu.Unlock()
+		return empty, err
+	}
+	epoch := n.directory
+	if n.bootstrapCancel != nil || !n.current(epoch, time.Now()) {
+		n.mu.Unlock()
+		return empty, ErrDirectory
+	}
+	ctx, cancel := context.WithDeadline(parent, epoch.ValidUntil)
+	n.bootstrapCancel = cancel
+	n.mu.Unlock()
+	defer n.finishBootstrap()
+	trust := TorDirectory{Authorities: slices.Clone(pins)}
+	timer := time.NewTimer(time.Until(epoch.FreshUntil))
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+	case <-ctx.Done():
+		return empty, ctx.Err()
+	}
+	if ctx.Err() != nil || !time.Now().Before(epoch.ValidUntil) {
+		return empty, ErrDirectory
+	}
+	attempt, stop := context.WithTimeout(ctx, time.Minute)
+	defer stop()
+	docs, open, err := source(attempt, epoch.Digest)
+	if err != nil || open == nil || len(docs) == 0 || attempt.Err() != nil {
+		return empty, ErrDirectory
+	}
+	key, err := unlock(attempt)
+	defer clear(key)
+	if err != nil {
+		return empty, err
+	}
+	return n.refreshFromGuard(attempt, key, trust, docs, open)
 }

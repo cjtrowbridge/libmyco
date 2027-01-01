@@ -281,6 +281,17 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+Run `TestNET001ScheduledDirectory` and `TestNET003ScheduleInputs` under
+the virtual clock. Require exactly two guard requests for a successful
+scheduled refresh, one for the consensus and one for certificates. Wait
+until signed freshness, clear disposable keys after use, and stop on
+replacement, suspension or shutdown. Stall an acquisition with one
+second left in the validity interval. It must end at expiry, with no
+new attempt or cold startup. Keep an unchanged directory installed.
+Run `TestNET001TimedRollover` while both service slots wait. Require
+16 descriptor uploads per generation, new authenticated directory state,
+advancing revisions and no leftover worker reservations.
+
 Run `TestNET003FeedWrites`, `TestNET003DirectoryWrites`, `TestNET003BlockWrites`
 and `TestNET001Microdescriptors` for [interrupted writes](../journal/write-failures.md).
 Cut specific encrypted writes after setup, require failed operations at both

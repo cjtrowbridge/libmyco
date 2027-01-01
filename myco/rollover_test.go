@@ -49,13 +49,7 @@ func TestNET001DocumentRollover(t *testing.T) {
 						t.Fatal("unexpected stream")
 					}
 					if calls <= 2 {
-						return lab.Stream(t, -1, func(p *torlab.Terminal) error {
-							_, err := p.Read(32)
-							if err != nil {
-								return err
-							}
-							return p.Send(38, []byte{0})
-						}), nil
+						return lab.Stream(t, -1, ackIntroduction), nil
 					}
 					if calls <= 18 {
 						return lab.Stream(t, -1, receiveDescriptor(delivered, false)), nil

@@ -381,6 +381,19 @@ the epoch before applying the same signed update and durable checkpoint
 procedure as an offline refresh. Rejection preserves the trusted state.
 This does not bootstrap an expired directory.
 
+The private [scheduled refresh](../journal/scheduled-directory.md) shares
+one node reservation with cold startup. Arm one timer for the signed
+freshness deadline. If already due, start immediately while the directory
+is still valid. Only then ask for the local snapshot-bound stream source
+and a disposable checkpoint key. Check the original pins and encrypted
+checkpoint before a guard request. Fetch the consensus and certificates
+within one minute including local callbacks, bounded by the directory
+expiry and caller deadline. Clear the key on return. A replacement,
+suspension or shutdown cancels this job. Reinstalling the same verified
+snapshot leaves its timer intact. The owner must honor cancellation in
+local callbacks. Return after one attempt even for an unchanged response
+or a busy guard. A retry needs a separate local decision.
+
 For a [cold descriptor cache](../journal/cold-descriptors.md), use the
 independently provisioned directory seed after consensus authentication.
 Request all eligible descriptors in signed order, including the selected
