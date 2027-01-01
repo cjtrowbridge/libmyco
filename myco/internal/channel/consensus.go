@@ -100,8 +100,7 @@ type DirectorySeed struct {
 // Initial returns untrusted bytes. Only the existing consensus verifier
 // can authorize a snapshot, choose guards or update a checkpoint.
 func (seed DirectorySeed) Initial(ctx context.Context, pins []string) ([]byte, map[string][]byte, error) {
-	h := seed.Hop
-	if !h.Endpoint.Addr().Is4() || h.Endpoint.Port() == 0 || h.Ed25519 == [32]byte{} || h.Ntor == [32]byte{} || seed.Stream == nil {
+	if !seed.valid() {
 		return nil, nil, ErrLink
 	}
 	get := func(certificates bool) ([]byte, error) {
@@ -112,7 +111,7 @@ func (seed DirectorySeed) Initial(ctx context.Context, pins []string) ([]byte, m
 		if err != nil {
 			return nil, err
 		}
-		c, err := buildFirst(ctx, conn, h, nil)
+		c, err := buildFirst(ctx, conn, seed.Hop, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -131,4 +130,9 @@ func (seed DirectorySeed) Initial(ctx context.Context, pins []string) ([]byte, m
 		return nil, nil, err
 	}
 	return doc, certs, nil
+}
+
+func (seed DirectorySeed) valid() bool {
+	h := seed.Hop
+	return h.Endpoint.Addr().Is4() && h.Endpoint.Port() != 0 && h.Ed25519 != [32]byte{} && h.Ntor != [32]byte{} && seed.Stream != nil
 }

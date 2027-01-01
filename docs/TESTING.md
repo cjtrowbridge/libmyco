@@ -303,6 +303,13 @@ ID of each flow acknowledgment, invalid input, rollback, suspension during
 receipt and rejection of retired work. Reopen and confirm the last valid
 checkpoint still rejects the older signed directory.
 
+Run `TestNET003ColdCache` and `TestDSC003PublishedPeers` for a
+[cold cache](../journal/cold-descriptors.md). Give each node its own
+seed keys outside the signed relay set. Inspect the complete sequence of
+hashes at each seed and use the resulting independent caches for all
+subsequent circuit creation. Test seed outage, no primary fallback and
+suspension while a page is in flight.
+
 Run `TestNET001Microdescriptors` and `TestDSC003PublishedPeers` for
 [guard retrieval](../journal/guard-descriptors.md). Begin with only the
 primary's microdescriptor. Check both exact request lines and all

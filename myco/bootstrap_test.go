@@ -15,19 +15,22 @@ import (
 
 func directorySeed(t *testing.T, lab *torlab.Lab, doc, cert string) torlink.DirectorySeed {
 	t.Helper()
-	hop, err := lab.Snapshot.GuardHop(time.Now(), 0, lab.Docs)
-	requireOK(t, err)
+	cache, hop := torlab.Seed(t)
 	request := 0
 	return torlink.DirectorySeed{Hop: hop, Stream: func(ctx context.Context) (net.Conn, error) {
 		request++
 		switch request {
 		case 1:
-			return lab.Stream(t, 0, sendConsensus(doc, nil)), nil
+			return cache.Stream(t, 0, sendConsensus(doc, nil)), nil
 		case 2:
 			if cert == "" {
 				return nil, ErrDirectory
 			}
-			return lab.Stream(t, 0, sendDirectoryBody("/tor/keys/all", cert, nil)), nil
+			return cache.Stream(t, 0, sendDirectoryBody("/tor/keys/all", cert, nil)), nil
+		case 3:
+			return cache.Stream(t, 0, lab.Micro([]int{0, 1, 2, 3, 4, 5, 6, 7}, "ok")), nil
+		case 4:
+			return cache.Stream(t, 0, lab.Micro([]int{8, 9, 10, 11}, "ok")), nil
 		}
 		t.Fatal("unbounded requests")
 		return nil, ErrDirectory
@@ -130,5 +133,54 @@ func TestNET003BootstrapCancellation(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			t.Fatal("stalled", mode)
 		}
+	}
+}
+
+func TestNET003ColdCache(t *testing.T) {
+	lab := torlab.New(t)
+	ctx := t.Context()
+	n := testNode(t, t.TempDir())
+	seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
+	_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
+	requireOK(t, err)
+	_, err = n.transport.ColdDescriptors(n.directory, torlink.DirectorySeed{})
+	if err != torlink.ErrLink {
+		t.Fatal("invalid seed")
+	}
+	seed.Stream = func(context.Context) (net.Conn, error) {
+		return nil, ErrDirectory
+	}
+	cache, err := n.transport.ColdDescriptors(n.directory, seed)
+	requireOK(t, err)
+	docs, err := cache.Step(ctx, func(context.Context, int) (net.Conn, error) {
+		t.Fatal("cold request changed to a guard request")
+		return nil, ErrDirectory
+	})
+	if err != ErrDirectory || docs != nil {
+		t.Fatal("unavailable seed")
+	}
+	a, b := net.Pipe()
+	defer b.Close()
+	seed.Stream = func(context.Context) (net.Conn, error) {
+		return a, nil
+	}
+	cache, err = n.transport.ColdDescriptors(n.directory, seed)
+	requireOK(t, err)
+	done := make(chan error, 1)
+	go func() {
+		_, err := cache.Step(ctx, nil)
+		done <- err
+	}()
+	requireOK(t, b.SetReadDeadline(time.Now().Add(3*time.Second)))
+	_, err = b.Read(make([]byte, 1))
+	requireOK(t, err)
+	requireOK(t, n.SetSuspended(ctx, true))
+	select {
+	case err := <-done:
+		if err == nil || a.SetDeadline(time.Now()) == nil {
+			t.Fatal("stale stream")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("stalled cache")
 	}
 }

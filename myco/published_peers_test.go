@@ -51,20 +51,21 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	defer cancel()
 	lab := torlab.New(t)
 	host, reader := testNode(t, t.TempDir()), testNode(t, t.TempDir())
-	for _, n := range []*Node{host, reader} {
-		_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, directorySeed(t, lab, lab.Consensus, lab.Cert))
+	initialize := func(n *Node) map[[32]byte][]byte {
+		seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
+		_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
 		requireOK(t, err)
-	}
-	primary := lab.Snapshot.Relays[0].Descriptor
-	cache, err := reader.transport.Descriptors(reader.directory, map[[32]byte][]byte{primary: lab.Docs[primary]})
-	requireOK(t, err)
-	var docs map[[32]byte][]byte
-	for _, page := range [][]int{{1, 2, 3, 4, 5, 6, 7, 8}, {9, 10, 11}} {
-		docs, err = cache.Step(ctx, func(_ context.Context, guard int) (net.Conn, error) {
-			return lab.Stream(t, guard, lab.Micro(page, "ok")), nil
-		})
+		cache, err := n.transport.ColdDescriptors(n.directory, seed)
 		requireOK(t, err)
+		first, err := cache.Step(ctx, nil)
+		if err != nil || first != nil {
+			t.Fatal("incomplete cache", err)
+		}
+		docs, err := cache.Step(ctx, nil)
+		requireOK(t, err)
+		return docs
 	}
+	hostDocs, docs := initialize(host), initialize(reader)
 	local := randomKey()
 	address, err := host.CreateOnionIdentity(ctx, local)
 	requireOK(t, err)
@@ -78,7 +79,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	requireOK(t, err)
 	offers := make(chan []byte, 1)
 	var registrations int
-	batch, err := host.startService(ctx, local, lab.Docs, func(context.Context, int) (net.Conn, error) {
+	batch, err := host.startService(ctx, local, hostDocs, func(context.Context, int) (net.Conn, error) {
 		slot := registrations
 		registrations++
 		return lab.Stream(t, -1, func(p *torlab.Terminal) error {
@@ -106,7 +107,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		requireOK(t, err)
 		wire := make(chan []byte, 1)
 		conn := lab.Stream(t, index, receiveDescriptor(wire, false))
-		requireOK(t, batch.Post(ctx, conn, 0, lab.Docs))
+		requireOK(t, batch.Post(ctx, conn, 0, hostDocs))
 		doc := <-wire
 		if i/8 == current {
 			saved[lab.Snapshot.Relays[index].Identity[0]] = doc
@@ -151,10 +152,10 @@ func TestDSC003PublishedPeers(t *testing.T) {
 			return ctx.Err()
 		}
 	})
-	server, err := host.transport.Prepare(ctx, conn, host.directory, 0, lab.Docs)
+	server, err := host.transport.Prepare(ctx, conn, host.directory, 0, hostDocs)
 	requireOK(t, err)
 	defer server.Close()
-	if reader.transport.Join(ctx, batch, current, server, lab.Docs) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server, lab.Docs) != torlink.ErrLink {
+	if reader.transport.Join(ctx, batch, current, server, hostDocs) != torlink.ErrLink || host.transport.Join(ctx, batch, -1, server, hostDocs) != torlink.ErrLink {
 		t.Fatal("foreign circuit or invalid period")
 	}
 	deliver := func(p *torlab.Terminal) error {
@@ -167,7 +168,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		done <- host.serveDocument(ctx, batch, current, server, lab.Docs)
+		done <- host.serveDocument(ctx, batch, current, server, hostDocs)
 	}()
 	// The service must resolve the latest grant after publication.
 	want := []Introduction{
@@ -216,7 +217,7 @@ func TestDSC003PublishedPeers(t *testing.T) {
 		t.Fatal("hints automatically republished")
 	}
 	requireOK(t, host.SetSuspended(ctx, true))
-	if host.transport.Join(ctx, batch, current, server, lab.Docs) != torlink.ErrLink {
+	if host.transport.Join(ctx, batch, current, server, hostDocs) != torlink.ErrLink {
 		t.Fatal("suspended service accepted meeting")
 	}
 }

@@ -359,6 +359,15 @@ the epoch before applying the same signed update and durable checkpoint
 procedure as an offline refresh. Rejection preserves the trusted state.
 This does not bootstrap an expired directory.
 
+For a [cold descriptor cache](../journal/cold-descriptors.md), use the
+independently provisioned directory seed after consensus authentication.
+Request all eligible descriptors in signed order, including the selected
+guard without identifying it separately. Each page uses the installed
+epoch's link budget and a dedicated first hop with the seed's own keys.
+Never switch to a primary as a fallback on this path. Discard the worker
+after completion. These batches prioritize testable limits. Large network
+request counts and boot time require measurement before deployment.
+
 The [isolated descriptor worker](../journal/guard-descriptors.md) starts
 with a verified consensus and separately provisioned primary descriptor.
 Validate cached entries against the current consensus. Gather remaining

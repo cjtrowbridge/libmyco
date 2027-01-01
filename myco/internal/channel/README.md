@@ -24,7 +24,7 @@ peers and disposable identities. There is no dialer or relay mode.
 - `connect.go`: Resolve a pinned onion service and complete one isolated client rendezvous.
 - `connect_test.go`: Check revision conflicts, cancellation and interrupted meeting cleanup.
 - `consensus.go`: Fetch bounded consensus and certificate responses through the primary with receive window acknowledgments.
-- `micro.go`: Fetch signed microdescriptor batches from the authenticated primary.
+- `micro.go`: Fetch signed microdescriptor batches from a pinned seed or current primary.
 - `micro_test.go`: Verify exact directory requests and atomic rejection of incomplete responses.
 - `match.go`: Authenticate one guard before matching a request to a signed rendezvous path.
 - `match_test.go`: Reject forged or replayed introductions before any guard extension.

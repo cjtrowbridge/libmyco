@@ -259,3 +259,18 @@ func (f *Lab) Micro(indexes []int, mode string) func(*Terminal) error {
 		return p.Send(3, []byte{6})
 	}
 }
+
+// Seed authenticates with dedicated keys absent from the sample and
+// consensus. Only first-hop directory requests run on this fixture.
+func Seed(t *testing.T) (*Lab, directory.Hop) {
+	t.Helper()
+	master := MakeKey(t)
+	f := &Lab{leaf: MakeLeaf(t)}
+	f.Hello = Greeting(Proof(t, master, f.leaf.Certificate[0]))
+	peers, _ := Endpoints(t, master)
+	f.peers[0] = peers[0]
+	h := &f.peers[0].Hop
+	h.Endpoint = netip.MustParseAddrPort("192.0.2.8:9099")
+	h.Identity = [20]byte{255}
+	return f, *h
+}

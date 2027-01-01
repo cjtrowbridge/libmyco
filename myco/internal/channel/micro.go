@@ -1,4 +1,4 @@
-// Fetch only signed microdescriptor digests at the authenticated guard.
+// Fetch only signed microdescriptor digests on a pinned seed or authenticated guard.
 // One short directory request per step. No request for a caller-supplied URL.
 package channel
 
@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"net"
 	"strings"
 	"time"
 
@@ -19,6 +20,7 @@ const descriptorBytes = 16 << 20
 // DescriptorSync is a serial worker. Keep inputs immutable for the epoch.
 // Call Step once per scheduling opportunity and discard on epoch change.
 type DescriptorSync struct {
+	seed     *DirectorySeed
 	owner    *Owner
 	epoch    *directory.Consensus
 	snapshot directory.Snapshot
@@ -30,6 +32,19 @@ type DescriptorSync struct {
 // Descriptors retains only verified cached entries named by this snapshot.
 // The primary's descriptor must already be provisioned independently.
 func (o *Owner) Descriptors(epoch *directory.Consensus, cached map[[32]byte][]byte) (*DescriptorSync, error) {
+	return o.descriptors(epoch, cached, nil)
+}
+
+// ColdDescriptors requests the entire eligible set in signed order. Never
+// ask the seed for a particular sampled guard or expose the guard selection.
+func (o *Owner) ColdDescriptors(epoch *directory.Consensus, seed DirectorySeed) (*DescriptorSync, error) {
+	if !seed.valid() {
+		return nil, ErrLink
+	}
+	return o.descriptors(epoch, nil, &seed)
+}
+
+func (o *Owner) descriptors(epoch *directory.Consensus, cached map[[32]byte][]byte, seed *DirectorySeed) (*DescriptorSync, error) {
 	o.mu.Lock()
 	guard, err := o.guard(epoch)
 	s := o.snapshot
@@ -37,7 +52,7 @@ func (o *Owner) Descriptors(epoch *directory.Consensus, cached map[[32]byte][]by
 	if err != nil {
 		return nil, err
 	}
-	d := &DescriptorSync{owner: o, epoch: epoch, snapshot: s, docs: make(map[[32]byte][]byte), left: descriptorBytes}
+	d := &DescriptorSync{seed: seed, owner: o, epoch: epoch, snapshot: s, docs: make(map[[32]byte][]byte), left: descriptorBytes}
 	now := time.Now()
 	for i, r := range s.Relays {
 		if r.NoEdConsensus {
@@ -58,9 +73,11 @@ func (o *Owner) Descriptors(epoch *directory.Consensus, cached map[[32]byte][]by
 		}
 		d.docs[r.Descriptor] = raw
 	}
-	_, err = s.GuardHop(now, guard, d.docs)
-	if err != nil {
-		return nil, ErrLink
+	if seed == nil {
+		_, err = s.GuardHop(now, guard, d.docs)
+		if err != nil {
+			return nil, ErrLink
+		}
 	}
 	return d, nil
 }
@@ -76,10 +93,6 @@ func (d *DescriptorSync) Step(ctx context.Context, open GuardStream) (map[[32]by
 	if len(d.missing) == 0 {
 		return d.docs, nil
 	}
-	_, err = d.snapshot.GuardHop(time.Now(), guard, d.docs)
-	if err != nil {
-		return nil, ErrLink
-	}
 	page := d.missing[:min(len(d.missing), descriptorBatch)]
 	ids := make([]string, len(page))
 	for i, index := range page {
@@ -89,11 +102,7 @@ func (d *DescriptorSync) Step(ctx context.Context, open GuardStream) (map[[32]by
 	request := []byte("GET /tor/micro/d/" + strings.Join(ids, "-") + " HTTP/1.0\r\n\r\n")
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	conn, err := open(ctx, guard)
-	if err != nil {
-		return nil, err
-	}
-	c, err := d.owner.Prepare(ctx, conn, d.epoch, guard, d.docs)
+	c, err := d.link(ctx, guard, open)
 	if err != nil {
 		return nil, err
 	}
@@ -159,4 +168,25 @@ func (d *DescriptorSync) verify(page []int, raw []byte) (map[[32]byte][]byte, er
 		return nil, ErrLink
 	}
 	return out, nil
+}
+
+func (d *DescriptorSync) link(ctx context.Context, guard int, open GuardStream) (*Circuit, error) {
+	if d.seed != nil {
+		conn, err := d.seed.Stream(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return d.owner.attach(ctx, conn, d.epoch, func(_ *Primaries, link net.Conn, _ directory.Snapshot) (*Circuit, error) {
+			return buildFirst(ctx, link, d.seed.Hop, nil)
+		})
+	}
+	_, err := d.snapshot.GuardHop(time.Now(), guard, d.docs)
+	if err != nil || open == nil {
+		return nil, ErrLink
+	}
+	conn, err := open(ctx, guard)
+	if err != nil {
+		return nil, err
+	}
+	return d.owner.Prepare(ctx, conn, d.epoch, guard, d.docs)
 }
