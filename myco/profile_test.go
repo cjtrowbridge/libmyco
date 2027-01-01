@@ -79,26 +79,31 @@ func TestWEB004WithdrawnProfile(t *testing.T) {
 }
 
 type handoffNode struct {
-	n             *Node
-	id            AccountID
-	docs          map[[32]byte][]byte
-	device, onion []byte
-	contact       Introduction
+	n                 *Node
+	id                AccountID
+	docs              map[[32]byte][]byte
+	device, onion     []byte
+	contact           Introduction
+	root              string
+	credential, guard []byte
 }
 
 func handoffStore(t *testing.T, lab *torlab.Lab) handoffNode {
 	t.Helper()
 	ctx := t.Context()
-	n := testNode(t, t.TempDir())
-	docs := trialDirectory(t, ctx, lab, n)
-	id, err := n.GenerateCredentials(ctx, randomKey())
+	root := t.TempDir()
+	credential, guard := randomKey(), randomKey()
+	n := testNode(t, root)
+	docs := installTrialDirectory(t, ctx, lab, n, guard, true)
+	id, err := n.GenerateCredentials(ctx, credential)
 	requireOK(t, err)
 	device, onion := randomKey(), randomKey()
 	peer, err := n.CreateIPFSIdentity(ctx, device)
 	requireOK(t, err)
 	address, err := n.CreateOnionIdentity(ctx, onion)
 	requireOK(t, err)
-	return handoffNode{n, id, docs, device, onion, Introduction{"ipfs", address, providerPort, peer, time.Now().Unix() + 600}}
+	contact := Introduction{"ipfs", address, providerPort, peer, time.Now().Unix() + 600}
+	return handoffNode{n, id, docs, device, onion, contact, root, credential, guard}
 }
 
 func (h handoffNode) unlock(context.Context) ([]byte, error) {

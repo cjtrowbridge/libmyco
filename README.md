@@ -28,12 +28,13 @@ over isolated test paths. Experimental [groups](docs/ARCHITECTURE.md#experimenta
 and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) need
 private provisioning.
 
-Internal tests run the transport on in-memory links with socket creation
-blocked. The tests check [signed directory state](docs/ARCHITECTURE.md#offline-directory-trust),
+Internal tests run the transport on in-memory links and anonymous pipes
+with socket creation blocked. The tests check [signed directory state](docs/ARCHITECTURE.md#offline-directory-trust),
 [link authentication](docs/ARCHITECTURE.md#offline-link-authentication),
 service publication and [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html).
 Fresh readers use [provider discovery](docs/ARCHITECTURE.md#discovery)
-to verify the same publication after successive hosts leave. A final
+to verify the same publication after successive hosts leave. A returning
+reader recovers an update after an offline interval and restart. A final
 reader checks the [replicated RSS and stylesheet](docs/ARCHITECTURE.md#public-reading).
 Separately, two clients with known routing keys exchange a text and
 receipt through a [published Tox relay](docs/ARCHITECTURE.md#paired-relay-trial).

@@ -130,8 +130,13 @@ func publishedPair(t *testing.T, mode string) {
 
 func trialDirectory(t *testing.T, ctx context.Context, lab *torlab.Lab, n *Node) map[[32]byte][]byte {
 	t.Helper()
+	return installTrialDirectory(t, ctx, lab, n, randomKey(), true)
+}
+
+func installTrialDirectory(t *testing.T, ctx context.Context, lab *torlab.Lab, n *Node, key []byte, firstUse bool) map[[32]byte][]byte {
+	t.Helper()
 	seed := directorySeed(t, lab, lab.Consensus, lab.Cert)
-	_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, seed)
+	_, err := n.bootstrapDirectory(ctx, key, []string{lab.Pin}, firstUse, seed)
 	requireOK(t, err)
 	cache, err := n.transport.ColdDescriptors(n.directory, seed)
 	requireOK(t, err)

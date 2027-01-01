@@ -909,6 +909,16 @@ creating the next reader. Prove the final holder can grant and withdraw
 document access and keep reading offline. Explicitly fail the next
 transport with an empty store. No external network is involved.
 
+Run `TestREP003PartitionRecovery` with virtual time. Pin the original
+revision and close the reader and starter. Publish and replicate an
+update while the reader is absent. Close the publisher before returning.
+Use a replacement directory of providers, interrupt the first transfer,
+check no notification and recover through the verified replica. Confirm
+one change signal. After another restart, reject a stale signed result
+and reuse the current one without contacting either provider. Keep
+both archives after expiry, reject expired network use and require a
+new grant to share. Keep Tor authority pins separate from IPFS starters.
+
 Run `TestDSC002ProviderLookup` and `TestRES001TerminalLimits`. Exercise
 sender mismatch, byte mutation, address changes, expiration, conflicts,
 withdrawal and overload. Verify the consumer still obtains the root and

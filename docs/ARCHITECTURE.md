@@ -1213,7 +1213,11 @@ pin, advertisement or sharing grant is created.
 Unfollowing, locking the account, suspending, replacing the directory
 or closing interrupts the pending transfer. A remote withdrawal after the
 root prevents a new leaf request from being served. The prior revision
-remains available on failure. Scheduled recurring tracking remains open.
+remains available on failure. After [partition and restart](../journal/partition-recovery.md),
+reload the account and guard checkpoint. Retain the subscription and
+manual pins. Discard prior session sharing authority. Reject older signed
+targets before contacting a provider, even when the newer provider has
+also departed. Scheduled recurring tracking remains open.
 
 `AllowSharing` grants one exact local revision per account and name.
 `SharedPublication` selects the newest approved snapshot across unlocked
