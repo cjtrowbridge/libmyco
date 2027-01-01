@@ -37,8 +37,12 @@ type Outbound struct {
 // ChatEvent has no text on acknowledgments or repeated delivery.
 // Return Reply to the same session only. Never treat receipt as a read event.
 type ChatEvent struct {
-	Text  string
-	Reply []byte
+	Offer        *FileOffer
+	File         *ReceivedFile
+	Canceled     bool
+	FileAccepted bool
+	Text         string
+	Reply        []byte
 }
 
 type Delivery byte
@@ -214,15 +218,23 @@ func (h *ToxSession) Receive(ctx context.Context, packet []byte) (ChatEvent, err
 		event.Reply = s.encrypt([]byte{1}, s.sent)
 	}
 	if ack > s.acked {
+		if s.file != nil && s.file.finished {
+			s.releaseFile()
+		}
 		clear(s.pending)
 		s.pending = nil
 		s.acked = ack
+	}
+	if event.Canceled && len(s.pending) > 0 {
+		h.node.chats[h.owner].endSession(h.peer)
 	}
 	return event, nil
 }
 
 func (s *session) dispatch(data []byte, event *ChatEvent) error {
 	switch data[0] {
+	case 0x50, 0x51, 0x52:
+		return s.filePacket(data, event)
 	case 0x40:
 		if !validMessage(data[1:]) {
 			return ErrMessage

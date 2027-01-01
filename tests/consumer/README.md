@@ -7,3 +7,4 @@
 - `replicas.go`: Discover willing sources through independent routing caches and check one-CID frames, public XML and signed provenance after successive offline transfers.
 - `directory.go`: Exercise synthetic directory initialization, restart, corruption and verified refresh.
 - `chat.go`: Exercise independent Tox identity, approval, handshake, text retry, typing, blocking and restart without publishing.
+- `file.go`: Require explicit acceptance and check private file transfer and interruption.

@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-40-17 | plans/past/2026-12-31-16-38-08_private-file.md | Transfer approved private files on the Tox message path | M10b and M13 partial for MSG-004, SEC-002, RES-001 and RES-002.
 2026-12-31-16-37-47 | plans/past/2026-12-31-16-35-25_tox-messages.md | Confirm isolated Tox sessions and exchange acknowledged text | M09b, M10a and M13 partial for MSG-002, MSG-003, INT-002, INT-004, RES-001 and API-002.
 2026-12-31-16-34-56 | plans/past/2026-12-31-16-32-03_tox-session.md | Verify Tox net_crypto authentication with isolated peers | M09a and M09b partial for INT-002, INT-004, SEC-001, SEC-002 and MSG-001.
 2026-12-31-16-31-49 | plans/past/2026-12-31-16-29-16_tox-contacts.md | Protect independent Tox identities and durable contact consent | M09a partial for MSG-001, INT-002, INT-004, SEC-001 and SEC-002.

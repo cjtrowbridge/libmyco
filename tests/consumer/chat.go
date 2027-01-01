@@ -36,6 +36,9 @@ func contacts() {
 	check(other.SetContact(ctx, b, a, myco.Approved))
 	x, y := connectChat(ctx, node, other, a, b)
 	deliver(ctx, x, y)
+	for _, mode := range []string{"decline", "cancel", "complete"} {
+		privateFile(ctx, x, y, "test.bin", bytes.Repeat([]byte("test"), 900), mode)
+	}
 	check(node.SetContact(ctx, a, b, myco.Blocked))
 	_, err = x.Handshake(ctx, nil)
 	if err != myco.ErrContact {

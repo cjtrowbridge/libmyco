@@ -932,6 +932,24 @@ online and six-second typing expiry. Disabling removes both hints and
 retires a session with a pending outbound indicator. No history or
 automatic refresh. Session activity can still suggest availability.
 
+### Private files
+
+Use a subset of [Tox file transfer](https://toktok.ltd/spec) with
+normal type, declared length, SHA-256 as the file ID, and one active
+transfer per session. `OfferFile` reserves a local copy up to 512 KiB.
+`AcceptFile` requires the exact displayed offer and an explicit byte
+allowance. Reserve at most 4 MiB of file buffers per node. Advance
+`NextFileChunk` after each receipt, up to 1,371 bytes per chunk. Allow
+one empty chunk for a zero-length file. Return `ChatEvent.File` only on
+verified completion. The host owns those bytes. No private file enters
+the public block store. The remote label never selects a path. The host
+must choose its own destination and avoid overwriting existing files.
+
+`CancelFile` refuses or ends a transfer. If another packet is still
+outstanding, retire the session to stop retries. Disconnect, block and
+lock clear partial buffers. An interrupted transfer starts again with a
+new offer. No automatic saving, seek, pause, resume or unsolicited fetch.
+
 Evaluate Tox on three levels.
 
 | Level | Question | Evidence needed |

@@ -573,6 +573,11 @@ value, different public key, rejected self-contact, encrypted storage,
 cancellation during activation or update and a block across restart.
 The external Tox-only scenario must leave publisher and IPFS keys absent.
 
+Use `TestMSG004PrivateFile`, `TestSEC002FileControl` and
+`TestRES002FileCleanup` for the [private file profile](../journal/private-file.md).
+Exercise zero, exact chunk, multiple chunks, quota, forged completion,
+repeated final data and crossing cancellation with a pending chunk.
+
 Run two independent clients and a third unauthorized observer or intermediary.
 For each behavior record peer implementation, version, enabled transports,
 tested direction, authorization, cancellation and actual observations.

@@ -20,6 +20,8 @@ import (
 var ErrSession = errors.New("myco: invalid or inactive Tox session")
 
 type session struct {
+	file     *transfer
+	nextFile uint16
 	delivery
 	remoteDHT, temporary, cookieKey, shared [32]byte
 	echo                                    [8]byte
@@ -39,6 +41,7 @@ type ToxSession struct {
 func (c *chat) endSession(peer [32]byte) {
 	s := c.sessions[peer]
 	if s != nil {
+		s.releaseFile()
 		clear(s.pending)
 		*s = session{}
 		delete(c.sessions, peer)
