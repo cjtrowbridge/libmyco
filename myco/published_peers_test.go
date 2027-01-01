@@ -51,9 +51,8 @@ func TestDSC003PublishedPeers(t *testing.T) {
 	defer cancel()
 	lab := torlab.New(t)
 	host, reader := testNode(t, t.TempDir()), testNode(t, t.TempDir())
-	input := TorDirectory{Authorities: []string{lab.Pin}, Certificates: map[string][]byte{lab.Pin: []byte(lab.Cert)}, Consensus: []byte(lab.Consensus)}
 	for _, n := range []*Node{host, reader} {
-		_, err := n.InitializeTorDirectory(ctx, randomKey(), input)
+		_, err := n.bootstrapDirectory(ctx, randomKey(), []string{lab.Pin}, true, directorySeed(t, lab, lab.Consensus, lab.Cert))
 		requireOK(t, err)
 	}
 	primary := lab.Snapshot.Relays[0].Descriptor

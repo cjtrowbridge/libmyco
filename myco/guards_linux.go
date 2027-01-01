@@ -104,20 +104,9 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 	if err != nil {
 		return empty, err
 	}
-	var state guardRecord
-	if initialize {
-		_, err = os.Lstat(n.path() + "/" + guardFile)
-		if err == nil {
-			return empty, os.ErrExist
-		}
-		if !errors.Is(err, os.ErrNotExist) {
-			return empty, ErrStorage
-		}
-	} else {
-		state, err = n.guardRecord(aead, aad)
-		if err != nil {
-			return empty, err
-		}
+	state, err := n.priorGuards(aead, aad, initialize)
+	if err != nil {
+		return empty, err
 	}
 	now := time.Now().UTC()
 	snapshot, err := directory.Authenticate(input.Consensus, pins, input.Certificates, now, state.last)
@@ -156,6 +145,9 @@ func (n *Node) acceptDirectory(ctx context.Context, key []byte, input TorDirecto
 
 // Replace the circuit owner only after the signed checkpoint is durable.
 func (n *Node) acceptEpoch(next directory.Snapshot, sample directory.GuardSample) {
+	if n.bootstrapCancel != nil {
+		n.bootstrapCancel()
+	}
 	if !n.suspended {
 		n.directory = n.transport.Install(next, sample)
 	}
@@ -171,11 +163,14 @@ func guardProtection(key []byte, authorities []string) (cipher.AEAD, []string, [
 	}
 	pins := slices.Clone(authorities)
 	for _, id := range pins {
-		if len(id) != 40 {
+		if !directory.Fingerprint(id) {
 			return nil, nil, nil, ErrDirectory
 		}
 	}
 	slices.Sort(pins)
+	if len(slices.Compact(pins)) != len(pins) {
+		return nil, nil, nil, ErrDirectory
+	}
 	aad := []byte(guardFile + strings.Join(pins, ""))
 	return aead, pins, aad, nil
 }
@@ -219,4 +214,18 @@ func (n *Node) refreshEpoch(ctx context.Context, key []byte, authorities []strin
 		return nil, ErrDirectory
 	}
 	return n.directory, nil
+}
+
+func (n *Node) priorGuards(aead cipher.AEAD, aad []byte, initialize bool) (guardRecord, error) {
+	if !initialize {
+		return n.guardRecord(aead, aad)
+	}
+	_, err := os.Lstat(n.path() + "/" + guardFile)
+	if err == nil {
+		return guardRecord{}, os.ErrExist
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return guardRecord{}, ErrStorage
+	}
+	return guardRecord{}, nil
 }

@@ -24,22 +24,23 @@ type Config struct {
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
-	transport     torlink.Owner
-	directory     *directory.Consensus
-	suspended     bool
-	mail          heldMail
-	fileBytes     int
-	mu            sync.Mutex
-	limit         int64
-	active        map[AccountID]*signer
-	introductions []Introduction
-	providers     []listing
-	routes        []candidate
-	chats         map[[32]byte]*chat
-	done          chan struct{}
-	once          sync.Once
-	dir           *os.File
-	err           error
+	transport       torlink.Owner
+	bootstrapCancel context.CancelFunc
+	directory       *directory.Consensus
+	suspended       bool
+	mail            heldMail
+	fileBytes       int
+	mu              sync.Mutex
+	limit           int64
+	active          map[AccountID]*signer
+	introductions   []Introduction
+	providers       []listing
+	routes          []candidate
+	chats           map[[32]byte]*chat
+	done            chan struct{}
+	once            sync.Once
+	dir             *os.File
+	err             error
 }
 
 // Open claims an optional directory without waiting for another owner.

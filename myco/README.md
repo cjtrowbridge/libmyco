@@ -33,6 +33,8 @@ This directory owns the offline node lifecycle and separate publishing and onion
 - `retention_test.go`: Verify independent grants, claim persistence, cleanup and storage exhaustion.
 - `document_linux.go`: Select XML for exact approved profile and stylesheet requests offline.
 - `document_test.go`: Verify the approved read-only path and empty rejection results.
+- `bootstrap_linux.go`: Coordinate one pinned, isolated directory bootstrap with node shutdown.
+- `bootstrap_test.go`: Exercise pinned startup, checkpoint reuse and interrupted handshakes.
 - `guards_linux.go`: Pin authority inputs and checkpoint the guard sample on offline or isolated refresh.
 - `guard_refresh_test.go`: Verify authenticated directory refresh, flow windows, rollback and retirement.
 - `guards_test.go`: Reject altered guard state, substitutions, canceled writes and missing files.

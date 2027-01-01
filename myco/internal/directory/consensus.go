@@ -119,7 +119,7 @@ func pins(roster []Authority, epoch, now time.Time) (map[string]*rsa.PublicKey, 
 	for _, a := range roster {
 		k := a.SigningKey
 		_, duplicate := keys[a.Identity]
-		if !fingerprint(a.Identity) || duplicate {
+		if !Fingerprint(a.Identity) || duplicate {
 			return nil, ErrRoster
 		}
 		keys[a.Identity] = nil
@@ -142,7 +142,8 @@ func pins(roster []Authority, epoch, now time.Time) (map[string]*rsa.PublicKey, 
 	return keys, nil
 }
 
-func fingerprint(s string) bool {
+// Fingerprint checks the canonical uppercase authority identity format.
+func Fingerprint(s string) bool {
 	if len(s) != 40 || s != strings.ToUpper(s) {
 		return false
 	}
@@ -220,7 +221,7 @@ func nextSignature(data []byte) (signature, []byte, error) {
 	if len(fields) == 2 {
 		fields = append([]string{"sha1"}, fields...)
 	}
-	if len(fields) != 3 || fields[0] == "" || !fingerprint(fields[1]) || !fingerprint(fields[2]) {
+	if len(fields) != 3 || fields[0] == "" || !Fingerprint(fields[1]) || !Fingerprint(fields[2]) {
 		return s, nil, ErrFormat
 	}
 	s.algorithm, s.identity = fields[0], fields[1]

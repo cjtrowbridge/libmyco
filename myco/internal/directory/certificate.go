@@ -50,7 +50,7 @@ func certified(pin string, doc []byte) (Authority, error) {
 		case "dir-address":
 			// Directory transport addresses must never come from this field.
 		case "fingerprint":
-			if !fingerprint(pin) || value != pin {
+			if !Fingerprint(pin) || value != pin {
 				return Authority{}, ErrRoster
 			}
 			a.Identity = pin
@@ -129,7 +129,7 @@ func CertificateBundle(raw []byte, pins []string) (map[string][]byte, error) {
 		_, tail, _ := bytes.Cut(doc, []byte("\nfingerprint "))
 		value, _, _ := bytes.Cut(tail, []byte("\n"))
 		id := string(value)
-		if !fingerprint(id) || seen[id] {
+		if !Fingerprint(id) || seen[id] {
 			return nil, ErrRoster
 		}
 		seen[id] = true

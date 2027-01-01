@@ -333,6 +333,18 @@ waiting for a circuit lock. A delayed timer cannot retire a replacement
 snapshot. Consumers of a circuit must still close it to clear local keys.
 Only isolated internal tests attach streams. No public dialer exists.
 
+The [isolated cold start](../journal/cold-directory.md) requires a
+separately provisioned relay with its IPv4 OR endpoint, Ed25519 identity
+and ntor key, plus an independent authority roster. Allow a single
+one-minute attempt with two dedicated streams to that fixed relay.
+Authenticate the link and first hop on each before requesting the
+consensus and certificate bundle. The seed cannot supply authority pins
+or replace a live primary. A returning installation must authenticate its
+checkpoint before opening a stream. A failed attempt creates no trusted
+directory. Suspension, a competing directory install or close cancels
+the work. No node lock is held through network I/O. Provisioning these
+initial trust inputs remains a deployment question.
+
 The [isolated refresh](../journal/guard-consensus.md) starts from an
 already trusted epoch and independently pinned authorities. Authenticate
 the saved checkpoint and roster before requesting a stream. Request

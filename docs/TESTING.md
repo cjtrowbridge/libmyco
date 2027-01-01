@@ -283,6 +283,13 @@ filter does not prevent reads or writes on an inherited socket. This
 test is independent of any future live destination audit and does not
 add a runtime dependency to the library or consumer.
 
+Run `TestNET001PinnedStart` and `TestNET003BootstrapCancellation` for
+[pinned startup](../journal/cold-directory.md). Check first use and
+returning nodes, malformed pins, missing streams, certificate conflicts,
+rollback and an incorrect local key. Stall the first TLS handshake and
+race another start, suspension, independent directory install and close.
+Start both participants in the published peer test through this path.
+
 Run `TestSEC001CertificateBundle` and `TestSEC001AuthorityRefresh` for
 [pinned certificate retrieval](../journal/authority-refresh.md). Check
 that unknown seats never enter the roster. Reject missing, duplicated,

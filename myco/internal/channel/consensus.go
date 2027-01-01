@@ -4,6 +4,7 @@ package channel
 
 import (
 	"context"
+	"net"
 	"time"
 
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
@@ -61,13 +62,17 @@ func (o *Owner) directoryDocument(ctx context.Context, epoch *directory.Consensu
 	if err != nil {
 		return nil, err
 	}
+	return c.document(ctx, certificates)
+}
+
+func (c *Circuit) document(ctx context.Context, certificates bool) ([]byte, error) {
 	defer c.Close()
 	target, limit, cells := "/tor/status-vote/current/consensus-microdesc", 8<<20, 20000
 	if certificates {
 		target, limit, cells = "/tor/keys/all", 512<<10, 2048
 	}
 	var body []byte
-	err = c.once(ctx, func() error {
+	err := c.once(ctx, func() error {
 		err := c.beginDirectory([]byte("GET " + target + " HTTP/1.0\r\n\r\n"))
 		if err != nil {
 			return err
@@ -83,4 +88,47 @@ func (o *Owner) directoryDocument(ctx context.Context, epoch *directory.Consensu
 		return nil, ErrLink
 	}
 	return body, nil
+}
+
+// DirectorySeed is provisioned locally, outside all incoming messages.
+// The supplied isolated connection source takes no address or port.
+type DirectorySeed struct {
+	Hop    directory.Hop
+	Stream func(context.Context) (net.Conn, error)
+}
+
+// Initial returns untrusted bytes. Only the existing consensus verifier
+// can authorize a snapshot, choose guards or update a checkpoint.
+func (seed DirectorySeed) Initial(ctx context.Context, pins []string) ([]byte, map[string][]byte, error) {
+	h := seed.Hop
+	if !h.Endpoint.Addr().Is4() || h.Endpoint.Port() == 0 || h.Ed25519 == [32]byte{} || h.Ntor == [32]byte{} || seed.Stream == nil {
+		return nil, nil, ErrLink
+	}
+	get := func(certificates bool) ([]byte, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		conn, err := seed.Stream(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c, err := buildFirst(ctx, conn, h, nil)
+		if err != nil {
+			return nil, err
+		}
+		return c.document(ctx, certificates)
+	}
+	doc, err := get(false)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := get(true)
+	if err != nil {
+		return nil, nil, err
+	}
+	certs, err := directory.CertificateBundle(raw, pins)
+	if err != nil {
+		return nil, nil, err
+	}
+	return doc, certs, nil
 }
