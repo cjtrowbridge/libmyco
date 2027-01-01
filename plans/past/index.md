@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-17-36-45 | plans/past/2026-12-31-17-34-52_directory-lookups.md | Cancel pending lookups on directory and node changes | M03b, M08a and M13. Bind native IPNS lookup steps to a verified Tor directory lifetime for NET-003, DSC-002 and API-002.
 2026-12-31-17-34-19 | plans/past/2026-12-31-17-33-46_trial-readiness.md | Define a reproducible independent trial and audit the remaining gates | M03b, M04a, M08d, M09c and M13. Map NET-001 through NET-003, DSC-001, DSC-004 and API-002 to repeatable evidence.
 2026-12-31-17-33-22 | plans/past/2026-12-31-17-31-22_introduction-binding.md | Resolve signed service introductions against the live snapshot | M03a, NET-001 and SEC-001. Require signed directory agreement before accepting a descriptor-selected relay in memory.
 2026-12-31-17-31-07 | plans/past/2026-12-31-17-29-26_middle-selection.md | Select a weighted middle on a checked Tor path | M03a and NET-001, RES-001. Connect a saved primary to a predetermined endpoint using signed middle weights in isolation.

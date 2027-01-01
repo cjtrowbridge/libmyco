@@ -66,9 +66,8 @@ func withdrawal() {
 		check(cache.RememberProvider(ctx, name, pins[1].PeerID, ad))
 		return pub
 	}
-	discover := func(start myco.Introduction) (myco.LookupStep, error) {
-		search, err := myco.StartLookup(name, []myco.Introduction{start})
-		check(err)
+	discover := func(search *myco.Lookup) (myco.LookupStep, error) {
+
 		step, err := search.Next(ctx, myco.Provider{}, nil)
 		for err == nil && step.Request != nil {
 			var response []byte
@@ -84,7 +83,9 @@ func withdrawal() {
 		return step, err
 	}
 	read := func(reader *myco.Node, seed myco.Introduction, expected myco.Publication) {
-		result, err := discover(seed)
+		bound, err := reader.DirectoryLookup(ctx, name, []myco.Introduction{seed})
+		check(err)
+		result, err := discover(bound)
 		check(err)
 		if len(result.Providers) != 1 || result.Providers[0] != pins[1] {
 			panic("incorrect source")
@@ -94,6 +95,27 @@ func withdrawal() {
 			panic("stale lookup")
 		}
 	}
+	fixture := directoryFixture(time.Now())
+	var protection, freshProtection [32]byte
+	rand.Read(protection[:])
+	reader := nodes[5]
+	_, err = reader.InitializeTorDirectory(ctx, protection[:], fixture)
+	check(err)
+	rand.Read(freshProtection[:])
+	_, err = nodes[6].InitializeTorDirectory(ctx, freshProtection[:], fixture)
+	check(err)
+	pending, err := reader.DirectoryLookup(ctx, name, hints[2:3])
+	check(err)
+	request, err := pending.Next(ctx, myco.Provider{}, nil)
+	check(err)
+	check(reader.SetSuspended(ctx, true))
+	check(reader.SetSuspended(ctx, false))
+	_, err = reader.RefreshTorDirectory(ctx, protection[:], fixture)
+	check(err)
+	_, err = pending.Next(ctx, request.Peer, nil)
+	if err != myco.ErrDirectory {
+		panic("continued stale directory lookup")
+	}
 	check(starter.SetRoutingPeers(ctx, []myco.Introduction{hints[3]}))
 	check(successor.SetRoutingPeers(ctx, []myco.Introduction{hints[2], hints[4]}))
 	first := publish("first")
@@ -101,7 +123,9 @@ func withdrawal() {
 	check(nodes[5].Close())
 	check(starter.Close())
 	delete(endpoints, pins[2])
-	_, err = discover(hints[2])
+	unbound, err := myco.StartLookup(name, hints[2:3])
+	check(err)
+	_, err = discover(unbound)
 	if err != myco.ErrUnavailable {
 		panic("starter survived")
 	}
@@ -112,10 +136,18 @@ func withdrawal() {
 	returning, err := myco.Open(ctx, cfg[5])
 	check(err)
 	defer returning.Close()
+	_, err = returning.DirectoryLookup(ctx, name, hints[3:4])
+	if err != myco.ErrDirectory {
+		panic("trusted directory without reauthentication")
+	}
+	_, err = returning.RefreshTorDirectory(ctx, protection[:], fixture)
+	check(err)
 	read(returning, hints[3], second)
 	read(nodes[6], hints[3], second)
 	check(cache.ForgetProvider(ctx, name, pins[1].PeerID))
-	_, err = discover(hints[3])
+	missing, err := returning.DirectoryLookup(ctx, name, hints[3:4])
+	check(err)
+	_, err = discover(missing)
 	if err != myco.ErrUnavailable {
 		panic("withdrawn provider")
 	}

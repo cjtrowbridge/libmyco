@@ -8,6 +8,8 @@ import (
 	"os"
 	"sync"
 	"syscall"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
 // Config selects local resources. The zero value needs no filesystem access.
@@ -21,6 +23,7 @@ type Config struct {
 
 // Node is a local session. Use Open to construct one and never copy it.
 type Node struct {
+	directory     *directory.Consensus
 	suspended     bool
 	mail          heldMail
 	fileBytes     int

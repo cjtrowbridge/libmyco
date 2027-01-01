@@ -627,8 +627,18 @@ Order by XOR distance between SHA-256 of the binary Peer ID and SHA-256
 of the requested key. A referral can help locate another router but
 cannot authorize publication, contact, public TCP use or an address change.
 
-Call `StartLookup` with the trusted publisher name and up to 32 independent
-introductions. Call `Next` with a zero provider and nil reply, then match
+Use `Node.DirectoryLookup` for a lookup tied to the authenticated
+directory. Provide a trusted publisher name and up to 32 independent
+introductions. The node retains the signed consensus digest and time
+bounds after successful checkpoint acceptance. It checks them on
+every step. Refreshing the identical snapshot preserves ongoing work.
+A changed snapshot, suspension, expiry or shutdown prevents further
+steps. After restart or resume, call `RefreshTorDirectory` before
+starting a fresh lookup. Loading offline data during suspension cannot
+reactivate this state.
+
+The standalone `StartLookup` packet helper accepts the same inputs
+without node lifecycle checks. Reserve it for isolated packet processing. Call `Next` with a zero provider and nil reply, then match
 each pending onion and device identity through the authenticated transport.
 Pass the selected endpoint and reply, or nil bytes after failure. This is
 an isolated packet API. It never opens a socket. No private key is
@@ -661,7 +671,7 @@ consent, unexpired stored mail and verified local reads available. Local
 withdrawal, revocation and mailbox discard remain possible. Resume with
 `false` and revalidate introductions, routes and sessions. It neither
 starts networking nor resurrects prior sessions. The host must discard
-pending packets and cancel independent lookup contexts. Previously
+pending packets and cancel work outside the node. Node-bound lookup handles become unusable. Previously
 returned bytes are outside the node's control.
 
 While a networked app is open and connected, every node automatically helps

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
 const maxQueries = 20
@@ -108,6 +110,8 @@ type LookupStep struct {
 
 // Lookup is session-local. Never copy it or persist its referrals.
 type Lookup struct {
+	owner     *Node
+	epoch     *directory.Consensus
 	mu        sync.Mutex
 	name      string
 	deadline  time.Time
@@ -119,6 +123,32 @@ type Lookup struct {
 	result    LookupStep
 	providers bool
 	done      bool
+}
+
+// DirectoryLookup binds the packet exchange to this node's most recent
+// authenticated directory. Refresh after restart or suspension. The caller
+// still owns cancellation of any operation outside the node.
+func (n *Node) DirectoryLookup(ctx context.Context, name string, seeds []Introduction) (*Lookup, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	err := n.serving(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !n.current(n.directory, time.Now()) {
+		return nil, ErrDirectory
+	}
+	l, err := StartLookup(name, seeds)
+	if err != nil {
+		return nil, err
+	}
+	l.owner = n
+	l.epoch = n.directory
+	return l, nil
+}
+
+func (n *Node) current(epoch *directory.Consensus, now time.Time) bool {
+	return epoch != nil && n.directory == epoch && !now.Before(epoch.ValidAfter) && now.Before(epoch.ValidUntil)
 }
 
 // StartLookup takes an independent publisher name and native introductions.
@@ -222,6 +252,19 @@ func (l *Lookup) Next(ctx context.Context, from Provider, reply []byte) (LookupS
 		return LookupStep{}, ctx.Err()
 	}
 	now := time.Now()
+	if l.owner != nil {
+		n := l.owner
+		n.mu.Lock()
+		defer n.mu.Unlock()
+		err := n.serving(ctx)
+		if err != nil {
+			return LookupStep{}, err
+		}
+		now = time.Now()
+		if !n.current(l.epoch, now) {
+			return LookupStep{}, ErrDirectory
+		}
+	}
 	if !now.Before(l.deadline) {
 		return LookupStep{}, ErrExpired
 	}

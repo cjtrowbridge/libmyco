@@ -480,6 +480,12 @@ still work. Record exposure if both protocols share one published host.
 
 ## Critical mass trials
 
+Run `TestNET003DirectoryLookup` and the external withdrawal scenario
+to check [lookup lifetime](../journal/directory-lookups.md). Refresh
+the identical consensus, replace it, suspend, close and reopen. A late
+response from work started before suspension must remain invalid even
+after a successful refresh of the same consensus.
+
 The [IPFS withdrawal simulation](../journal/iterative-routing.md) removes
 a starter, creates a new signed revision and shuts down its publisher.
 The compiled consumer exercises a returning reader and a fresh one

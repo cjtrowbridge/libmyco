@@ -95,3 +95,56 @@ func TestNET003GuardFailure(t *testing.T) {
 		t.Fatal("used closed node")
 	}
 }
+
+func TestNET003DirectoryLookup(t *testing.T) {
+	ctx := t.Context()
+	n := testNode(t, t.TempDir())
+	now := time.Now()
+	epoch := directory.Consensus{ValidAfter: now.Add(-time.Minute), ValidUntil: now.Add(time.Hour)}
+	seeds := []Introduction{intro(1)}
+	start := func(want error) *Lookup {
+		t.Helper()
+		l, err := n.DirectoryLookup(ctx, seeds[0].Identity, seeds)
+		if err != want {
+			t.Fatal(err, want)
+		}
+		return l
+	}
+	start(ErrDirectory)
+	n.acceptEpoch(epoch)
+	_, err := n.DirectoryLookup(ctx, "invalid", nil)
+	if err != ErrRouting {
+		t.Fatal(err)
+	}
+	l := start(nil)
+	n.acceptEpoch(epoch)
+	first, err := l.Next(ctx, Provider{}, nil)
+	requireOK(t, err)
+	epoch.Digest[0]++
+	n.acceptEpoch(epoch)
+	step, err := l.Next(ctx, first.Peer, nil)
+	if err != ErrDirectory || step.Request != nil {
+		t.Fatal("continued after replacement")
+	}
+	l = start(nil)
+	requireOK(t, n.SetSuspended(ctx, true))
+	start(ErrSuspended)
+	n.acceptEpoch(epoch)
+	_, err = l.Next(ctx, Provider{}, nil)
+	if err != ErrSuspended {
+		t.Fatal(err)
+	}
+	requireOK(t, n.SetSuspended(ctx, false))
+	start(ErrDirectory)
+	n.acceptEpoch(epoch)
+	l = start(nil)
+	epoch.ValidUntil = now
+	if n.current(&epoch, now) || n.current(n.directory, n.directory.ValidUntil) || n.current(n.directory, n.directory.ValidAfter.Add(-time.Second)) {
+		t.Fatal("wrong lifetime")
+	}
+	requireOK(t, n.Close())
+	_, err = l.Next(ctx, Provider{}, nil)
+	if err != ErrClosed {
+		t.Fatal(err)
+	}
+}
