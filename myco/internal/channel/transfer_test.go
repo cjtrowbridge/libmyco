@@ -36,7 +36,7 @@ func respond(p *terminal, body []byte) error {
 	return p.send(3, []byte{6})
 }
 
-func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target, dir, intro synthetic) (Offer, error) {
+func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target, dir, intro synthetic, s directory.Snapshot, docs map[[32]byte][]byte) (Offer, error) {
 	t.Helper()
 	period := fetch.period
 	stored := make(chan []byte, 1)
@@ -76,11 +76,11 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 		}
 		return respond(p, <-stored)
 	})
-	offer, seq, err := down.Fetch(ctx, fetch, nil, intro.hop)
-	if seq != 3 || err != nil {
+	found, err := down.Fetch(ctx, fetch, nil, s, docs)
+	if found.Revision != 3 || err != nil || found.Index != 2 || s.Relays[found.Index].Identity != intro.hop.Identity {
 		return Offer{}, ErrLink
 	}
-	return offer, nil
+	return found.Offer, nil
 }
 
 func TestNET002DirectoryLimits(t *testing.T) {
@@ -113,7 +113,7 @@ func TestNET002DirectoryLimits(t *testing.T) {
 			t.Fatal("bad post")
 		}
 	}
-	_, _, err = c.Fetch(ctx, period, nil, dir.hop)
+	_, err = c.Fetch(ctx, period, nil, directory.Snapshot{}, nil)
 	if err != ErrLink {
 		t.Fatal("wrong role")
 	}
@@ -172,25 +172,28 @@ func TestNET002DirectoryLimits(t *testing.T) {
 				return nil
 			}
 		})
-		_, _, err = c.Fetch(child, period, nil, dir.hop)
+		_, err = c.Fetch(child, period, nil, directory.Snapshot{}, nil)
 		cancel()
 		if mode == "cancel" && err != context.Canceled || mode != "cancel" && err != ErrLink {
 			t.Fatal(mode, err)
 		}
-		_, _, err = c.Fetch(ctx, period, nil, dir.hop)
+		_, err = c.Fetch(ctx, period, nil, directory.Snapshot{}, nil)
 		if err != ErrLink {
 			t.Fatal("circuit reused")
 		}
 	}
 }
 
-func replicas(t *testing.T, identity [32]byte) (Target, Target, synthetic) {
+func replicas(t *testing.T, identity [32]byte, intro synthetic) (Target, Target, synthetic, directory.Snapshot, map[[32]byte][]byte) {
 	t.Helper()
 	var dirs [8]synthetic
 	var hops [8]directory.Hop
 	for i := range dirs {
 		peers, _ := endpoints(t, makeKey(t))
 		dirs[i] = peers[2]
+		if i == 2 {
+			dirs[i] = intro
+		}
 		dirs[i].hop.Identity[0] = byte(i + 1)
 		dirs[i].hop.HSDir = true
 		hops[i] = dirs[i].hop
@@ -207,16 +210,17 @@ func replicas(t *testing.T, identity [32]byte) (Target, Target, synthetic) {
 	}
 	for _, store := range stores {
 		if store.Index() == fetch.Index() {
-			return store, fetch, dirs[fetch.Index()]
+			return store, fetch, dirs[fetch.Index()], s, docs
 		}
 	}
 	t.Fatal("unpublished replica")
-	return Target{}, Target{}, synthetic{}
+	return Target{}, Target{}, synthetic{}, s, docs
 }
 
 func TestSEC001Target(t *testing.T) {
 	identity := pub(makeKey(t))
-	store, fetch, dir := replicas(t, identity)
+	a, _ := endpoints(t, makeKey(t))
+	store, fetch, dir, _, _ := replicas(t, identity, a[2])
 	now := time.Now()
 	if fetch.allows(dir.hop, true, now) || store.allows(dir.hop, false, now) || store.allows(dir.hop, true, store.end) || fetch.allows(dir.hop, false, fetch.start.Add(-1)) {
 		t.Fatal("scope")

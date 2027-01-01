@@ -83,42 +83,53 @@ func (s *Service) Descriptor(identity ed25519.PrivateKey, number, revision uint6
 // ReadDescriptor requires a strictly newer revision than the supplied cursor.
 // A nil cursor accepts a first revision including zero.
 func (p Period) ReadDescriptor(raw []byte, previous *uint64, hop directory.Hop, now time.Time) (Offer, uint64, error) {
-	if !hop.Introduction || !hop.Endpoint.Addr().Is4() || len(raw) > 50000 || now.IsZero() || !bytes.HasPrefix(raw, []byte(descriptorHeader)) {
+	if !hop.Introduction || !hop.Endpoint.Addr().Is4() {
 		return Offer{}, 0, ErrLink
 	}
-	_, err := canonical(p.Blinded)
+	data, signer, revision, err := p.openDescriptor(raw, previous, now)
 	if err != nil {
-		return Offer{}, 0, ErrLink
-	}
-	cert, rest := object(certificateType, raw[len(descriptorHeader):])
-	signer, ok := subject(cert, 8, p.Blinded, now)
-	if !ok || signer == p.Blinded {
-		return Offer{}, 0, ErrLink
-	}
-	_, err = canonical(signer)
-	counter, blob, found := bytes.Cut(rest, []byte("\nsuperencrypted\n"))
-	number, ok := bytes.CutPrefix(counter, []byte("revision-counter "))
-	revision, parseErr := strconv.ParseUint(string(number), 10, 64)
-	if err != nil || !found || !ok || parseErr != nil || strconv.FormatUint(revision, 10) != string(number) || previous != nil && revision <= *previous {
-		return Offer{}, 0, ErrLink
-	}
-	encrypted, tail := object("MESSAGE", blob)
-	if len(tail) != len("signature ")+86+1 || !bytes.HasPrefix(tail, []byte("signature ")) || tail[len(tail)-1] != '\n' {
-		return Offer{}, 0, ErrLink
-	}
-	sig, err := base64.RawStdEncoding.Strict().DecodeString(string(tail[10 : len(tail)-1]))
-	if err != nil || !ed25519.Verify(signer[:], append([]byte(descriptorDomain), raw[:len(raw)-len(tail)]...), sig) {
-		return Offer{}, 0, ErrLink
-	}
-	data, err := p.unwrap(revision, encrypted)
-	if err != nil {
-		return Offer{}, 0, ErrLink
+		return Offer{}, 0, err
 	}
 	offer, err := p.readInner(data, signer, hop, now)
 	if err != nil {
 		return Offer{}, 0, err
 	}
 	return offer, revision, nil
+}
+
+func (p Period) openDescriptor(raw []byte, previous *uint64, now time.Time) ([]byte, [32]byte, uint64, error) {
+	if len(raw) > 50000 || now.IsZero() || !bytes.HasPrefix(raw, []byte(descriptorHeader)) {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	_, err := canonical(p.Blinded)
+	if err != nil {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	cert, rest := object(certificateType, raw[len(descriptorHeader):])
+	signer, ok := subject(cert, 8, p.Blinded, now)
+	if !ok || signer == p.Blinded {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	_, err = canonical(signer)
+	counter, blob, found := bytes.Cut(rest, []byte("\nsuperencrypted\n"))
+	number, ok := bytes.CutPrefix(counter, []byte("revision-counter "))
+	revision, parseErr := strconv.ParseUint(string(number), 10, 64)
+	if err != nil || !found || !ok || parseErr != nil || strconv.FormatUint(revision, 10) != string(number) || previous != nil && revision <= *previous {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	encrypted, tail := object("MESSAGE", blob)
+	if len(tail) != len("signature ")+86+1 || !bytes.HasPrefix(tail, []byte("signature ")) || tail[len(tail)-1] != '\n' {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	sig, err := base64.RawStdEncoding.Strict().DecodeString(string(tail[10 : len(tail)-1]))
+	if err != nil || !ed25519.Verify(signer[:], append([]byte(descriptorDomain), raw[:len(raw)-len(tail)]...), sig) {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	data, err := p.unwrap(revision, encrypted)
+	if err != nil {
+		return nil, [32]byte{}, 0, ErrLink
+	}
+	return data, signer, revision, nil
 }
 
 func (p Period) readInner(data []byte, signer [32]byte, hop directory.Hop, now time.Time) (Offer, error) {

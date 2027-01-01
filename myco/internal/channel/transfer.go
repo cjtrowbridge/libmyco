@@ -27,12 +27,15 @@ func (c *Circuit) Upload(ctx context.Context, target Target, doc []byte, intro d
 }
 
 // Fetch returns only an authenticated introduction from the expected period.
-func (c *Circuit) Fetch(ctx context.Context, target Target, previous *uint64, intro directory.Hop) (Offer, uint64, error) {
+func (c *Circuit) Fetch(ctx context.Context, target Target, previous *uint64, s directory.Snapshot, docs map[[32]byte][]byte) (Introduction, error) {
+	if target.digest != s.Digest {
+		return Introduction{}, ErrLink
+	}
 	data, err := c.transfer(ctx, target, nil)
 	if err != nil {
-		return Offer{}, 0, err
+		return Introduction{}, err
 	}
-	return target.period.ReadDescriptor(data, previous, intro, time.Now())
+	return target.period.resolve(data, previous, s, docs, time.Now())
 }
 
 func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]byte, error) {

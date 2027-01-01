@@ -344,7 +344,7 @@ and multiply bandwidth by Wmm, Wmg, Wme or Wmd according to the Guard
 and usable Exit flags. Sample cached candidates without replacement.
 Reject an invalid path and try up to 32 candidates without changing
 either endpoint. A sparse cache biases selection. Complete directory
-acquisition, automatic introduction and rendezvous endpoint selection,
+acquisition, service-side introduction selection, rendezvous endpoint selection,
 and network-specific parameters remain open.
 
 `channel.Build` checks expiry, authenticates the first hop and uses two
@@ -389,8 +389,16 @@ with a fresh signing key, a three-hour advertised lifetime and a caller-owned
 [descriptor encryption layers](https://spec.torproject.org/rend-spec/hsdesc-encrypt.html)
 with independent salts. The public-service subset uses no authorization
 cookie, 16 dummy entries and one 10,000-byte padded outer plaintext.
-Only one IPv4 introduction is supported. The reader requires a trusted
-period and matching relay chosen separately from the descriptor.
+Only one IPv4 introduction is supported. The uploader checks it against
+its own registered relay. The client requires a trusted period and the
+same authenticated snapshot digest used for replica selection. After
+authenticating and decrypting the service descriptor, `Fetch` extracts
+the legacy relay identity from its [link specifiers](https://spec.torproject.org/tor-spec/create-created-cells.html).
+Resolve it against the signed snapshot and verified microdescriptor.
+Require a stable eligible HSIntro 4 relay. Reconstruct and compare the
+entire prefix including address, port, both identities and ntor key before
+releasing the offer, snapshot index and revision. Use the index only in
+the same snapshot after checking path constraints.
 `ReadDescriptor` checks the 50,000-byte ceiling, exact supported layout,
 certificate signatures and expiry, increasing revision, both tags and the
 certified equivalents of the advertised introduction keys. A stale or

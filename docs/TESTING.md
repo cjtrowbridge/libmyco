@@ -306,6 +306,11 @@ not qualify a relay or demonstrate a completed circuit.
 `TestNET001Replicas` checks both sides of the noon rotation against independent
 [placement calculations](../journal/descriptor-ring.md). Exercise signed updates, restart, interruption and rollback in the channel chain
 fixture and [checkpoint tests](../journal/guard-checkpoint.md).
+Run `TestSEC001ResolveIntroduction` for [introduction resolution](../journal/introduction-binding.md).
+A correctly signed service descriptor with a substituted relay address,
+key or unknown identity must release no offer. Require a matching signed
+snapshot, eligible endpoint, current descriptor and increasing revision.
+
 Run `TestNET001MiddleWeights` for [weighted selection](../journal/middle-selection.md).
 Check deterministic draws, duplicate and missing weights, entropy failure,
 an invalid middle and recovery without changing the selected endpoint.

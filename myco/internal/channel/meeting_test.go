@@ -144,7 +144,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, fetch, dir := replicas(t, pub(identity))
+	store, fetch, dir, snapshot, docs := replicas(t, pub(identity), intro)
 	period := store.period
 	s, err := NewService(auth, period.Subcredential)
 	if err != nil {
@@ -185,7 +185,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 	if err != nil {
 		t.Fatal(err)
 	}
-	offer, err := transfer(t, ctx, descriptor, store, fetch, dir, intro)
+	offer, err := transfer(t, ctx, descriptor, store, fetch, dir, intro, snapshot, docs)
 	if err != nil {
 		t.Fatal(err)
 	}

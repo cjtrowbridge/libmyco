@@ -94,8 +94,7 @@ func (s Snapshot) StablePath(now time.Time, sample GuardSample, indices [3]int, 
 			return Path{}, err
 		}
 		r := s.Relays[index]
-		if !r.Fast || !r.Stable || i == 2 && r.MiddleOnly || r.Identity == [20]byte{} ||
-			!supports(r.protocols, "Relay", 4) || !supports(r.protocols, "Link", 4) || !supports(r.protocols, "LinkAuth", 3) {
+		if !r.eligible(i == 2) {
 			return Path{}, ErrFormat
 		}
 		for j := range i {
@@ -114,4 +113,25 @@ func (s Snapshot) StablePath(now time.Time, sample GuardSample, indices [3]int, 
 // ValidUntil bounds the lifetime of remote TCP policy hints.
 func (p Path) ValidUntil() time.Time {
 	return p.end
+}
+
+func (r Relay) eligible(endpoint bool) bool {
+	return r.Fast && r.Stable && (!endpoint || !r.MiddleOnly) && r.Identity != [20]byte{} &&
+		supports(r.protocols, "Relay", 4) && supports(r.protocols, "Link", 4) && supports(r.protocols, "LinkAuth", 3)
+}
+
+// Introduction resolves only an authenticated relay in this signed snapshot.
+// Call PathTo before building a circuit to its index.
+func (s Snapshot) Introduction(now time.Time, id [20]byte, docs map[[32]byte][]byte) (int, Hop, error) {
+	for i, r := range s.Relays {
+		if r.Identity != id {
+			continue
+		}
+		keys, err := s.Keys(i, docs[r.Descriptor], now)
+		if err != nil || !r.eligible(true) || !supports(r.protocols, "HSIntro", 4) {
+			break
+		}
+		return i, Hop{Introduction: true, Identity: id, Endpoint: r.Endpoint, Ed25519: keys.Ed25519, Ntor: keys.Ntor}, nil
+	}
+	return -1, Hop{}, ErrFormat
 }

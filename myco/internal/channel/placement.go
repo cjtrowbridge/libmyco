@@ -11,6 +11,7 @@ import (
 )
 
 type Target struct {
+	digest     [32]byte
 	index      int
 	hop        directory.Hop
 	start, end time.Time
@@ -69,7 +70,7 @@ func placements(s directory.Snapshot, docs map[[32]byte][]byte, identity [32]byt
 			return nil, err
 		}
 		h := directory.Hop{Identity: r.Identity, Ed25519: keys.Ed25519, Ntor: keys.Ntor, Endpoint: r.Endpoint}
-		targets[i] = Target{index, h, s.ValidAfter, s.ValidUntil, upload, period, number}
+		targets[i] = Target{s.Digest, index, h, s.ValidAfter, s.ValidUntil, upload, period, number}
 	}
 	return targets, nil
 }
