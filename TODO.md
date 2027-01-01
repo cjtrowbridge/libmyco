@@ -9,5 +9,5 @@
 - [?] M06b. Import revisions and retain archives offline. Live lookup pending.
 - [?] M07a and M07b. Local claims, quota and consent tested. Verify live tracking and traffic limits later.
 - [?] M07c, M08b and M08c. Offline XML matches across four stores. Verify independent discovery and onion access later.
-- [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Next bind transfers to authenticated replica selection.
+- [?] M03a. Confirmed a synthetic authenticated circuit and local XML response. Period credentials and encrypted descriptor verified. Encrypted guard sample survives restart. Directory placement tested. Descriptor transfers tested. Transfers bound to signed replicas. Scheduling and independent verification pending.
 - [?] M03b. Socket-denied tests pass. Verify route policy, outage and retry behavior before any public traffic. Never enable local exit operation.

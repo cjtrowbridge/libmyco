@@ -314,6 +314,8 @@ encrypted bytes, change each fixture byte and check wrong periods, signing
 credentials, relay substitution, maximum revision, unsupported formatting,
 stale revisions and expired records. Require the verified offer in the
 meeting and XML tests after a [two-circuit directory transfer](../journal/descriptor-transfer.md).
+Run `TestSEC001Target` for [signed replica binding](../journal/replica-binding.md)
+and reject identity, role, endpoint, key and clock substitution.
 Run `TestNET002DirectoryLimits` for denial, truncation, interruption,
 redirects, incorrect stream, replay and cell bounds. Repeat under syscall denial.
 

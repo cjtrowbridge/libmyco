@@ -9,6 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
 func beginDir(p *terminal) error {
@@ -33,11 +36,9 @@ func respond(p *terminal, body []byte) error {
 	return p.send(3, []byte{6})
 }
 
-func transfer(t *testing.T, ctx context.Context, doc []byte, period Period, intro synthetic) (Offer, error) {
+func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target, dir, intro synthetic) (Offer, error) {
 	t.Helper()
-	peers, _ := endpoints(t, makeKey(t))
-	dir := peers[2]
-	dir.hop.HSDir = true
+	period := fetch.period
 	stored := make(chan []byte, 1)
 	up := fixture(t, ctx, dir, func(p *terminal) error {
 		err := beginDir(p)
@@ -60,7 +61,7 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, period Period, intr
 		stored <- body
 		return respond(p, nil)
 	})
-	err := up.Upload(ctx, period, doc, intro.hop)
+	err := up.Upload(ctx, store, doc, intro.hop)
 	if err != nil {
 		return Offer{}, err
 	}
@@ -75,7 +76,7 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, period Period, intr
 		}
 		return respond(p, <-stored)
 	})
-	offer, seq, err := down.Fetch(ctx, period, nil, intro.hop)
+	offer, seq, err := down.Fetch(ctx, fetch, nil, intro.hop)
 	if seq != 3 || err != nil {
 		return Offer{}, ErrLink
 	}
@@ -104,7 +105,8 @@ func TestNET002DirectoryLimits(t *testing.T) {
 	ctx := t.Context()
 	peers, _ := endpoints(t, makeKey(t))
 	dir := peers[2]
-	period := Period{Blinded: [32]byte{2}}
+	dir.hop.HSDir = true
+	period := Target{hop: dir.hop, end: time.Now().Add(time.Hour), period: Period{Blinded: [32]byte{2}}}
 	c := new(Circuit)
 	for _, doc := range [][]byte{nil, make([]byte, maxReply+1)} {
 		if c.Upload(ctx, period, doc, dir.hop) != ErrLink {
@@ -178,6 +180,78 @@ func TestNET002DirectoryLimits(t *testing.T) {
 		_, _, err = c.Fetch(ctx, period, nil, dir.hop)
 		if err != ErrLink {
 			t.Fatal("circuit reused")
+		}
+	}
+}
+
+func replicas(t *testing.T, identity [32]byte) (Target, Target, synthetic) {
+	t.Helper()
+	var dirs [8]synthetic
+	var hops [8]directory.Hop
+	for i := range dirs {
+		peers, _ := endpoints(t, makeKey(t))
+		dirs[i] = peers[2]
+		dirs[i].hop.Identity[0] = byte(i + 1)
+		dirs[i].hop.HSDir = true
+		hops[i] = dirs[i].hop
+	}
+	s, docs := signedSnapshot(t, hops[:])
+	now := time.Now()
+	fetch, err := FetchTarget(s, docs, identity, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stores, err := UploadTargets(s, docs, identity, fetch.number, now)
+	if err != nil || len(stores) != 8 {
+		t.Fatal("store replicas", err)
+	}
+	for _, store := range stores {
+		if store.Index() == fetch.Index() {
+			return store, fetch, dirs[fetch.Index()]
+		}
+	}
+	t.Fatal("unpublished replica")
+	return Target{}, Target{}, synthetic{}
+}
+
+func TestSEC001Target(t *testing.T) {
+	identity := pub(makeKey(t))
+	store, fetch, dir := replicas(t, identity)
+	now := time.Now()
+	if fetch.allows(dir.hop, true, now) || store.allows(dir.hop, false, now) || store.allows(dir.hop, true, store.end) || fetch.allows(dir.hop, false, fetch.start.Add(-1)) {
+		t.Fatal("scope")
+	}
+	for _, change := range []func(*directory.Hop){
+		func(h *directory.Hop) {
+			h.Identity[0]++
+		},
+		func(h *directory.Hop) {
+			h.Ed25519[0]++
+		},
+		func(h *directory.Hop) {
+			h.Ntor[0]++
+		},
+		func(h *directory.Hop) {
+			h.HSDir = false
+		},
+		func(h *directory.Hop) {
+			h.Endpoint = directory.Hop{}.Endpoint
+		},
+	} {
+		h := dir.hop
+		change(&h)
+		if fetch.allows(h, false, now) {
+			t.Fatal("swapped terminal")
+		}
+	}
+	_, err := FetchTarget(directory.Snapshot{}, nil, identity, now)
+	if err == nil {
+		t.Fatal("no signed time")
+	}
+	for _, key := range [][32]byte{{}, identity} {
+		_, err = UploadTargets(directory.Snapshot{}, nil, key, 0, now)
+		if err == nil {
+			t.Fatal("invalid placement")
 		}
 	}
 }

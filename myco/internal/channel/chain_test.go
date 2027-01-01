@@ -22,6 +22,24 @@ import (
 )
 
 func signedPath(t *testing.T, hops [3]directory.Hop) directory.Path {
+	s, docs := signedSnapshot(t, hops[:])
+	now := time.Now()
+	var raw [3][]byte
+	for i := range raw {
+		raw[i] = docs[s.Relays[i].Descriptor]
+	}
+	sample, err := s.InitialGuards(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := s.StablePath(now, sample, [3]int{0, 1, 2}, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func signedSnapshot(t *testing.T, hops []directory.Hop) (directory.Snapshot, map[[32]byte][]byte) {
 	t.Helper()
 	key := func() *rsa.PrivateKey {
 		k, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -55,13 +73,19 @@ func signedPath(t *testing.T, hops [3]directory.Hop) directory.Path {
 	cd := sha1.Sum([]byte(cert))
 	cert += sign(root, cd[:])
 	doc := "network-status-version 3 microdesc\nvote-status consensus\nconsensus-method 37\nvalid-after " + stamp(-time.Minute) + "\nfresh-until " + stamp(time.Hour) + "\nvalid-until " + stamp(2*time.Hour) + "\n"
-	var raw [3][]byte
+	docs := map[[32]byte][]byte{}
+	if len(hops) > 3 {
+		doc = strings.Replace(doc, stamp(-time.Minute), now.Truncate(time.Hour).Format("2006-01-02 15:04:05"), 1)
+		doc = strings.Replace(doc, stamp(time.Hour), now.Truncate(time.Hour).Add(time.Hour).Format("2006-01-02 15:04:05"), 1)
+		doc += "shared-rand-previous-value 8 " + base64.StdEncoding.EncodeToString(idDER[:32]) + "\nshared-rand-current-value 8 " + base64.StdEncoding.EncodeToString(signingDER[:32]) + "\n"
+	}
 	encode := base64.RawStdEncoding.EncodeToString
 	for i, h := range hops {
-		raw[i] = []byte("onion-key\nntor-onion-key " + encode(h.Ntor[:]) + "\nid ed25519 " + encode(h.Ed25519[:]) + "\n")
-		digest := sha256.Sum256(raw[i])
+		raw := []byte("onion-key\nntor-onion-key " + encode(h.Ntor[:]) + "\nid ed25519 " + encode(h.Ed25519[:]) + "\n")
+		digest := sha256.Sum256(raw)
+		docs[digest] = raw
 		doc += fmt.Sprintf("r Test%d %s %s %s %d 0\nm %s\n", i, encode(h.Identity[:]), stamp(0), h.Endpoint.Addr(), h.Endpoint.Port(), encode(digest[:]))
-		doc += "s Fast Guard Running Stable V2Dir Valid\npr HSIntro=4-5 HSRend=2 Link=4-5 LinkAuth=3 Relay=4\nw Bandwidth=1000\n"
+		doc += "s Fast Guard HSDir Running Stable V2Dir Valid\npr HSDir=2 HSIntro=4-5 HSRend=2 Link=4-5 LinkAuth=3 Relay=4\nw Bandwidth=1000\n"
 	}
 	doc += "directory-footer\nbandwidth-weights Wgg=10000 Wgd=0\ndirectory-signature "
 	signDoc := func(text string) string {
@@ -71,20 +95,14 @@ func signedPath(t *testing.T, hops [3]directory.Hop) directory.Path {
 	refresh := signDoc(strings.Replace(doc, "valid-after "+stamp(-time.Minute), "valid-after "+stamp(-30*time.Second), 1))
 	absent := signDoc(strings.ReplaceAll(doc, "Fast Guard", "Fast"))
 	doc = signDoc(doc)
-	checkpoint(t, fp, cert, doc, refresh, absent)
+	if len(hops) == 3 {
+		checkpoint(t, fp, cert, doc, refresh, absent)
+	}
 	s, err := directory.Authenticate([]byte(doc), []string{fp}, map[string][]byte{fp: []byte(cert)}, now, directory.Consensus{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sample, err := s.InitialGuards(now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path, err := s.StablePath(now, sample, [3]int{0, 1, 2}, raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return path
+	return s, docs
 }
 
 // Exercise the same signed inputs through the package's durable API.

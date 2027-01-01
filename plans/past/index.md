@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2026-12-31-16-13-36 | plans/past/2026-12-31-16-11-49_replica-binding.md | Bind each descriptor exchange to its selected directory | M03a and M03b partial, NET-001, NET-003, RES-001 and SEC-001.
 2026-12-31-16-11-34 | plans/past/2026-12-31-16-09-10_descriptor-transfer.md | Transfer signed onion descriptors on dedicated isolated circuits | M03a, NET-001, NET-002, NET-003 and SEC-001. Connect placement and descriptor work to a bounded Tor directory stream.
 2026-12-31-16-08-41 | plans/past/2026-12-31-16-07-02_descriptor-ring.md | Locate v3 descriptor replicas from signed directory data | M03a offline HSDir selection for NET-001, SEC-001 and RES-001.
 2026-12-31-16-06-22 | plans/past/2026-12-31-16-01-55_guard-checkpoint.md | Retain the authenticated directory checkpoint and guard sample | M03a restart continuity for NET-001, NET-003, SEC-001 and PRV-001.

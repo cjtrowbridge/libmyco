@@ -133,10 +133,8 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 		t.Fatal(err)
 	}
 	identity := makeKey(t)
-	period, err := Derive(pub(identity), 20818)
-	if err != nil {
-		t.Fatal(err)
-	}
+	store, fetch, dir := replicas(t, pub(identity))
+	period := store.period
 	s, err := NewService(auth, period.Subcredential)
 	if err != nil {
 		t.Fatal(err)
@@ -172,11 +170,11 @@ func meetingPair(t *testing.T, mode string) (*Circuit, *Circuit) {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	descriptor, err := s.Descriptor(identity, 20818, 3, intro.hop, now)
+	descriptor, err := s.Descriptor(identity, store.number, 3, intro.hop, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	offer, err := transfer(t, ctx, descriptor, period, intro)
+	offer, err := transfer(t, ctx, descriptor, store, fetch, dir, intro)
 	if err != nil {
 		t.Fatal(err)
 	}

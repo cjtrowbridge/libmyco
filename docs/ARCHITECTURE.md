@@ -350,7 +350,7 @@ and default [placement parameters](https://spec.torproject.org/param-spec.html).
 16 MiB total, with version 2 support and unique Ed25519 identities.
 It returns two disjoint sets of three fetch or four upload indices.
 A missing descriptor blocks placement. No partial ring, disaster mode,
-random client choice, scheduling or network request is implemented here.
+scheduling or network request is implemented by the directory package.
 
 ### Signed service descriptors
 
@@ -372,9 +372,13 @@ and fixed [v3 requests](https://spec.torproject.org/rend-spec/deriving-keys.html
 Require HSDir and version 2 support at path construction. Allow 15 seconds,
 20 KiB per object, 2 KiB of response headers and up to 49 data cells followed
 by normal stream closure. Reject redirects and transfer or content codings.
-Only a verified introduction leaves the reader. Binding the transport to
-automatic replica selection, persistent revision management, live directory
-compatibility and publication across overlapping periods are pending.
+Only a verified introduction leaves the reader. `FetchTarget` selects one of the six
+candidates uniformly using OS randomness. `UploadTargets` prepares all
+eight for one active period. Check direction, time, both relay identities,
+endpoint and circuit key before and after transfer. The in-memory trial
+uses one shared target of those sets. Automated scheduling, persistent
+revision management, live directory compatibility and publication across
+overlapping periods are pending.
 
 ### Isolated onion service setup
 

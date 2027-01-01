@@ -15,37 +15,37 @@ import (
 )
 
 // Upload checks the signed object before sending it to a selected directory.
-func (c *Circuit) Upload(ctx context.Context, period Period, doc []byte, intro directory.Hop) error {
+func (c *Circuit) Upload(ctx context.Context, target Target, doc []byte, intro directory.Hop) error {
 	if len(doc) > maxReply {
 		return ErrLink
 	}
-	_, _, err := period.ReadDescriptor(doc, nil, intro, time.Now())
+	_, _, err := target.period.ReadDescriptor(doc, nil, intro, time.Now())
 	if err != nil {
 		return err
 	}
-	_, err = c.transfer(ctx, period, doc)
+	_, err = c.transfer(ctx, target, doc)
 	return err
 }
 
 // Fetch returns only an authenticated introduction from the expected period.
-func (c *Circuit) Fetch(ctx context.Context, period Period, previous *uint64, intro directory.Hop) (Offer, uint64, error) {
-	data, err := c.transfer(ctx, period, nil)
+func (c *Circuit) Fetch(ctx context.Context, target Target, previous *uint64, intro directory.Hop) (Offer, uint64, error) {
+	data, err := c.transfer(ctx, target, nil)
 	if err != nil {
 		return Offer{}, 0, err
 	}
-	return period.ReadDescriptor(data, previous, intro, time.Now())
+	return target.period.ReadDescriptor(data, previous, intro, time.Now())
 }
 
-func (c *Circuit) transfer(ctx context.Context, period Period, doc []byte) ([]byte, error) {
+func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.role != 0 || len(c.layers) != 3 || !c.endpoint.HSDir || period.Blinded == [32]byte{} {
+	if c.role != 0 || len(c.layers) != 3 || !target.allows(c.endpoint, doc != nil, time.Now()) {
 		return nil, ErrLink
 	}
 	c.role = 13
 	var body []byte
 	err := c.once(ctx, func() error {
-		req := "GET /tor/hs/3/" + base64.RawStdEncoding.EncodeToString(period.Blinded[:]) + " HTTP/1.0\r\n\r\n"
+		req := "GET /tor/hs/3/" + base64.RawStdEncoding.EncodeToString(target.period.Blinded[:]) + " HTTP/1.0\r\n\r\n"
 		if doc != nil {
 			req = "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		}
@@ -58,6 +58,9 @@ func (c *Circuit) transfer(ctx context.Context, period Period, doc []byte) ([]by
 	})
 	if err != nil {
 		return nil, err
+	}
+	if !target.allows(c.endpoint, doc != nil, time.Now()) {
+		return nil, ErrLink
 	}
 	return body, nil
 }

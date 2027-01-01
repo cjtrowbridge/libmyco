@@ -28,3 +28,4 @@ peers and disposable identities. There is no dialer or relay mode.
 - `descriptor_test.go`: Check independent layer data, maximum revision, substitution and authenticated malformed content.
 - `transfer.go`: Publish and fetch a bounded verified v3 descriptor over a dedicated directory stream.
 - `transfer_test.go`: Exercise the two directory roles and deny malformed, incomplete and redirected transfers.
+- `placement.go`: Bind descriptor operations to authenticated replica keys, endpoints, periods and time limits.
