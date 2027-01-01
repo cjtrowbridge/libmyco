@@ -177,10 +177,18 @@ offline. No fixture uses the sibling app. Run from the root with
 | [Blocks](../tests/consumer/blocks.go) | Import and read an exact CID | Refuse quota excess and mismatch, reopen and import correctly |
 | [Signed revisions](../tests/consumer/publication.go) | Follow, pin, share and read history | Reject rollback, retain protected version, unpin and prune |
 | [Routing and XML](../tests/consumer/replicas.go) | Four copies, two caches, matching feed and style | Reject short block, retry, withdraw a source, resolve via survivor, revoke sharing |
+| [Starter withdrawal](../tests/consumer/withdrawal.go) | Resolve through referrals after the original nodes depart | Check new and returning readers, remove provider availability |
+| [Relay clients](../tests/consumer/relay.go) | Different route IDs, recipient text and sender receipt | Reject reflected handshake and corrupted final receipt, send a different text on fresh sessions |
 | [Private chat](../tests/consumer/chat.go) | Confirm sessions, text, typing and presence | Drop receipt, retry once, check opt-in, withdrawal and persistent block |
 | [Files](../tests/consumer/file.go) and [clips](../tests/consumer/recording.go) | Transfer, verify and access after close | Refuse unsafe names, malformed clips and offers, cancel then complete |
 | [Group](../tests/consumer/group.go) | Attribute messages to the current roster | Reject stale state, exclude a member then rejoin |
 | [Delayed text](../tests/consumer/mail.go) | Accept across disjoint lifetimes | Reject storage as receipt, replay after restart without repeat display, discard |
+
+The [relay run](../journal/consumer-relay.md) exercises both ends of a
+single text exchange using an in-memory fixture based on the
+[Tox protocol](https://toktok.ltd/spec). A damaged final frame leaves
+delivery uncertain even after the receiving client displays the text.
+Never count this as evidence of automatic retry across sessions.
 
 The consumer exercises the public library surface. Internal synthetic
 circuits and unattached protocol components require their own tests.
