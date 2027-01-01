@@ -249,6 +249,23 @@ A simulated pass is insufficient for a claim about an existing public network.
 
 ## Network boundary
 
+The [offline launcher](../scripts/offline.py) uses host libseccomp
+and [Linux seccomp](https://man7.org/linux/man-pages/man2/seccomp.2.html).
+After source governance, the [socket gate](../journal/socket-gate.md)
+requires an ordinary pipe to succeed and socket and socketpair calls
+to terminate their subprocesses with SIGSYS. The filter is loaded before
+exec for Go test processes, the benchmark, race tests and external
+consumer. Its child processes inherit the restriction. A missing library,
+unsupported rule or failed control fails the run. Retry with a compatible
+Linux build host. Do not relax the filter to qualify a failing feature.
+
+The launcher denies socket creation, binding, listening, connection,
+accept, message and datagram calls and io_uring setup. The build tools
+and OS as a whole are outside this test. Use clean descriptors. The
+filter does not prevent reads or writes on an inherited socket. This
+test is independent of any future live destination audit and does not
+add a runtime dependency to the library or consumer.
+
 Use `TestSEC001Certificate` to verify both signatures, fingerprint binding,
 framing and rejection of structural fields. `TestNET001AuthenticatedRelays`
 checks key rotation, missing seats, descriptor substitution, tampering and

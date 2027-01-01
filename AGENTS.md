@@ -130,7 +130,7 @@ hook path. Preserve customized hooks. Do not bypass the source gate.
   `myco/`. The separate `tests/` module imports it via a local replacement.
   Use the package patterns from Bootstrap to avoid scanning reference trees.
   Linux amd64 builds use Go 1.26.12 or later, matching gofmt, gcc for race
-  tests and procfs for descriptor checks and credential storage. Keep the
+  tests, libseccomp.so.2 for the offline test launcher and procfs for descriptor checks and credential storage. Keep the
   toolchain suggestions in both modules aligned. Preserve their Go 1.24.0
   minimum unless an implementation change requires raising it.
   Run `go version` and `go mod download` once to provision the compiler

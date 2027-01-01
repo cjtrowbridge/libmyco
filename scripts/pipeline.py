@@ -9,6 +9,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import shlex
 import sys
 
 import yaml
@@ -67,8 +68,11 @@ def main():
             if not isinstance(command, list) or not command or not all(isinstance(arg, str) and arg for arg in command):
                 raise ValueError("Use a nonempty argument list")
         gate = [sys.executable, "-B", "agentic-pipelines/scripts/check_source_governance.py"]
+        offline = [sys.executable, "-B", os.path.abspath("scripts/offline.py")]
+        wrapper = "-exec=" + shlex.join(offline)
         stages = [
             ("Source governance", gate),
+            ("Socket control", offline + ["--control"]),
             ("Static analysis", ["go", "vet", "./myco/..."]),
             ("Consumer analysis", ["go", "-C", "tests", "vet", "./..."]),
             ("Coverage checks", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts"]),
@@ -77,11 +81,13 @@ def main():
             ("Race tests", ["go", "test", "-race", "-count=1", "-timeout=60s", "./myco/..."]),
             ("Pre-build governance", gate),
             ("Compile", config["compile"]),
-            ("External consumer", ["artifacts/consumer"]),
+            ("External consumer", offline + ["artifacts/consumer"]),
         ]
         for stage, command in stages:
             record(stage, "running")
             env = os.environ.copy()
+            if command[:2] == ["go", "test"]:
+                command = command[:2] + [wrapper] + command[2:]
             if stage == "Race tests":
                 env.update(CGO_ENABLED="1", CC="gcc")
             code = subprocess.call(command, env=env)

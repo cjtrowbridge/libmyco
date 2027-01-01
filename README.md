@@ -49,7 +49,7 @@ manage pins and report progress and failures.
 ## Run the development bootstrap
 
 Use Git, Python 3.10+ with venv and pip, Go with gofmt and GCC for the
-race detector on Linux amd64. Both modules suggest **Go 1.26.12** for
+race detector on Linux amd64. Offline tests use the host’s `libseccomp.so.2` and kernel seccomp filters. Both modules suggest **Go 1.26.12** for
 development and retain a **Go 1.24.0** minimum. A newer installed Go can
 also satisfy the suggestion. See [Go toolchain selection](https://go.dev/doc/toolchain).
 
@@ -64,7 +64,7 @@ The internal Tor tests use Edwards25519 for period credentials. Preserve its
 [BSD notice](licenses/edwards25519.txt) in distributions that include it. Bootstrap selects the available toolchain with
 module downloads disabled and uses its Go binaries throughout the run.
 
-Bootstrap checks source policy, vets both modules and runs unit tests.
+Bootstrap checks source policy, verifies the [socket controls](docs/TESTING.md#network-boundary), vets both modules and runs unit tests.
 The library must reach [95% statement coverage](docs/TESTING.md#statement-coverage)
 before the benchmark, race tests and consumer build. Bootstrap rechecks
 source policy before compiling and running the static external consumer. The [commands](pipeline.yaml) also build an empty

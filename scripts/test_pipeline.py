@@ -62,3 +62,33 @@ class CoverageTests(unittest.TestCase):
                 report = next(folder.glob("reports/*/run.md")).read_text()
                 self.assertIn("Statement coverage — failed", report)
                 self.assertNotIn("Compile", report)
+
+    def test_socket_control_stops_pipeline(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root)
+            (folder / "pipeline.yaml").write_text("test: [go, test]\ncompile: [forbidden]\n")
+            with patch.object(pipeline, "Path", side_effect=lambda name: folder / name):
+                with patch.object(pipeline.subprocess, "call", side_effect=[0, 1]) as run:
+                    with patch.dict(pipeline.os.environ), patch("builtins.print"):
+                        self.assertEqual(pipeline.main(), 1)
+                self.assertEqual(run.call_args.args[0][-1], "--control")
+                report = next(folder.glob("reports/*/run.md")).read_text()
+                self.assertIn("Socket control — failed", report)
+                self.assertNotIn("Tests", report)
+
+    def test_offline_launchers(self):
+        with tempfile.TemporaryDirectory(prefix="test root ") as root:
+            folder = Path(root)
+            (folder / "pipeline.yaml").write_text("test: [go, test, ./myco/...]\ncompile: [build]\n")
+            with patch.object(pipeline, "Path", side_effect=lambda name: folder / name):
+                with patch.object(pipeline, "check_coverage", return_value=True):
+                    with patch.object(pipeline.subprocess, "call", side_effect=[0] * 10 + [1]) as run:
+                        with patch.dict(pipeline.os.environ), patch("builtins.print"):
+                            self.assertEqual(pipeline.main(), 1)
+            commands = [call.args[0] for call in run.call_args_list]
+            wrapped = [command[2] for command in commands if command[:2] == ["go", "test"]]
+            self.assertEqual(len(wrapped), 3)
+            for arg in wrapped:
+                self.assertTrue(arg.startswith("-exec="))
+                self.assertEqual(pipeline.shlex.split(arg[6:]), commands[1][:-1])
+            self.assertEqual(commands[-1], commands[1][:-1] + ["artifacts/consumer"])
