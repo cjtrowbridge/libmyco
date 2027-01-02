@@ -73,15 +73,8 @@ func (c *Circuit) document(ctx context.Context, certificates bool) ([]byte, erro
 	}
 	var body []byte
 	err := c.once(ctx, func() error {
-		err := c.beginDirectory([]byte("GET " + target + " HTTP/1.0\r\n\r\n"))
-		if err != nil {
-			return err
-		}
-		raw, err := c.receiveBody(limit, cells)
-		if err != nil {
-			return err
-		}
-		body, err = boundedResponse(raw, limit)
+		var err error
+		body, err = c.directoryStream([]byte("GET "+target+" HTTP/1.0\r\n\r\n"), limit, cells)
 		return err
 	})
 	if err != nil || len(body) == 0 {

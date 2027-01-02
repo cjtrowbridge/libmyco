@@ -2,6 +2,7 @@
 
 Format: `last_modified | path | title | summary`
 
+2027-01-02-10-39-06 | plans/past/2027-01-02-10-35-09_seed-verification.md | Verify signed Tor bootstrap documents over a provisioned first hop | M03a, M03b, M13 under NET-001, NET-003 and SEC-001. Use the authorized read-only validation path and independently pinned authority roster.
 2027-01-02-10-34-51 | plans/past/2027-01-02-10-30-33_directory-pages.md | Use the verified public directory page format during startup and refresh | M03a, M03b, M13 under NET-001, NET-003 and RES-001. Reduce the number of authenticated first-hop circuits per signed snapshot while retaining the 16 MiB cache ceiling.
 2027-01-02-10-27-58 | plans/past/2027-01-02-10-10-48_public-onion.md | Check the embedded Tor client against a fixed official onion service | M03a, M03b, M13. User authorizes separate read-only public validation on reputable services under NET-001, NET-002, NET-003 and SEC-001; preserve socket denial for bootstrap.
 2026-12-31-20-17-42 | plans/past/2026-12-31-20-13-37_tox-return-key.md | Register and find a Tox return key at two pinned nodes | M04c, M09c and M13. Exercise INT-002, DSC-004, NET-002 and SEC-001 with bounded native announcement requests on fixture paths.

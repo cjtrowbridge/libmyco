@@ -313,13 +313,26 @@ python3 -B scripts/torcheck.py prepare
 python3 agentic-pipelines/scripts/check_source_governance.py --repo-root .
 export CGO_ENABLED=0 GOPROXY=off GOCACHE="$PWD/.agentic-pipelines/go-cache"
 go test -c -tags torcheck -o .agentic-pipelines/tor-check/check ./myco/internal/channel
+go -C tests test -c -tags torcheck -o ../.agentic-pipelines/tor-check/replay ./consumer
 cd .agentic-pipelines/tor-check
 python3 -B ../../scripts/offline.py "$PWD/check" -test.run '^TestPublicSnapshot$' -test.v
 export MYCO_PUBLIC_CHECK=tor-project
+./check -test.run '^TestPublicSeed$' -test.v -test.timeout 75s
+python3 -B ../../scripts/offline.py "$PWD/replay" -test.run '^TestPublicDirectory$' -test.v
 ./check -test.run '^TestPublicCache$' -test.v -test.timeout 420s
 ./check -test.run '^TestPublicGuardPage$' -test.v -test.timeout 45s
 ./check -test.run '^TestPublicTor$' -test.v -test.timeout 100s
 ```
+
+The [seed test](../journal/seed-verification.md) provisions a relay from
+the authenticated reference fixture. Require two first-hop downloads from
+that relay, then check signatures and reject rollback against the reference.
+The external consumer reads `seed-roster` from the compiled pins and
+`seed-response` from the successful download. Keep these files in a trusted
+local working directory. Never source the roster from a relay. Run replay
+only after the current seed test passes. With socket creation denied, use
+the public API to initialize, restart, reject a changed key, roster or
+consensus, and accept the untouched documents.
 
 Fill missing descriptors serially in [bounded batches](https://spec.torproject.org/dir-spec/client-operation.html)
 over Tor. Stop on incomplete authentication. Remove 128 non-primary records
@@ -334,7 +347,8 @@ application permission to browse the public web.
 
 For a Linux destination audit repeat the last command under `strace -f -qq`
 with `-e trace=socket,connect,socketpair,listen,accept,accept4,bind,sendto,sendmsg,sendmmsg,io_uring_setup`.
-Protect the raw trace locally. Verify three TCP connections to one signed
+Protect the raw trace locally. For the seed test expect two connections
+to a single signed guard. For the onion site verify three TCP connections to one signed
 Guard endpoint and no other traced network activity. Add
 `-e inject=connect:error=ENETUNREACH` for the failure control. Expect a
 failed test with exactly one attempted guard connection. Record only counts

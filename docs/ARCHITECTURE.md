@@ -362,7 +362,7 @@ the epoch before using it. Cold cache sources receive no guard index.
 Only internal tests attach streams. The tagged connectivity check can
 attach a verified guard connection. No public API exposes a dialer.
 
-The [isolated cold start](../journal/cold-directory.md) requires a
+The [cold start](../journal/cold-directory.md) requires a
 separately provisioned relay with its IPv4 OR endpoint, Ed25519 identity
 and ntor key, plus an independent authority roster. Allow a single
 one-minute attempt with two dedicated streams to that fixed relay.
@@ -372,7 +372,10 @@ or replace a live primary. A returning installation must authenticate its
 checkpoint before opening a stream. A failed attempt creates no trusted
 directory. Suspension, a competing directory install or close cancels
 the work. No node lock is held through network I/O. Provisioning these
-initial trust inputs remains a deployment question.
+initial trust inputs remains a deployment question. The [public seed trial](../journal/seed-verification.md)
+obtains the endpoint and keys from a separately authenticated snapshot.
+Its offline external host verifies the downloaded documents again across
+restart using the public directory API.
 
 The [isolated refresh](../journal/guard-consensus.md) starts from an
 already trusted epoch and independently pinned authorities. Authenticate

@@ -5,6 +5,7 @@ peers and disposable identities. Only the tagged public test can dial a
 verified guard. There is no exit or proxy mode.
 
 - `public_test.go`: Verify Tor Project snapshots and exercise the fixed public target only in the tagged test build.
+- `public_seed_test.go`: Verify consensus and certificate downloads from one authenticated public test seed.
 - `cert.go`: Check the responder's Ed25519 chain against an expected identity and TLS leaf.
 - `link.go`: Negotiate an anonymous client link over a supplied connection with bounded work.
 - `cert_test.go`: Exercise signature, extension, framing, role and expiry rejection.
