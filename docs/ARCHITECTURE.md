@@ -407,23 +407,25 @@ Request all eligible descriptors in signed order, including the selected
 guard without identifying it separately. Each page uses the installed
 epoch's link budget and a dedicated first hop with the seed's own keys.
 Never switch to a primary as a fallback on this path. Discard the worker
-after completion. These batches prioritize testable limits. Large network
-request counts and boot time require measurement before deployment.
+after completion. Measure end-to-end startup with real provisioning
+before deployment.
 
-The [isolated descriptor worker](../journal/guard-descriptors.md) starts
+The [descriptor worker](../journal/guard-descriptors.md) starts
 with a verified consensus and separately provisioned primary descriptor.
 Validate cached entries against the current consensus. Gather remaining
-eligible hashes in signed relay order and request at most eight per step
+eligible hashes in signed relay order and request at most 128 per step
 from the primary's directory via BEGIN_DIR. Use the fixed
 [uncompressed microdescriptor path](https://spec.torproject.org/dir-spec/general-use-http-urls.html)
-with unpadded base64 digests. A single request fits in one cell.
-Cap a response body at 20 KiB and the current cache at 16 MiB of raw
-descriptors. Verify exact bytes and parse the whole page before committing
+with unpadded base64 digests. A full GET occupies 12 relay data cells.
+Cap the reply at 600 cells including closure, 2 KiB of headers and the
+smaller of 256 KiB or the remaining 16 MiB raw cache budget. Apply the
+same stream and circuit flow windows used for consensus retrieval. Verify exact bytes and parse the whole page before committing
 any entry. Expose the cache only when complete. A failed step starts no
 retry. This experimental subset can reject valid large pages.
 
-Full document semantics, guard maintenance, independent initial
-provisioning and live retrieval remain open. Never
+A [live guard page](../journal/directory-pages.md) matched a separately
+verified cache. Full document semantics, guard maintenance, independent
+initial provisioning and end-to-end cold startup remain open. Never
 use an envelope check alone to select a relay or start a circuit.
 
 ### Offline link authentication

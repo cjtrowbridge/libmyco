@@ -14,7 +14,8 @@ import (
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
-const descriptorBatch = 8
+const descriptorBatch = 128
+const pageLimit = 256 << 10
 const descriptorBytes = 16 << 20
 
 // DescriptorSync is a serial worker. Keep inputs immutable for the epoch.
@@ -94,32 +95,13 @@ func (d *DescriptorSync) Step(ctx context.Context, open GuardStream) (map[[32]by
 		return d.docs, nil
 	}
 	page := d.missing[:min(len(d.missing), descriptorBatch)]
-	ids := make([]string, len(page))
-	for i, index := range page {
-		digest := d.snapshot.Relays[index].Descriptor
-		ids[i] = base64.RawStdEncoding.EncodeToString(digest[:])
-	}
-	request := []byte("GET /tor/micro/d/" + strings.Join(ids, "-") + " HTTP/1.0\r\n\r\n")
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	c, err := d.link(ctx, guard, open)
 	if err != nil {
 		return nil, err
 	}
-	defer c.Close()
-	var raw []byte
-	err = c.once(ctx, func() error {
-		reply, err := c.directoryStream(request)
-		if err != nil {
-			return err
-		}
-		raw, err = directoryResponse(reply)
-		return err
-	})
-	if err != nil || len(raw) > d.left {
-		return nil, ErrLink
-	}
-	entries, err := d.verify(page, raw)
+	entries, err := d.fetchPage(ctx, c, page)
 	if err != nil {
 		return nil, err
 	}
@@ -130,13 +112,37 @@ func (d *DescriptorSync) Step(ctx context.Context, open GuardStream) (map[[32]by
 	}
 	for digest, doc := range entries {
 		d.docs[digest] = doc
+		d.left -= len(doc)
 	}
-	d.left -= len(raw)
 	d.missing = d.missing[len(page):]
 	if len(d.missing) > 0 {
 		return nil, nil
 	}
 	return d.docs, nil
+}
+
+// fetchPage consumes one dedicated circuit and never publishes partial results.
+func (d *DescriptorSync) fetchPage(ctx context.Context, c *Circuit, page []int) (map[[32]byte][]byte, error) {
+	defer c.Close()
+	if len(page) == 0 || len(page) > descriptorBatch {
+		return nil, ErrLink
+	}
+	ids := make([]string, len(page))
+	for i, index := range page {
+		digest := d.snapshot.Relays[index].Descriptor
+		ids[i] = base64.RawStdEncoding.EncodeToString(digest[:])
+	}
+	request := []byte("GET /tor/micro/d/" + strings.Join(ids, "-") + " HTTP/1.0\r\n\r\n")
+	var raw []byte
+	err := c.once(ctx, func() error {
+		var err error
+		raw, err = c.directoryStream(request, min(pageLimit, d.left), 600)
+		return err
+	})
+	if err != nil {
+		return nil, ErrLink
+	}
+	return d.verify(page, raw)
 }
 
 func (d *DescriptorSync) verify(page []int, raw []byte) (map[[32]byte][]byte, error) {

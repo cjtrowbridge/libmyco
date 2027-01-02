@@ -10,8 +10,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base32"
-	"encoding/base64"
-	"errors"
 	"io"
 	"math/big"
 	"net"
@@ -155,7 +153,7 @@ func TestPublicCache(t *testing.T) {
 		if len(pending) == 0 || failures >= 6 || attempts >= 96 || ctx.Err() != nil {
 			break
 		}
-		page := pending[:min(128, len(pending))]
+		page := pending[:min(descriptorBatch, len(pending))]
 		path, err := s.PathTo(time.Now(), guard, index, mirror, docs)
 		if err != nil {
 			continue
@@ -164,8 +162,7 @@ func TestPublicCache(t *testing.T) {
 			time.Sleep(time.Second)
 		}
 		attempts++
-		d := net.Dialer{Timeout: 10 * time.Second}
-		conn, err := d.DialContext(ctx, "tcp4", hop.Endpoint.String())
+		conn, err := dialGuard(ctx, hop, s.ValidUntil)
 		if err != nil {
 			t.Fatal("guard TCP unavailable")
 		}
@@ -175,7 +172,8 @@ func TestPublicCache(t *testing.T) {
 			t.Log("circuit unavailable")
 			continue
 		}
-		reply, err := checkPage(ctx, c, s, page)
+		worker := DescriptorSync{snapshot: s, left: descriptorBytes}
+		reply, err := worker.fetchPage(ctx, c, page)
 		if err != nil {
 			failures++
 			t.Log("directory page", err)
@@ -222,35 +220,6 @@ func savePage(t *testing.T, docs map[[32]byte][]byte) {
 	}
 }
 
-func checkPage(ctx context.Context, c *Circuit, s directory.Snapshot, page []int) (map[[32]byte][]byte, error) {
-	defer c.Close()
-	ids := make([]string, len(page))
-	for i, idx := range page {
-		digest := s.Relays[idx].Descriptor
-		ids[i] = base64.RawStdEncoding.EncodeToString(digest[:])
-	}
-	request := []byte("GET /tor/micro/d/" + strings.Join(ids, "-") + " HTTP/1.0\r\n\r\n")
-	var docs map[[32]byte][]byte
-	err := c.once(ctx, func() error {
-		err := c.beginDirectory(request)
-		if err != nil {
-			return errors.New("directory stream refused")
-		}
-		response, err := c.receiveBody(256<<10, 600)
-		if err != nil {
-			return errors.New("directory stream incomplete")
-		}
-		raw, err := boundedResponse(response, 256<<10)
-		if err != nil {
-			return errors.New("directory HTTP failed")
-		}
-		d := DescriptorSync{snapshot: s}
-		docs, err = d.verify(page, raw)
-		return err
-	})
-	return docs, err
-}
-
 const site = "2gzyxa5ihm7nsggfxnu52rck2vv4rvmdlkiu3zzui5du4xyclen53wid.onion"
 
 func TestPublicTor(t *testing.T) {
@@ -276,15 +245,10 @@ func TestPublicTor(t *testing.T) {
 	count := 0
 	open := func(ctx context.Context, i int) (net.Conn, error) {
 		count++
-		if i != guard || count > 3 || !publicIP(hop.Endpoint.Addr()) || !time.Now().Before(s.ValidUntil) {
+		if i != guard || count > 3 {
 			return nil, ErrLink
 		}
-		d := net.Dialer{Timeout: 10 * time.Second}
-		conn, err := d.DialContext(ctx, "tcp4", hop.Endpoint.String())
-		if err != nil {
-			return nil, ErrLink
-		}
-		return conn, nil
+		return dialGuard(ctx, hop, s.ValidUntil)
 	}
 	c, sub, err := owner.Connect(ctx, epoch, docs, [32]byte(decoded), new(Contact), open)
 	if err != nil {
@@ -334,4 +298,70 @@ func TestPublicTor(t *testing.T) {
 	if err != nil {
 		t.Fatal("onion HEAD", err)
 	}
+}
+
+// Re-fetch one page through the normal first-hop worker. Keep the verified
+// reference cache on disk untouched for a byte-for-byte comparison.
+func TestPublicGuardPage(t *testing.T) {
+	if os.Getenv("MYCO_PUBLIC_CHECK") != "tor-project" {
+		t.Skip("requires explicit public check")
+	}
+	s := publicSnapshot(t)
+	docs := publicCache(t, s)
+	guard := selectGuard(t, s, docs)
+	hop, err := s.GuardHop(time.Now(), guard, docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := make(map[[32]byte][]byte)
+	for i, r := range s.Relays {
+		if i == guard || r.NoEdConsensus {
+			continue
+		}
+		if len(docs[r.Descriptor]) == 0 {
+			t.Fatal("complete the reference cache first")
+		}
+		if len(expected) < descriptorBatch {
+			expected[r.Descriptor] = docs[r.Descriptor]
+			delete(docs, r.Descriptor)
+		}
+	}
+	var owner Owner
+	epoch := owner.Install(s, directory.GuardSample{hop.Identity})
+	defer owner.Retire()
+	worker, err := owner.Descriptors(epoch, docs)
+	if err != nil || len(worker.missing) != descriptorBatch {
+		t.Fatal("missing reference page")
+	}
+	calls := 0
+	result, err := worker.Step(t.Context(), func(ctx context.Context, index int) (net.Conn, error) {
+		calls++
+		if index != guard || calls != 1 {
+			return nil, ErrLink
+		}
+		return dialGuard(ctx, hop, s.ValidUntil)
+	})
+	if err != nil || calls != 1 || len(result) != len(docs)+descriptorBatch {
+		t.Fatal("guard page incomplete", calls, err)
+	}
+	size := 0
+	for digest, raw := range expected {
+		if !bytes.Equal(result[digest], raw) {
+			t.Fatal("page mismatch")
+		}
+		size += len(raw)
+	}
+	t.Log("verified one guard page", len(expected), "descriptors", size, "bytes")
+}
+
+func dialGuard(ctx context.Context, hop directory.Hop, until time.Time) (net.Conn, error) {
+	if !publicIP(hop.Endpoint.Addr()) || !time.Now().Before(until) {
+		return nil, ErrLink
+	}
+	d := net.Dialer{Timeout: 10 * time.Second}
+	conn, err := d.DialContext(ctx, "tcp4", hop.Endpoint.String())
+	if err != nil {
+		return nil, ErrLink
+	}
+	return conn, nil
 }

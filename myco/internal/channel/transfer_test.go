@@ -86,7 +86,7 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 func TestNET002DirectoryIdentity(t *testing.T) {
 	for _, encoding := range []string{"identity", "Identity", "gzip", "identity, gzip", "identity\r\nContent-Encoding: identity", ""} {
 		raw := []byte("HTTP/1.0 200 OK\r\nContent-Encoding: " + encoding + "\r\nContent-Length: 2\r\n\r\nok")
-		body, err := directoryResponse(raw)
+		body, err := boundedResponse(raw, pageLimit)
 		if strings.EqualFold(encoding, "identity") {
 			if err != nil || string(body) != "ok" {
 				t.Fatal("unencoded directory body dropped")
@@ -98,7 +98,7 @@ func TestNET002DirectoryIdentity(t *testing.T) {
 }
 
 func TestNET002DirectoryLimits(t *testing.T) {
-	body, err := directoryResponse([]byte("HTTP/1.0 200 OK\r\n\r\nx"))
+	body, err := boundedResponse([]byte("HTTP/1.0 200 OK\r\n\r\nx"), pageLimit)
 	if err != nil || string(body) != "x" {
 		t.Fatal("close framing")
 	}
@@ -109,9 +109,9 @@ func TestNET002DirectoryLimits(t *testing.T) {
 		"HTTP/1.0 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
 		"HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\nx",
 		"HTTP/1.0 200 OK\r\nContent-Length: 1\r\n\r\nxx",
-		"HTTP/1.0 200 OK\r\n\r\n" + strings.Repeat("a", maxReply+1),
+		"HTTP/1.0 200 OK\r\n\r\n" + strings.Repeat("a", pageLimit+1),
 	} {
-		_, err := directoryResponse([]byte(value))
+		_, err := boundedResponse([]byte(value), pageLimit)
 		if err != ErrLink {
 			t.Fatalf("malformed response %.100q", value)
 		}
@@ -136,7 +136,7 @@ func TestNET002DirectoryLimits(t *testing.T) {
 		return nil
 	})
 	closed.link.Close()
-	_, err = closed.directoryStream(nil)
+	_, err = closed.directoryStream(nil, descriptorLimit, 120)
 	if err != ErrLink {
 		t.Fatal("closed write")
 	}
@@ -177,8 +177,11 @@ func TestNET002DirectoryLimits(t *testing.T) {
 			case "invalid":
 				return respond(p, []byte("unsigned"))
 			default:
-				for range 50 {
+				for count := 1; count <= 120; count++ {
 					err = p.Send(2, []byte("a"))
+					if err == nil {
+						err = p.CheckCredit(count)
+					}
 					if err != nil {
 						return err
 					}

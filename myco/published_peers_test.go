@@ -140,12 +140,11 @@ func installTrialDirectory(t *testing.T, ctx context.Context, lab *torlab.Lab, n
 	requireOK(t, err)
 	cache, err := n.transport.ColdDescriptors(n.directory, seed)
 	requireOK(t, err)
-	first, err := cache.Step(ctx, nil)
-	if err != nil || first != nil {
-		t.Fatal("incomplete cache", err)
-	}
 	docs, err := cache.Step(ctx, nil)
 	requireOK(t, err)
+	if len(docs) != len(lab.Docs) {
+		t.Fatal("incomplete cache")
+	}
 	return docs
 }
 

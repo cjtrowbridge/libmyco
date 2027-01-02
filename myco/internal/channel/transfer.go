@@ -51,15 +51,8 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 		if doc != nil {
 			req = "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		}
-		err := c.beginDirectory(append([]byte(req), doc...))
-		if err != nil {
-			return err
-		}
-		data, err := c.receiveBody(descriptorLimit, 120)
-		if err != nil {
-			return err
-		}
-		body, err = boundedResponse(data, descriptorLimit)
+		var err error
+		body, err = c.directoryStream(append([]byte(req), doc...), descriptorLimit, 120)
 		return err
 	})
 	if err != nil {
@@ -71,12 +64,16 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 	return body, nil
 }
 
-func (c *Circuit) directoryStream(request []byte) ([]byte, error) {
+func (c *Circuit) directoryStream(request []byte, limit, cells int) ([]byte, error) {
 	err := c.beginDirectory(request)
 	if err != nil {
 		return nil, err
 	}
-	return c.readReply()
+	reply, err := c.receiveBody(limit, cells)
+	if err != nil {
+		return nil, err
+	}
+	return boundedResponse(reply, limit)
 }
 
 func (c *Circuit) beginDirectory(request []byte) error {
@@ -119,10 +116,6 @@ func (c *Circuit) receiveBody(limit, cells int) ([]byte, error) {
 		}
 	}
 	return nil, ErrLink
-}
-
-func directoryResponse(data []byte) ([]byte, error) {
-	return boundedResponse(data, maxReply)
 }
 
 func boundedResponse(data []byte, limit int) ([]byte, error) {

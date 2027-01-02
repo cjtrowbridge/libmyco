@@ -3,6 +3,7 @@
 package torlab
 
 import (
+	"bytes"
 	"crypto/sha1"
 	"crypto/tls"
 	"encoding/base64"
@@ -248,13 +249,18 @@ func (f *Lab) Micro(indexes []int, mode string) func(*Terminal) error {
 			status = "302 Redirect"
 		}
 		reply := append([]byte("HTTP/1.0 "+status+"\r\nContent-Length: "+strconv.Itoa(len(raw))+"\r\n\r\n"), raw...)
-		for len(reply) > 0 {
-			n := min(498, len(reply))
+		// Short fragments exercise stream and circuit acknowledgements.
+		for count := 1; len(reply) > 0; count++ {
+			n := min(128, len(reply))
 			err = p.Send(2, reply[:n])
 			if err != nil {
 				return err
 			}
 			reply = reply[n:]
+			err = p.CheckCredit(count)
+			if err != nil {
+				return err
+			}
 		}
 		return p.Send(3, []byte{6})
 	}
@@ -273,4 +279,23 @@ func Seed(t *testing.T) (*Lab, directory.Hop) {
 	h.Endpoint = netip.MustParseAddrPort("192.0.2.8:9099")
 	h.Identity = [20]byte{255}
 	return f, *h
+}
+
+// CheckCredit verifies the client acknowledged each full receive window.
+func (p *Terminal) CheckCredit(count int) error {
+	if count%100 == 0 {
+		p.Stream = 0
+		tag, err := p.Read(5)
+		if err != nil || !bytes.Equal(tag, append([]byte{1, 0, 20}, p.Out.Sum(nil)...)) {
+			return ErrLink
+		}
+		p.Stream = 1
+	}
+	if count%50 == 0 {
+		ack, err := p.Read(5)
+		if err != nil || len(ack) != 0 {
+			return ErrLink
+		}
+	}
+	return nil
 }

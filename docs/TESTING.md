@@ -317,11 +317,14 @@ cd .agentic-pipelines/tor-check
 python3 -B ../../scripts/offline.py "$PWD/check" -test.run '^TestPublicSnapshot$' -test.v
 export MYCO_PUBLIC_CHECK=tor-project
 ./check -test.run '^TestPublicCache$' -test.v -test.timeout 420s
+./check -test.run '^TestPublicGuardPage$' -test.v -test.timeout 45s
 ./check -test.run '^TestPublicTor$' -test.v -test.timeout 100s
 ```
 
 Fill missing descriptors serially in [bounded batches](https://spec.torproject.org/dir-spec/client-operation.html)
-over Tor. Stop on incomplete authentication. Check one HEAD of the
+over Tor. Stop on incomplete authentication. Remove 128 non-primary records
+from a memory copy and check that one library worker step restores their
+exact bytes from the selected guard using one connection. Check one HEAD of the
 [Tor Project website](https://onion.torproject.org/) at its pinned onion
 identity. Accept HTTP 2xx or 3xx without following redirects or retaining
 headers. Never serve as an exit or proxy, fall back directly, or let a peer
@@ -449,9 +452,10 @@ suspension while a page is in flight.
 
 Run `TestNET001Microdescriptors` and `TestDSC003PublishedPeers` for
 [guard retrieval](../journal/guard-descriptors.md). Begin with only the
-primary's microdescriptor. Check both exact request lines and all
-eleven missing entries. A rejected second batch must leave the verified
-first batch intact. Reject corruption, omissions, duplicates, substitutions,
+primary's microdescriptor in a signed 132-relay fixture. Check the exact
+128-entry and three-entry requests, including flow acknowledgments after
+50 and 100 data cells. Reject the second page with one byte of cache space
+and verify that the first page and remaining budget stay intact. Reject corruption, omissions, duplicates, substitutions,
 redirection and retirement. Use the completed cache for onion discovery.
 
 Use `TestSEC001Certificate` to verify both signatures, fingerprint binding,

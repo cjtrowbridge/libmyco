@@ -28,9 +28,7 @@ func directorySeed(t *testing.T, lab *torlab.Lab, doc, cert string) torlink.Dire
 			}
 			return cache.Stream(t, 0, sendDirectoryBody("/tor/keys/all", cert, nil)), nil
 		case 3:
-			return cache.Stream(t, 0, lab.Micro([]int{0, 1, 2, 3, 4, 5, 6, 7}, "ok")), nil
-		case 4:
-			return cache.Stream(t, 0, lab.Micro([]int{8, 9, 10, 11}, "ok")), nil
+			return cache.Stream(t, 0, lab.Micro([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, "ok")), nil
 		}
 		t.Fatal("unbounded requests")
 		return nil, ErrDirectory
