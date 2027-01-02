@@ -51,11 +51,15 @@ func (c *Circuit) transfer(ctx context.Context, target Target, doc []byte) ([]by
 		if doc != nil {
 			req = "POST /tor/hs/3/publish HTTP/1.0\r\nContent-Length: " + strconv.Itoa(len(doc)) + "\r\n\r\n"
 		}
-		data, err := c.directoryStream(append([]byte(req), doc...))
+		err := c.beginDirectory(append([]byte(req), doc...))
 		if err != nil {
 			return err
 		}
-		body, err = directoryResponse(data)
+		data, err := c.receiveBody(descriptorLimit, 120)
+		if err != nil {
+			return err
+		}
+		body, err = boundedResponse(data, descriptorLimit)
 		return err
 	})
 	if err != nil {
@@ -134,7 +138,7 @@ func boundedResponse(data []byte, limit int) ([]byte, error) {
 	if !strings.HasPrefix(status, "HTTP/1.0 200 ") && !strings.HasPrefix(status, "HTTP/1.1 200 ") {
 		return nil, ErrLink
 	}
-	length := false
+	var length, identity bool
 	for line := range strings.SplitSeq(headers, "\r\n") {
 		if line == "" {
 			continue
@@ -149,7 +153,12 @@ func boundedResponse(data []byte, limit int) ([]byte, error) {
 				return nil, ErrLink
 			}
 			length = true
-		case "transfer-encoding", "content-encoding":
+		case "content-encoding":
+			if identity || !strings.EqualFold(strings.TrimSpace(value), "identity") {
+				return nil, ErrLink
+			}
+			identity = true
+		case "transfer-encoding":
 			return nil, ErrLink
 		}
 	}

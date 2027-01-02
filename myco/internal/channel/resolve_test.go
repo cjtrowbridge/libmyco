@@ -3,6 +3,7 @@
 package channel
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +36,21 @@ func TestSEC001ResolveIntroduction(t *testing.T) {
 		return raw
 	}
 	raw := sign(hop)
+	data, signer, _, err := target.period.openDescriptor(raw, nil, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	multi := bytes.Replace(data, []byte("introduction-point "), []byte("introduction-point unsupported\nintroduction-point "), 1)
+	index, offer, err := target.period.selectIntro(bytes.TrimSuffix(multi, []byte("\n")), signer, s, docs, now)
+	if err != nil || index != 2 || offer != svc.Offer() {
+		t.Fatal("multiple introductions", err)
+	}
+	for _, bad := range [][]byte{nil, append(data, bytes.Repeat([]byte("\nintroduction-point x"), 20)...)} {
+		_, _, err = target.period.selectIntro(bad, signer, s, docs, now)
+		if err != ErrLink {
+			t.Fatal("invalid introduction list")
+		}
+	}
 	found, err := target.period.resolve(raw, nil, s, docs, now)
 	if err != nil || found.Index != 2 || found.Offer != svc.Offer() || found.Revision != 7 {
 		t.Fatal("unresolved introduction", err)

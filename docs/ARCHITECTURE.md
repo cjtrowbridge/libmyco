@@ -216,6 +216,12 @@ recommendation, purchases and UI policy outside the core.
 
 ## Network boundary
 
+Tor provides NAT traversal, transport and onion endpoint discovery. It may
+also help participants reach services under censorship. IPNS/IPFS and Tox
+retain their own discovery mechanisms. A read-only public connectivity test
+can check transport before deployment. It grants no routing capability to
+applications or remote peers.
+
 A host starts a local node. It can open verified local state before network
 readiness. When enabled, the embedded Tor component contacts required Tor
 infrastructure and establishes v3 onion service connections. A known service
@@ -353,7 +359,8 @@ The private source must honor its context and must not tie an acquired
 connection's lifetime to the short wait context. The next build rechecks
 the epoch before using it. Cold cache sources receive no guard index.
 
-Only isolated internal tests attach streams. No public dialer exists.
+Only internal tests attach streams. The tagged connectivity check can
+attach a verified guard connection. No public API exposes a dialer.
 
 The [isolated cold start](../journal/cold-directory.md) requires a
 separately provisioned relay with its IPv4 OR endpoint, Ed25519 identity
@@ -513,8 +520,11 @@ with a fresh signing key, a three-hour advertised lifetime and a caller-owned
 [descriptor encryption layers](https://spec.torproject.org/rend-spec/hsdesc-encrypt.html)
 with independent salts. The public-service subset uses no authorization
 cookie, 16 dummy entries and one 10,000-byte padded outer plaintext.
-Only one IPv4 introduction is supported. The uploader checks it against
-its own registered relay. The client requires a trusted period and the
+The uploader advertises one IPv4 introduction and checks it against
+its own registered relay. On receipt allow a larger authenticated envelope
+within the descriptor limit and an omitted final PEM newline in its plaintext.
+Try up to 20 introduction entries starting at a random offset. Skip entries
+outside the supported IPv4 format. Require every check below for the chosen entry. The client requires a trusted period and the
 same authenticated snapshot digest used for replica selection. After
 authenticating and decrypting the service descriptor, `Fetch` extracts
 the legacy relay identity from its [link specifiers](https://spec.torproject.org/tor-spec/create-created-cells.html).
@@ -531,8 +541,10 @@ directory using two dedicated three-hop circuits. Use empty
 [BEGIN_DIR](https://spec.torproject.org/tor-spec/opening-streams.html)
 and fixed [v3 requests](https://spec.torproject.org/rend-spec/deriving-keys.html).
 Require HSDir and version 2 support at path construction. Allow 15 seconds,
-20 KiB per object, 2 KiB of response headers and up to 49 data cells followed
-by normal stream closure. Reject redirects and transfer or content codings.
+20 KiB per upload, 50,000 bytes per descriptor reply, 2 KiB of response
+headers and up to 119 data cells followed by normal stream closure. Reject
+redirects, transfer coding, repeated content coding and any encoding other
+than identity. Other application reply limits remain unchanged.
 Only a verified introduction leaves the reader. `FetchTarget` selects one of the six
 candidates uniformly using OS randomness. `UploadTargets` prepares all
 eight for one active period. Check direction, time, both relay identities,

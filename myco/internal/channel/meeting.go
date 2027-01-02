@@ -111,6 +111,10 @@ func (c *Circuit) Await(ctx context.Context, m *Meeting) error {
 	if err != nil {
 		return err
 	}
+	// Some rendezvous relays preserve the legacy 148-byte handshake slot.
+	if len(data) == 148 {
+		data = data[:64]
+	}
 	keys, err := m.Finish(data)
 	if err != nil {
 		c.link.Close()

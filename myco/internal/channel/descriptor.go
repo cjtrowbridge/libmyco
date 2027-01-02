@@ -15,6 +15,7 @@ import (
 	"github.com/cjtrowbridge/libmyco/myco/internal/directory"
 )
 
+const descriptorLimit = 50000
 const descriptorHeader = "hs-descriptor 3\ndescriptor-lifetime 180\ndescriptor-signing-key-cert\n"
 const descriptorDomain = "Tor onion service descriptor sig v3"
 const certificateType = "ED25519 CERT"
@@ -98,7 +99,7 @@ func (p Period) ReadDescriptor(raw []byte, previous *uint64, hop directory.Hop, 
 }
 
 func (p Period) openDescriptor(raw []byte, previous *uint64, now time.Time) ([]byte, [32]byte, uint64, error) {
-	if len(raw) > 50000 || now.IsZero() || !bytes.HasPrefix(raw, []byte(descriptorHeader)) {
+	if len(raw) > descriptorLimit || now.IsZero() || !bytes.HasPrefix(raw, []byte(descriptorHeader)) {
 		return nil, [32]byte{}, 0, ErrLink
 	}
 	_, err := canonical(p.Blinded)

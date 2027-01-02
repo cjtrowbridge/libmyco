@@ -1,8 +1,10 @@
-# Offline Tor link tests
+# Tor link tests
 
-The internal client consumes a supplied stream. Tests use only in-memory
-peers and disposable identities. There is no dialer or relay mode.
+The internal client consumes a supplied stream. Default tests use in-memory
+peers and disposable identities. Only the tagged public test can dial a
+verified guard. There is no exit or proxy mode.
 
+- `public_test.go`: Verify Tor Project snapshots and exercise the fixed public target only in the tagged test build.
 - `cert.go`: Check the responder's Ed25519 chain against an expected identity and TLS leaf.
 - `link.go`: Negotiate an anonymous client link over a supplied connection with bounded work.
 - `cert_test.go`: Exercise signature, extension, framing, role and expiry rejection.

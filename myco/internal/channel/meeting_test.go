@@ -120,6 +120,9 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 			if mode == "tamper" {
 				data[83] ^= 1
 			}
+			if mode == "padded" || mode == "tamper" {
+				data = append(data, bytes.Repeat([]byte{1}, 84)...)
+			}
 			err = p.Send(37, data[20:])
 			if (mode == "stream" || mode == "reject" || mode == "block" || mode == "cut") && err == nil {
 				joined <- p
@@ -202,6 +205,7 @@ func meetingAt(t *testing.T, mode string, identity ed25519.PrivateKey) (*Circuit
 
 func TestNET001MeetingPair(t *testing.T) {
 	meetingPair(t, "tamper")
+	meetingPair(t, "padded")
 	client, host := meetingPair(t, "success")
 	a, b := client.layers[3], host.layers[3]
 	for _, pair := range [][2]layer{{a, b}, {b, a}} {

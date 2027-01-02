@@ -11,8 +11,9 @@ private messages through one small Go API. The design combines Tor onion
 services, IPFS content addressing and IPNS naming. How far we can support Tox
 and live calls within that network boundary is an open question.
 
-**Status — M03a and M03b are in progress.** No public Tor connection
-or listener starts. Use disposable accounts while formats and recovery
+**Status — M03a and M03b are in progress.** The library and normal tests
+start no public connection or listener. A separate [opt-in check](docs/TESTING.md#public-connectivity-check)
+uses the embedded Tor client to test the Tor Project’s onion site. Use disposable accounts while formats and recovery
 policies are experimental. The [capability table](ROADMAP.md#capabilities)
 separates completed local features from trials that still need live evidence.
 
@@ -30,7 +31,7 @@ and [delayed text](docs/ARCHITECTURE.md#experimental-delayed-text) use
 approved pair sessions to deliver invitations and grants in the consumer.
 These trials still require prearranged contacts and routing keys.
 
-Internal tests run the transport on in-memory links and anonymous pipes
+Default internal tests run the transport on in-memory links and anonymous pipes
 with socket creation blocked. The tests check [signed directory state](docs/ARCHITECTURE.md#offline-directory-trust),
 [link authentication](docs/ARCHITECTURE.md#offline-link-authentication),
 service publication and [Tor’s hs-ntor test data](https://tpo.pages.torproject.net/core/torspec/rend-spec/text-vectors.html).
@@ -40,7 +41,7 @@ reader recovers an update after an offline interval and restart. A final
 reader checks the [replicated RSS and stylesheet](docs/ARCHITECTURE.md#public-reading).
 Separately, two clients with known routing keys exchange a text and
 receipt through a [published Tox relay](docs/ARCHITECTURE.md#paired-relay-trial).
-These workers are private experiments. Live interoperability, cold Tox
+These workers are private experiments. Live hosting, cold Tox
 discovery and independent network trials remain open.
 
 ## Library and application

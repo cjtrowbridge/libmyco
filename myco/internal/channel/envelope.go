@@ -54,7 +54,7 @@ func (p Period) sealLayer(revision uint64, label string, plain []byte) []byte {
 }
 
 func (p Period) readLayer(revision uint64, label string, raw []byte) ([]byte, error) {
-	if len(raw) <= 48 || len(raw) > paddedSize+48 {
+	if len(raw) <= 48 || len(raw) > descriptorLimit {
 		return nil, ErrLink
 	}
 	keys := p.descriptorKeys(revision, raw[:16], label)
@@ -108,7 +108,7 @@ func (p Period) wrap(revision uint64, plain []byte) ([]byte, error) {
 
 func (p Period) unwrap(revision uint64, raw []byte) ([]byte, error) {
 	data, err := p.readLayer(revision, outerLabel, raw)
-	if err != nil || len(data) != paddedSize {
+	if err != nil || len(data) < paddedSize {
 		return nil, ErrLink
 	}
 	prefix, blob, ok := bytes.Cut(bytes.TrimRight(data, "\x00"), []byte("\nencrypted\n"))
@@ -134,6 +134,10 @@ func (p Period) unwrap(revision uint64, raw []byte) ([]byte, error) {
 				return nil, ErrLink
 			}
 		}
+	}
+	// Some services omit the newline after the final PEM boundary.
+	if bytes.HasSuffix(blob, []byte("-----END MESSAGE-----")) {
+		blob = append(blob, 10)
 	}
 	inner, tail := object("MESSAGE", blob)
 	if len(tail) != 0 {

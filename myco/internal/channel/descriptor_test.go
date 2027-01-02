@@ -43,6 +43,12 @@ func TestSEC001Layer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	compact := bytes.TrimRight(data, "\x00\n")
+	large := append(bytes.Clone(compact), make([]byte, 2*paddedSize-len(compact))...)
+	value, err = period.unwrap(1, period.sealLayer(1, outerLabel, large))
+	if err != nil || !bytes.Equal(value, plain) {
+		t.Fatal("larger envelope", err)
+	}
 	for _, pair := range [][2]string{{"encrypted\n", "bad-layer\n"}, {"x25519", "x25518"}, {"desc-auth-ephemeral-key ", "desc-auth-ephemeral-key !"}, {"auth-client ", "auth-client !"}, {"auth-client ", "client "}, {"-----END MESSAGE-----\n", "-----END MESSAGE-----\nx"}} {
 		bad := bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1)
 		bad = append(bad, make([]byte, max(0, paddedSize-len(bad)))...)

@@ -83,6 +83,20 @@ func transfer(t *testing.T, ctx context.Context, doc []byte, store, fetch Target
 	return found.Offer, nil
 }
 
+func TestNET002DirectoryIdentity(t *testing.T) {
+	for _, encoding := range []string{"identity", "Identity", "gzip", "identity, gzip", "identity\r\nContent-Encoding: identity", ""} {
+		raw := []byte("HTTP/1.0 200 OK\r\nContent-Encoding: " + encoding + "\r\nContent-Length: 2\r\n\r\nok")
+		body, err := directoryResponse(raw)
+		if strings.EqualFold(encoding, "identity") {
+			if err != nil || string(body) != "ok" {
+				t.Fatal("unencoded directory body dropped")
+			}
+		} else if err != ErrLink || body != nil {
+			t.Fatal("ambiguous body accepted")
+		}
+	}
+}
+
 func TestNET002DirectoryLimits(t *testing.T) {
 	body, err := directoryResponse([]byte("HTTP/1.0 200 OK\r\n\r\nx"))
 	if err != nil || string(body) != "x" {

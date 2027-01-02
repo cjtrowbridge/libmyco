@@ -290,6 +290,58 @@ cannot silently change recipients. Test common Tor loss separately. Compare
 separate and shared runtime configurations before adopting any sharing.
 A simulated pass is insufficient for a claim about an existing public network.
 
+## Public connectivity check
+
+A small read-only check of a reputable service can precede M03b. Run this
+manually on a disposable test machine. Provisioning uses ordinary HTTPS
+and local DNS to download **public fixtures only** from
+[CollecTor](https://collector.torproject.org/). This exposes the downloading
+machine to CollecTor. Use a separate machine and copy the inputs if needed.
+The client authenticates the consensus against the test build’s
+[authority identities](https://gitlab.torproject.org/tpo/core/tor/-/raw/main/src/app/config/auth_dirs.inc)
+and verifies microdescriptors by signed digest. It uses numeric guard
+addresses and no application DNS. Relays can observe test traffic. Do not
+use personal credentials or rely on this experiment for anonymity.
+
+Run from the repository root with the provisioned compiler, curl, GNU tar
+and xz. Keep the working directory private. Refresh expired snapshots with
+`prepare`. The cache can be reused within the size limit.
+
+```sh
+set -e
+python3 -B scripts/torcheck.py prepare
+python3 agentic-pipelines/scripts/check_source_governance.py --repo-root .
+export CGO_ENABLED=0 GOPROXY=off GOCACHE="$PWD/.agentic-pipelines/go-cache"
+go test -c -tags torcheck -o .agentic-pipelines/tor-check/check ./myco/internal/channel
+cd .agentic-pipelines/tor-check
+python3 -B ../../scripts/offline.py "$PWD/check" -test.run '^TestPublicSnapshot$' -test.v
+export MYCO_PUBLIC_CHECK=tor-project
+./check -test.run '^TestPublicCache$' -test.v -test.timeout 420s
+./check -test.run '^TestPublicTor$' -test.v -test.timeout 100s
+```
+
+Fill missing descriptors serially in [bounded batches](https://spec.torproject.org/dir-spec/client-operation.html)
+over Tor. Stop on incomplete authentication. Check one HEAD of the
+[Tor Project website](https://onion.torproject.org/) at its pinned onion
+identity. Accept HTTP 2xx or 3xx without following redirects or retaining
+headers. Never serve as an exit or proxy, fall back directly, or let a peer
+choose the destination. A separate fixed Wikipedia HTTPS check through an
+existing third-party exit would test a different route. It would grant no
+application permission to browse the public web.
+
+For a Linux destination audit repeat the last command under `strace -f -qq`
+with `-e trace=socket,connect,socketpair,listen,accept,accept4,bind,sendto,sendmsg,sendmmsg,io_uring_setup`.
+Protect the raw trace locally. Verify three TCP connections to one signed
+Guard endpoint and no other traced network activity. Add
+`-e inject=connect:error=ENETUNREACH` for the failure control. Expect a
+failed test with exactly one attempted guard connection. Record only counts
+and outcomes. The tagged test samples a guard per invocation. Avoid loops.
+
+Keep bootstrap offline. Use cooperating test instances for exchanges and
+isolated fixtures for faults, adverse inputs and load. A public response
+alone cannot demonstrate the full destination audit, inbound NAT traversal,
+IPFS or Tox interoperability, or independent operation under churn.
+
 ## Network boundary
 
 Run `TestNET001ScheduledDirectory` and `TestNET003ScheduleInputs` under
@@ -614,7 +666,7 @@ proxying or bypasses. Confirm verified local reads during the outage.
 After controlled tests, introduce two consenting test nodes behind separate
 NATs with no manual inbound rule. Verify both identities, exchange synthetic
 data, suspend a device and reconnect. Repeat with stale and empty introductions.
-Use only owned peers and modest traffic for live trials. Keep load testing in
+Use owned or consenting peers for these exchanges. Keep load testing in
 isolation. Report observed configurations and limits of the guarantee.
 
 The [onion routing trial](../journal/onion-routing.md) sends IPNS and
@@ -784,7 +836,8 @@ scales before claiming resilience. Keep stress and fault tests off public peers.
 
 This proposed baseline makes the first DSC-004 experiment repeatable.
 It sets no universal threshold for network viability. Record changes
-before collecting observations. Never run a live trial before M03b.
+before collecting observations. Complete M03b before this field trial. The separate
+public connectivity check can run earlier.
 
 | Phase | Setup | Evidence required |
 | --- | --- | --- |
